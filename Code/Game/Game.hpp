@@ -55,6 +55,7 @@ public:
 	Clock			m_gameClock;
 
 protected:
+	void			UpdateDebugFromKeyboard(float deltaSeconds);
 	void			UpdateGameStateFromKeyboard();
 	void			CreateDebugObjectFromKeyboard();
 
@@ -68,7 +69,7 @@ protected:
 	void			RenderBasisLabels() const;
 
 protected:
-	Player*				m_player											= nullptr;
+	Player*				m_player	= nullptr;
 	std::vector<Prop*>	m_props;
 	std::vector<Vertex> m_gridVerts;
 

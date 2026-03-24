@@ -147,6 +147,43 @@ void Game::Update()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::UpdateDebugFromKeyboard([[maybe_unused]] float deltaSeconds)
+{
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F2))
+	{
+		// Decrease the sun direction x-component by 1 and show a debug message with the current value.
+	}
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F3))
+	{
+		// Increase the sun direction x-component by 1 and show a debug message with the current value.
+	}
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F4))
+	{
+		// Decrease the sun direction y-component by 1 and show a debug message with the current value.
+	}
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F5))
+	{
+		// Increase the sun direction y-component by 1 and show a debug message with the current value.
+	}
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F6))
+	{
+		// Decrease the sun intensity by 0.05 and show a debug message with the current value.
+	}
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F7))
+	{
+		// Increase the sun intensity by 0.05 and show a debug message with the current value.
+	}
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F8))
+	{
+		// Decrease the ambient intensity by 0.05 and show a debug message with the current value.
+	}
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F9))
+	{
+		// Increase the ambient intensity by 0.05 and show a debug message with the current value.
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::UpdateGameStateFromKeyboard()
 {
 	if (m_gameState == ATTRACT)
