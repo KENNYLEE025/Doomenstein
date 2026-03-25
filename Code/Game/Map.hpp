@@ -56,10 +56,11 @@ protected:
 	MapDefinition* m_mapDefinition = nullptr;
 	IntVec2 m_dimensions;
 
-	std::vector<Tile> m_tiles;
 	std::vector<unsigned int> m_indexes;
 	const Texture* m_texture = nullptr;
 	Shader* m_shader = nullptr;
 	VertexBuffer* m_vertexBuffer = nullptr;
 	IndexBuffer* m_indexBuffer = nullptr;
+
+	std::vector<Tile> m_tiles;
 };

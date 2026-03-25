@@ -205,15 +205,6 @@ void Game::UpdateGameStateFromKeyboard()
 			g_engine->m_input->HandleKeyReleased(' ');
 			ShutdownGame();
 		}
-
-		if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F1))
-		{
-			FireEvent("DebugRenderToggle");
-		}
-		if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F2))
-		{
-			FireEvent("DebugRenderClear");
-		}
 	}
 }
 

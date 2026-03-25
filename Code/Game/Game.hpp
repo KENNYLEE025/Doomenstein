@@ -43,9 +43,9 @@ public:
 
 	void			Render() const;
 
-	GameStates		m_gameState = ATTRACT;
-
 public:
+	GameStates		m_gameState = ATTRACT;
+	
 	Camera*			m_playerViewCamera									= nullptr;
 	Camera*			m_screenCamera										= nullptr;
 

@@ -46,6 +46,12 @@
     <ClCompile Include="Tile.cpp">
       <Filter>Framework\MapsAndTiles</Filter>
     </ClCompile>
+    <ClCompile Include="TileDefinition.cpp">
+      <Filter>Framework\MapsAndTiles</Filter>
+    </ClCompile>
+    <ClCompile Include="Actor.cpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="App.hpp">
@@ -71,6 +77,12 @@
     </ClInclude>
     <ClInclude Include="Tile.hpp">
       <Filter>Framework\MapsAndTiles</Filter>
+    </ClInclude>
+    <ClInclude Include="TileDefinition.hpp">
+      <Filter>Framework\MapsAndTiles</Filter>
+    </ClInclude>
+    <ClInclude Include="Actor.hpp">
+      <Filter>Gameplay\GameEntities</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
