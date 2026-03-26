@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Game/Actor.hpp"
 #include "Game/MapDefinition.hpp"
 #include "Game/Tile.hpp"
 
@@ -15,7 +16,9 @@
 
 class Game;
 
+struct VertexPCUTBN;
 
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 class Map
 {
 public:
@@ -23,26 +26,36 @@ public:
 	Map(Game* owner, MapDefinition* mapDefinition);
 	~Map();
 
+	// --------------------------------------------------------------------------------------------------------------
+	// Map Creation Functions
 	void CreateTiles();
 	void CreateGeometry();
 	void AddGeometryForWall(const AABB3& bounds, const AABB2& UVs);
 	void AddGeometryForFloor(const AABB3& bounds, const AABB2& UVs);
 	void AddGeometryForCeiling(const AABB3& bounds, const AABB2& UVs);
+	
+	// --------------------------------------------------------------------------------------------------------------
+	// Tile Helper Functions
+	IntVec2 GetTileCoordsFromIndex(int index) const;
+	int		GetIndexFromTileCoords(IntVec2 tileCoords) const;
+	Tile const* GetTile(int x, int y) const;
+
+	// --------------------------------------------------------------------------------------------------------------
+	// Buffer Creation Functions
 	void CreateBuffers();
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Bounds Check and Tiles Functions
 	bool IsPositionInBounds(const Vec3& position) const;
 	bool AreCoordsInBounds(int x, int y) const;
-	const Tile* GetTile(int x, int y) const;
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Map Updates
 	void Update();
 	void CollideActors();
-	// void CollideActors(Actor* actorA, Actor* actorB);
+	void CollideActors(Actor* actorA, Actor* actorB);
 	void CollideActorsWithMap();
-	// void CollideActorsWithMap(Actor* actor);
+	void CollideActorsWithMap(Actor* actor);
 
 	void Render() const;
 
@@ -53,14 +66,23 @@ public:
 	Game* m_game = nullptr;
 
 protected:
-	MapDefinition* m_mapDefinition = nullptr;
-	IntVec2 m_dimensions;
+	MapDefinition*				m_mapDefinition = nullptr;
+	IntVec2						m_dimensions;
+	std::vector<unsigned int>	m_indexes;
+	const Texture*				m_texture = nullptr;
+	Shader*						m_shader = nullptr;
+	VertexBuffer*				m_vertexBuffer = nullptr;
+	IndexBuffer*				m_indexBuffer = nullptr;
+	std::vector<Tile>			m_tiles;
+	std::vector<VertexPCUTBN>	m_vertexes;
 
-	std::vector<unsigned int> m_indexes;
-	const Texture* m_texture = nullptr;
-	Shader* m_shader = nullptr;
-	VertexBuffer* m_vertexBuffer = nullptr;
-	IndexBuffer* m_indexBuffer = nullptr;
+private:
+	AABB2	GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const;
+	AABB3	GetTileBounds(int x, int y) const;
+	void	AddQuadToBuffers(Vec3 const& p0, Vec3 const& p1, Vec3 const& p2, Vec3 const& p3, AABB2 const& UVs);
 
-	std::vector<Tile> m_tiles;
+	void AddNorthWall(AABB3 const& bounds, AABB2 const& UVs);
+	void AddSouthWall(AABB3 const& bounds, AABB2 const& UVs);
+	void AddEastWall(AABB3 const& bounds, AABB2 const& UVs);
+	void AddWestWall(AABB3 const& bounds, AABB2 const& UVs);
 };

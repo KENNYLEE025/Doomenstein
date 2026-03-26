@@ -1,6 +1,9 @@
-Kenny Lee - ProtoGame 2D
+ToDo:
 
-Controls
-SPACE	- If in attract state, go to game state
-ESC		- If in attract state, close game
-		- If in game state, go to attract state
+Index Buffers
+Vertex Buffers
+Shaders - Import Diffuse.hlsl and verify functionality
+Finish Map / Tile Creation
+Start making Diffuse lighting
+
+Raycast vs Allun

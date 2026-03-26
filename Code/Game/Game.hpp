@@ -19,6 +19,7 @@ class App;
 class Entity;
 class Player;
 class Prop;
+class Map;
 
 //-----------------------------------------------------------------------------------------------
 class Game
@@ -33,15 +34,18 @@ public:
 	void			StartGame();
 	void			ShutdownGame();
 
+	void			InitializeMap();
 	void			InitializeGrid();
 
 	void			AddPlayerToScene();
-
 	void			DeletePlayerFromScene();
+	void			DeleteMap();
+
 
 	void			Update();
-
 	void			Render() const;
+
+	GameStates		GetGameState() const;
 
 public:
 	GameStates		m_gameState = ATTRACT;
@@ -69,6 +73,8 @@ protected:
 	void			RenderBasisLabels() const;
 
 protected:
+	Map* m_currentMap = nullptr;
+
 	Player*				m_player	= nullptr;
 	std::vector<Prop*>	m_props;
 	std::vector<Vertex> m_gridVerts;

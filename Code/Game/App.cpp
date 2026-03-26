@@ -32,7 +32,6 @@ App::App()
 	AddTextToDevConsole();
 
 	g_engine->m_input->m_cursorState.m_cursorMode = CursorMode::FPS;
-	TestNewFunction();
 }
 
 //-------------------------------------------------------------------------
@@ -124,16 +123,6 @@ void App::Render() const
 	g_engine->m_renderer->ClearScreen(clearColor);
 	m_game->Render();
 }
-
-//-------------------------------------------------------------------------
-void App::TestNewFunction()
-{
-	std::vector<uint8_t> t;
-	std::string n = "Data/TestFile.txt";
-	FileUtils f;
-	int x = f.FileReadToBuffer(t, n);
-	x;
- }
 
 //-------------------------------------------------------------------------
 void App::UpdateInputFromKeyboard()

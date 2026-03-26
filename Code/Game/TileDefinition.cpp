@@ -27,7 +27,6 @@ void TileDefinition::InitializeTileDefinitions(char const* xmlFilePath)
 	XmlDocument doc;
 	doc.LoadFile(xmlFilePath);
 
-
 	XmlElement const* root = doc.RootElement();
 	GUARANTEE_OR_DIE(root != nullptr, "Unable to load TileDefinitions.xml");
 

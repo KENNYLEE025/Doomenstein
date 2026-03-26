@@ -31,7 +31,6 @@ public:
 	void	SetIsQuitting();
 	bool	IsQuitting() const;
 
-	void	TestNewFunction();
 	void	UpdateInputFromKeyboard();
 
 	void	AddTextToDevConsole();

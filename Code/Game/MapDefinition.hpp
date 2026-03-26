@@ -5,6 +5,7 @@
 #include "Engine/Core/Image.hpp"
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Renderer/Shader.hpp"
+#include "Engine/Renderer/Texture.hpp"
 #include "Engine/Core/XmlUtils.hpp"
 
 #include <string>
@@ -17,10 +18,15 @@ public:
 	MapDefinition(XmlElement const& element);
 	~MapDefinition();
 
-	std::string GetName() const;
-	Shader* GetShader() const;
-	Image GetImage() const;
-	IntVec2 GetSpriteSheetCellCount() const;
+	std::string		GetName() const;
+	Shader*			GetShader() const;
+	Image const&	GetImage() const;
+	IntVec2			GetSpriteSheetCellCount() const;
+	Texture*		GetSpriteSheetTexture() const;
+
+public:
+	static void InitializeMapDefinitions(char const* xmlFilePath);
+	static MapDefinition* GetByName(std::string const& name);
 
 protected:
 	std::string m_name;

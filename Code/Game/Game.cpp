@@ -1,7 +1,11 @@
 ﻿#include "Game/Game.hpp"
 
 #include "Game/App.hpp"
+#include "Game/Map.hpp"
+#include "Game/MapDefinition.hpp"
+#include "Game/TileDefinition.hpp"
 #include "Engine/Core/Engine.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Input/InputSystem.hpp"
@@ -34,6 +38,7 @@ void Game::Startup()
 	m_bitmapFont = g_engine->m_renderer->CreateOrGetBitmapFont("Data/Fonts/SquirrelFixedFont");
 	StartupCameras();
 	InitializeGrid();
+	InitializeMap();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -41,6 +46,7 @@ void Game::Shutdown()
 {
 	DeletePlayerFromScene();
 	ShutdownCameras();
+	DeleteMap();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -53,6 +59,18 @@ void Game::StartGame()
 void Game::ShutdownGame()
 {
 	DeletePlayerFromScene();
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::InitializeMap()
+{
+	TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");
+	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
+
+	MapDefinition* mapDefinition = MapDefinition::GetByName("TestMap");
+	GUARANTEE_OR_DIE(mapDefinition != nullptr, "Could not find TestMap definition");
+
+	m_currentMap = new Map(this, mapDefinition);
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -107,6 +125,13 @@ void Game::DeletePlayerFromScene()
 {
 	delete m_player;
 	m_player = nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::DeleteMap()
+{
+	delete m_currentMap;
+	m_currentMap = nullptr;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -342,6 +367,12 @@ void Game::Render() const
 	RenderUI();
 	RenderConsole();
 	g_engine->m_renderer->EndCamera(*m_screenCamera);	
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+GameStates Game::GetGameState() const
+{
+	return m_gameState;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
