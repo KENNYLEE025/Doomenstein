@@ -4,6 +4,7 @@
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Renderer/DefaultShader.hpp"
 
 //--------------------------------------------------------------------------------------------------------------
 Map::Map(Game* owner, MapDefinition* mapDefinition)
@@ -16,7 +17,8 @@ Map::Map(Game* owner, MapDefinition* mapDefinition)
 	}
 
 	m_dimensions = m_mapDefinition->GetImage().GetDimensions();
-	m_shader = m_mapDefinition->GetShader();
+	m_shader = g_engine->m_renderer->CreateShader("Default", g_defaultShaderSource, VertexType::Vertex_PCUTBN);
+	// m_shader = m_mapDefinition->GetShader();
 	m_texture = m_mapDefinition->GetSpriteSheetTexture();
 
 	CreateTiles();
@@ -353,4 +355,18 @@ void Map::AddWestWall(AABB3 const& bounds, AABB2 const& UVs)
 	Vec3 p3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
 
 	AddQuadToBuffers(p0, p1, p2, p3, UVs);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::Render() const
+{
+	GUARANTEE_OR_DIE(m_vertexBuffer != nullptr, "Map vertex buffer was null");
+	GUARANTEE_OR_DIE(m_indexBuffer != nullptr, "Map index buffer was null");
+	GUARANTEE_OR_DIE(m_texture != nullptr, "Map texture was null");
+	GUARANTEE_OR_DIE(m_shader != nullptr, "Map shader was null");
+
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+	g_engine->m_renderer->BindShader(m_shader);
+	g_engine->m_renderer->BindTexture(const_cast<Texture*>(m_texture));
+	g_engine->m_renderer->DrawIndexedVertexBuffer(m_vertexBuffer, m_indexBuffer, (unsigned int)m_indexes.size());
 }

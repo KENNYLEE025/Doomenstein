@@ -30,6 +30,8 @@ MapDefinition::MapDefinition(XmlElement const& element)
 
 	m_shader = g_engine->m_renderer->CreateShader(shaderPath.c_str(), shaderSource.c_str(), VertexType::Vertex_PCUTBN);
 	GUARANTEE_OR_DIE(m_shader != nullptr, ("Failed to create shader [" + shaderPath + "]").c_str());
+
+	m_spriteSheetTexture = g_engine->m_renderer->CreateOrGetTextureFromFile(spriteSheetPath.c_str());
 }
 
 //--------------------------------------------------------------------------------------------------------------

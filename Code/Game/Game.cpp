@@ -70,7 +70,7 @@ void Game::InitializeMap()
 	MapDefinition* mapDefinition = MapDefinition::GetByName("TestMap");
 	GUARANTEE_OR_DIE(mapDefinition != nullptr, "Could not find TestMap definition");
 
-	m_currentMap = new Map(this, mapDefinition);
+ 	m_currentMap = new Map(this, mapDefinition);
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -357,6 +357,10 @@ void Game::Render() const
 			RenderPlayer();
 			RenderBasisLabels();
 			RenderGrid();
+			if (m_currentMap)
+			{
+				m_currentMap->Render();
+			}
 			g_engine->m_renderer->EndCamera(m_player->GetCamera());
 		}
 	}
