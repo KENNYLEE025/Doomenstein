@@ -18,7 +18,7 @@ Map::Map(Game* owner, MapDefinition* mapDefinition)
 
 	m_dimensions = m_mapDefinition->GetImage().GetDimensions();
 	m_shader = g_engine->m_renderer->CreateShader("Default", g_defaultShaderSource, VertexType::Vertex_PCUTBN);
-	// m_shader = m_mapDefinition->GetShader();
+	//m_shader = m_mapDefinition->GetShader();
 	m_texture = m_mapDefinition->GetSpriteSheetTexture();
 
 	CreateTiles();
@@ -83,7 +83,6 @@ void Map::CreateGeometry()
 {
 	m_vertexes.clear();
 	m_indexes.clear();
-
 	for (int y = 0; y < m_dimensions.y; y++)
 	{
 		for (int x = 0; x < m_dimensions.x; x++)
@@ -105,6 +104,7 @@ void Map::CreateGeometry()
 				Tile const* eastTile = GetTile(x + 1, y);
 				Tile const* westTile = GetTile(x - 1, y);
 
+				// Create walls only if theres no solid wall adjacent
 				if (northTile == nullptr || northTile->IsSolid() == false)
 				{
 					AddNorthWall(tileBounds, wallUVs);

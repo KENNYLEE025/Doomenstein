@@ -37,8 +37,12 @@ void Game::Startup()
 	
 	m_bitmapFont = g_engine->m_renderer->CreateOrGetBitmapFont("Data/Fonts/SquirrelFixedFont");
 	StartupCameras();
-	// InitializeGrid();
 	InitializeMap();
+
+	m_lightConstantObject.m_sunDirection.x = 2.f;
+	m_lightConstantObject.m_sunDirection.y = -1.f;
+	m_lightConstantObject.m_sunIntensity = 0.85f;
+	m_lightConstantObject.m_ambientIntensity = 0.35f;	
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -71,47 +75,6 @@ void Game::InitializeMap()
 	GUARANTEE_OR_DIE(mapDefinition != nullptr, "Could not find TestMap definition");
 
  	m_currentMap = new Map(this, mapDefinition);
-}
-
-//---------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::InitializeGrid()
-{
-	const Rgba8 majorGridXColor = Rgba8::LIME;
-	const Rgba8 majorGridYColor = Rgba8::RED;
-	const Rgba8 minorGridColor = Rgba8::GRAY;
-
-	const int MAX_GRID_COUNT = 100;
-
-	for (int gridIndex = 0; gridIndex < MAX_GRID_COUNT; gridIndex++)
-	{
-		AddVertsForAABB3D(m_gridVerts, AABB3(-50.f, -50.01f + gridIndex, -0.005f, 50.f, -49.99f + gridIndex, 0.005f), Rgba8::GRAY);
-		AddVertsForAABB3D(m_gridVerts, AABB3(-50.01f + gridIndex, -50.0f, -0.005f, -49.99f + gridIndex, 50.f, 0.005f), Rgba8::GRAY);
-	}
-
-	for (int x = 0; x < 105; x += 5)
-	{
-		if (x == 50)
-		{
-			AddVertsForAABB3D(m_gridVerts, AABB3(-50.05f + x, -50.f, -0.05f, -49.95f + x, 50.f, 0.05f), Rgba8::LIME);
-		}
-		else
-		{
-			AddVertsForAABB3D(m_gridVerts, AABB3(-50.05f + x, -50.f, -0.05f, -49.97f + x, 50.f, 0.05f), Rgba8::GREEN);
-		}
-	}
-
-	// X axis
-	for (int y = 0; y < 105; y += 5)
-	{
-		if (y == 50)
-		{
-			AddVertsForAABB3D(m_gridVerts, AABB3(-50.f, -50.05f + y, -0.05f, 50.f, -49.95f + y, 0.05f), Rgba8::RED);
-		}
-		else
-		{
-			AddVertsForAABB3D(m_gridVerts, AABB3(-50.f, -50.05f + y, -0.05f, 50.f, -49.95f + y, 0.05f), Rgba8::DARK_RED);
-		}
-	}
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -158,6 +121,7 @@ void Game::Update()
 		if (m_player)
 		{
 			m_player->Update(deltaSeconds);
+			UpdateDebugFromKeyboard(deltaSeconds);
 		}
 	}
 
@@ -177,34 +141,42 @@ void Game::UpdateDebugFromKeyboard([[maybe_unused]] float deltaSeconds)
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F2))
 	{
 		// Decrease the sun direction x-component by 1 and show a debug message with the current value.
+		m_lightConstantObject.m_sunDirection.x -= 1.f;
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F3))
 	{
 		// Increase the sun direction x-component by 1 and show a debug message with the current value.
+		m_lightConstantObject.m_sunDirection.x += 1.f;
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F4))
 	{
 		// Decrease the sun direction y-component by 1 and show a debug message with the current value.
+		m_lightConstantObject.m_sunDirection.y -= 1.f;
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F5))
 	{
 		// Increase the sun direction y-component by 1 and show a debug message with the current value.
+		m_lightConstantObject.m_sunDirection.y += 1.f;
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F6))
 	{
 		// Decrease the sun intensity by 0.05 and show a debug message with the current value.
+		m_lightConstantObject.m_sunIntensity -= 0.05f;
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F7))
 	{
 		// Increase the sun intensity by 0.05 and show a debug message with the current value.
+		m_lightConstantObject.m_sunIntensity += 0.05f;
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F8))
 	{
 		// Decrease the ambient intensity by 0.05 and show a debug message with the current value.
+		m_lightConstantObject.m_ambientIntensity -= 0.05f;
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F9))
 	{
 		// Increase the ambient intensity by 0.05 and show a debug message with the current value.
+		m_lightConstantObject.m_ambientIntensity += 0.05f;
 	}
 }
 
@@ -356,7 +328,6 @@ void Game::Render() const
 			g_engine->m_renderer->BeginCamera(m_player->GetCamera());
 			RenderPlayer();
 			RenderBasisLabels();
-			RenderGrid();
 			if (m_currentMap)
 			{
 				g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
@@ -394,7 +365,7 @@ void Game::RenderUI() const
 {
 	if (m_player && m_gameState == GAME)
 	{
-		// Player Info -- Top Left
+		// ============================== Player Info -- Top Left ==============================
 		std::vector<Vertex> playerPositionVerts;
 		std::vector<Vertex> playerOrientationVerts;
 		std::string playerPosition = "Player Position: " + Stringf("%.2f", m_player->m_position.x) + ", " + Stringf("%.2f", m_player->m_position.y) + ", " + Stringf("%.3f", m_player->m_position.z);
@@ -410,14 +381,23 @@ void Game::RenderUI() const
 		g_engine->m_renderer->DrawVertexArray((int)playerPositionVerts.size(), playerPositionVerts.data());
 		g_engine->m_renderer->DrawVertexArray((int)playerOrientationVerts.size(), playerOrientationVerts.data());
 
-		// System Info - Top Right
+		// ============================== System Info - Top Right ==============================
 		std::vector<Vertex> systemInfoVerts;
-		std::string systemInfo = "Time: " + Stringf("%.2f", m_gameClock.GetTotalSeconds()) + " FPS: " + Stringf("%.1f", g_engine->m_systemClock.GetFrameRate()) + " Time Scale: " + Stringf("%.1f", m_gameClock.GetIsPaused() ? 0.0 : m_gameClock.GetTimeScale());
-		AABB2 systemDebugBox = AABB2(Vec2(m_screenCamera->GetOrthoTopRight().x - 400.f, m_screenCamera->GetOrthoTopRight().y - 40.f), Vec2(m_screenCamera->GetOrthoTopRight().x - 10.f, m_screenCamera->GetOrthoTopRight().y - 10.f));
+		std::string systemInfo = "[GAME CLOCK] Time: " + Stringf("%.2f", m_gameClock.GetTotalSeconds()) + " FPS: " + Stringf("%.1f", g_engine->m_systemClock.GetFrameRate()) + " Time Scale: " + Stringf("%.1f", m_gameClock.GetIsPaused() ? 0.0 : m_gameClock.GetTimeScale());
+		AABB2 systemDebugBox = AABB2(Vec2(m_screenCamera->GetOrthoTopRight().x - 800.f, m_screenCamera->GetOrthoTopRight().y - 60.f), Vec2(m_screenCamera->GetOrthoTopRight().x - 10.f, m_screenCamera->GetOrthoTopRight().y - 10.f));
 		m_bitmapFont->AddVertsForTextInBox2D(systemInfoVerts, systemInfo, systemDebugBox, textHeight);
+
+		std::vector<Vertex> lightConstantsVerts;
+		std::string lightConstantsInfo = "Sun Direction X:     " + Stringf("%.2f", m_lightConstantObject.m_sunDirection.x)   + " [F2 / F3 to change]\n"
+									   + "Sun Direction Y:     " + Stringf("%.2f", m_lightConstantObject.m_sunDirection.y)   + " [F4 / F5 to change]\n"
+									   + "Sun Intensity:       " + Stringf("%.2f", m_lightConstantObject.m_sunIntensity)     + " [F6 / F7 to change]\n"
+									   + "Ambient Intensity:   " + Stringf("%.2f", m_lightConstantObject.m_ambientIntensity) + " [F8 / F9 to change]\n";
+		AABB2 lightsConstantDebugBox = AABB2(Vec2(m_screenCamera->GetOrthoTopRight().x - 800.f, m_screenCamera->GetOrthoTopRight().y - 220.f), Vec2(m_screenCamera->GetOrthoTopRight().x - 10.f, m_screenCamera->GetOrthoTopRight().y - 70.f));
+		m_bitmapFont->AddVertsForTextInBox2D(lightConstantsVerts, lightConstantsInfo, lightsConstantDebugBox, textHeight);
 
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 		g_engine->m_renderer->DrawVertexArray((int)systemInfoVerts.size(), systemInfoVerts.data());
+		g_engine->m_renderer->DrawVertexArray((int)lightConstantsVerts.size(), lightConstantsVerts.data());
 
 		g_engine->m_renderer->BindTexture(nullptr);
 	}
@@ -435,14 +415,6 @@ void Game::RenderDebugScreens() const
 	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
 	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
-}
-
-//--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::RenderGrid() const
-{
-	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
-	g_engine->m_renderer->BindTexture(nullptr);
-	g_engine->m_renderer->DrawVertexArray((int)m_gridVerts.size(), m_gridVerts.data());
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------

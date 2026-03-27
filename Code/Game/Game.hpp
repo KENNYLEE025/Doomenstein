@@ -14,6 +14,14 @@ enum GameStates
 	NUM_STATES
 };
 
+
+struct LightConstantsObject
+{
+	Vec3 m_sunDirection;
+	float m_sunIntensity;
+	float m_ambientIntensity;
+};
+
 //-----------------------------------------------------------------------------------------------
 class App;
 class Entity;
@@ -65,7 +73,6 @@ protected:
 
 	void			RenderUI() const;
 	void			RenderDebugScreens() const;
-	void			RenderGrid() const;
 	void			RenderPlayer() const;
 	void			RenderConsole() const;
 	void			RenderAttractMode() const;
@@ -80,6 +87,8 @@ protected:
 	std::vector<Vertex> m_gridVerts;
 
 	BitmapFont* m_bitmapFont = nullptr;
+
+	LightConstantsObject m_lightConstantObject;
 
 private:
 	float			m_colorTimer = 0.f;
