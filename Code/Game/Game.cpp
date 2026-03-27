@@ -37,7 +37,7 @@ void Game::Startup()
 	
 	m_bitmapFont = g_engine->m_renderer->CreateOrGetBitmapFont("Data/Fonts/SquirrelFixedFont");
 	StartupCameras();
-	InitializeGrid();
+	// InitializeGrid();
 	InitializeMap();
 }
 
@@ -359,6 +359,7 @@ void Game::Render() const
 			RenderGrid();
 			if (m_currentMap)
 			{
+				g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
 				m_currentMap->Render();
 			}
 			g_engine->m_renderer->EndCamera(m_player->GetCamera());

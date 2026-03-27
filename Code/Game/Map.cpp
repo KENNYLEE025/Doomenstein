@@ -48,28 +48,34 @@ void Map::CreateTiles()
 	{
 		for (int x = 0; x < m_dimensions.x; ++x)
 		{
-			IntVec2 currentCoords(x, y);
-			Rgba8 pixelColor = mapImage.GetTexelColor(currentCoords);
-
-			TileDefinition* matchingDefinition = nullptr;
-			for (std::pair<const std::string, TileDefinition*> const& pair : TileDefinition::s_tileDefinitions)
-			{
-				TileDefinition* definition = pair.second;
-				if (definition != nullptr && definition->m_color == pixelColor)
-				{
-					matchingDefinition = definition;
-					break;
-				}
-			}
-
-			if (!matchingDefinition)
-			{
-				ERROR_AND_DIE("No TileDefinition matches map pixel color");
-			}
-
-			m_tiles.push_back(Tile(currentCoords, matchingDefinition));
+			CreateEachTile(mapImage, x, y);
 		}
 	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CreateEachTile(Image const& mapImage, int x, int y)
+{
+	IntVec2 currentCoords(x, y);
+	Rgba8 pixelColor = mapImage.GetTexelColor(currentCoords);
+
+	TileDefinition* matchingDefinition = nullptr;
+	for (std::pair<const std::string, TileDefinition*> const& pair : TileDefinition::s_tileDefinitions)
+	{
+		TileDefinition* definition = pair.second;
+		if (definition != nullptr && definition->m_color == pixelColor)
+		{
+			matchingDefinition = definition;
+			break;
+		}
+	}
+
+	if (!matchingDefinition)
+	{
+		ERROR_AND_DIE("No TileDefinition matches map pixel color");
+	}
+
+	m_tiles.push_back(Tile(currentCoords, matchingDefinition));
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -271,9 +277,9 @@ AABB2 Map::GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const
 	float vPerCell = 1.0f / (float)cellCount.y;
 
 	float minsU = (float)spriteCoords.x * uPerCell;
-	float minsV = (float)spriteCoords.y * vPerCell;
 	float maxsU = minsU + uPerCell;
-	float maxsV = minsV + vPerCell;
+	float maxsV = 1.f - ((float)spriteCoords.y * vPerCell);
+	float minsV = maxsV - vPerCell;
 
 	return AABB2(minsU, minsV, maxsU, maxsV);
 }
