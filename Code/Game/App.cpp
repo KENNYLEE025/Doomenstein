@@ -154,7 +154,7 @@ void App::UpdateInputFromKeyboard()
 		m_game->m_gameClock.SingleStepFrame();
 		
 	}
-	if (g_engine->m_input->wasKeyJustPressed(119))			
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F12))			
 	{
 		delete m_game;
 		m_game = nullptr;

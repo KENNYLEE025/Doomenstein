@@ -43,7 +43,6 @@ public:
 	void			ShutdownGame();
 
 	void			InitializeMap();
-	void			InitializeGrid();
 
 	void			AddPlayerToScene();
 	void			DeletePlayerFromScene();

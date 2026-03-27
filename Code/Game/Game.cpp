@@ -3,6 +3,7 @@
 #include "Game/App.hpp"
 #include "Game/Map.hpp"
 #include "Game/MapDefinition.hpp"
+#include "Game/Player.hpp"
 #include "Game/TileDefinition.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
@@ -10,12 +11,9 @@
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Input/InputSystem.hpp"
 #include "Engine/Math/Vec2.hpp"
-#include "Engine/Renderer/Camera.hpp"
-#include "Game/Player.hpp"
-#include "Engine/Math/AABB3.hpp"
-#include "Engine/Math/MathUtils.hpp"
-#include "Engine/Renderer/SimpleTriangleFont.hpp"
 #include "Engine/Renderer/BitmapFont.hpp"
+#include "Engine/Renderer/Camera.hpp"
+#include "Engine/Renderer/SimpleTriangleFont.hpp"
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 Game::Game()
@@ -41,6 +39,7 @@ void Game::Startup()
 
 	m_lightConstantObject.m_sunDirection.x = 2.f;
 	m_lightConstantObject.m_sunDirection.y = -1.f;
+	m_lightConstantObject.m_sunDirection.z = -1.f;
 	m_lightConstantObject.m_sunIntensity = 0.85f;
 	m_lightConstantObject.m_ambientIntensity = 0.35f;	
 }
@@ -81,6 +80,13 @@ void Game::InitializeMap()
 void Game::AddPlayerToScene()
 {
 	m_player = new Player(this);
+	
+	Vec3 playerPosition = Vec3(2.5f, 8.5f, 0.5f);
+	EulerAngles playerOrientation = EulerAngles(0.f, 85.f, 0.f);
+	
+	m_player->m_position = playerPosition;
+	m_player->m_orientation = playerOrientation;
+
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -162,21 +168,24 @@ void Game::UpdateDebugFromKeyboard([[maybe_unused]] float deltaSeconds)
 	{
 		// Decrease the sun intensity by 0.05 and show a debug message with the current value.
 		m_lightConstantObject.m_sunIntensity -= 0.05f;
+		m_lightConstantObject.m_sunIntensity = GetClampedZeroToOne(m_lightConstantObject.m_sunIntensity);
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F7))
 	{
 		// Increase the sun intensity by 0.05 and show a debug message with the current value.
 		m_lightConstantObject.m_sunIntensity += 0.05f;
+		m_lightConstantObject.m_sunIntensity = GetClampedZeroToOne(m_lightConstantObject.m_sunIntensity);
+
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F8))
 	{
-		// Decrease the ambient intensity by 0.05 and show a debug message with the current value.
 		m_lightConstantObject.m_ambientIntensity -= 0.05f;
+		m_lightConstantObject.m_ambientIntensity = GetClampedZeroToOne(m_lightConstantObject.m_ambientIntensity);
 	}
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F9))
 	{
-		// Increase the ambient intensity by 0.05 and show a debug message with the current value.
 		m_lightConstantObject.m_ambientIntensity += 0.05f;
+		m_lightConstantObject.m_ambientIntensity = GetClampedZeroToOne(m_lightConstantObject.m_ambientIntensity);
 	}
 }
 
