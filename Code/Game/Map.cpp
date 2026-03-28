@@ -17,8 +17,8 @@ Map::Map(Game* owner, MapDefinition* mapDefinition)
 	}
 
 	m_dimensions = m_mapDefinition->GetImage().GetDimensions();
-	m_shader = g_engine->m_renderer->CreateShader("Default", g_defaultShaderSource, VertexType::Vertex_PCUTBN);
-	//m_shader = m_mapDefinition->GetShader();
+	// m_shader = g_engine->m_renderer->CreateShader("Default", g_defaultShaderSource, VertexType::Vertex_PCUTBN);
+	m_shader = m_mapDefinition->GetShader();
 	m_texture = m_mapDefinition->GetSpriteSheetTexture();
 
 	CreateTiles();
@@ -278,8 +278,8 @@ AABB2 Map::GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const
 
 	float minsU = (float)spriteCoords.x * uPerCell;
 	float maxsU = minsU + uPerCell;
-	float maxsV = 1.f - ((float)spriteCoords.y * vPerCell);
-	float minsV = maxsV - vPerCell;
+	float minsV = ((float)spriteCoords.y * vPerCell);
+	float maxsV = minsV + vPerCell;
 
 	return AABB2(minsU, minsV, maxsU, maxsV);
 }

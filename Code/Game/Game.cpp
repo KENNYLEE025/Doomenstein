@@ -340,6 +340,12 @@ void Game::Render() const
 			if (m_currentMap)
 			{
 				g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+				g_engine->m_renderer->SetLightConstants(
+					m_lightConstantObject.m_sunDirection,
+					m_lightConstantObject.m_sunIntensity,
+					m_lightConstantObject.m_ambientIntensity
+				);
+				g_engine->m_renderer->BindConstantBuffer(1, g_engine->m_renderer->m_lightCBO);
 				m_currentMap->Render();
 			}
 			g_engine->m_renderer->EndCamera(m_player->GetCamera());
@@ -404,6 +410,7 @@ void Game::RenderUI() const
 		AABB2 lightsConstantDebugBox = AABB2(Vec2(m_screenCamera->GetOrthoTopRight().x - 800.f, m_screenCamera->GetOrthoTopRight().y - 220.f), Vec2(m_screenCamera->GetOrthoTopRight().x - 10.f, m_screenCamera->GetOrthoTopRight().y - 70.f));
 		m_bitmapFont->AddVertsForTextInBox2D(lightConstantsVerts, lightConstantsInfo, lightsConstantDebugBox, textHeight);
 
+		g_engine->m_renderer->BindShader(nullptr);
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 		g_engine->m_renderer->DrawVertexArray((int)systemInfoVerts.size(), systemInfoVerts.data());
 		g_engine->m_renderer->DrawVertexArray((int)lightConstantsVerts.size(), lightConstantsVerts.data());
