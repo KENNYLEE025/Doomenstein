@@ -67,6 +67,8 @@ public:
 	bool			m_tempPauseInput									= false;
 	Clock			m_gameClock;
 
+	Map* m_currentMap = nullptr;
+
 protected:
 	void			UpdateDebugFromKeyboard(float deltaSeconds);
 	void			UpdateGameStateFromKeyboard();
@@ -81,7 +83,6 @@ protected:
 	void			RenderBasisLabels() const;
 
 protected:
-	Map* m_currentMap = nullptr;
 
 	Player*				m_player	= nullptr;
 	std::vector<Prop*>	m_props;

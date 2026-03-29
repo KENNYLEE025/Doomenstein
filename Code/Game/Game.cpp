@@ -96,11 +96,16 @@ void Game::AddPlayerToScene()
 	m_player = new Player(this);
 	
 	Vec3 playerPosition = Vec3(2.5f, 8.5f, 0.5f);
-	EulerAngles playerOrientation = EulerAngles(0.f, 85.f, 0.f);
-	
-	m_player->m_cameraPosition = playerPosition;
-	m_player->m_cameraOrientation = playerOrientation;
+	EulerAngles playerOrientation = EulerAngles(0.f, 0.f, 0.f);
 
+	Vec3 cameraPosition = Vec3(1.75f, 8.5f, 0.6f);
+	EulerAngles cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
+
+	m_player->m_playerPosition = playerPosition;
+	m_player->m_playerOrientation = playerOrientation;
+
+	m_player->m_cameraPosition = cameraPosition;
+	m_player->m_cameraOrientation = cameraOrientation;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -352,29 +357,31 @@ void Game::Render() const
 
 	else if (m_gameState == GAME)
 	{
-		if (m_currentMap)
-		{
-			m_currentMap->Render();
-		}
-
 		if (m_player)
 		{
 			g_engine->m_renderer->BeginCamera(m_player->GetCamera());
-			RenderPlayer();
-			RenderBasisLabels();
+			
+			g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
+			g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
+			g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+
+			g_engine->m_renderer->SetLightConstants(
+				m_lightConstantObject.m_sunDirection,
+				m_lightConstantObject.m_sunIntensity,
+				m_lightConstantObject.m_ambientIntensity
+			);
+			g_engine->m_renderer->BindConstantBuffer(1, g_engine->m_renderer->m_lightCBO);
+
 			if (m_currentMap)
 			{
-				g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
-				g_engine->m_renderer->SetLightConstants(
-					m_lightConstantObject.m_sunDirection,
-					m_lightConstantObject.m_sunIntensity,
-					m_lightConstantObject.m_ambientIntensity
-				);
-				g_engine->m_renderer->BindConstantBuffer(1, g_engine->m_renderer->m_lightCBO);
 				m_currentMap->Render();
 			}
+			RenderPlayer();
+			RenderBasisLabels();
 			g_engine->m_renderer->EndCamera(m_player->GetCamera());
 		}
+
+	
 	}
 
 	RenderDebugScreens();
@@ -406,20 +413,34 @@ void Game::RenderUI() const
 	if (m_player && m_gameState == GAME)
 	{
 		// ============================== Player Info -- Top Left ==============================
+		std::vector<Vertex> cameraPositionVerts;
+		std::vector<Vertex> cameraOrientationVerts;
+		std::string cameraPosition = "Camera Position: " + Stringf("%.2f", m_player->m_cameraPosition.x) + ", " + Stringf("%.2f", m_player->m_cameraPosition.y) + ", " + Stringf("%.3f", m_player->m_cameraPosition.z);
+		std::string cameraOrientation = "Camera Orientation: " + Stringf("%.2f", m_player->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player->m_cameraOrientation.m_rollDegrees);
+		AABB2 cameraCoordsBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 40.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 10.f));
+		AABB2 cameraOrientationBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 70.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 40.f));
+		float textHeight = 20.f;
+
+		m_bitmapFont->AddVertsForTextInBox2D(cameraPositionVerts, cameraPosition, cameraCoordsBox, textHeight);
+		m_bitmapFont->AddVertsForTextInBox2D(cameraOrientationVerts, cameraOrientation, cameraOrientationBox, textHeight);
+
+		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
+		g_engine->m_renderer->DrawVertexArray((int)cameraPositionVerts.size(), cameraPositionVerts.data());
+		g_engine->m_renderer->DrawVertexArray((int)cameraOrientationVerts.size(), cameraOrientationVerts.data());
+
 		std::vector<Vertex> playerPositionVerts;
 		std::vector<Vertex> playerOrientationVerts;
-		std::string playerPosition = "Player Position: " + Stringf("%.2f", m_player->m_cameraPosition.x) + ", " + Stringf("%.2f", m_player->m_cameraPosition.y) + ", " + Stringf("%.3f", m_player->m_cameraPosition.z);
-		std::string playerOrientation = "Player Orientation: " + Stringf("%.2f", m_player->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player->m_cameraOrientation.m_rollDegrees);
-		AABB2 playerCoordsBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 40.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 10.f));
-		AABB2 playerOrientationBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 70.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 40.f));
-		float textHeight = 20.f;
+		std::string playerPosition = "Player Position: " + Stringf("%.2f", m_player->m_playerPosition.x) + ", " + Stringf("%.2f", m_player->m_playerPosition.y) + ", " + Stringf("%.3f", m_player->m_playerPosition.z);
+		std::string playerOrientation = "Player Orientation: " + Stringf("%.2f", m_player->m_playerOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player->m_playerOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player->m_playerOrientation.m_rollDegrees);
+		AABB2 playerCoordsBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 100.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 80.f));
+		AABB2 playerOrientationBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 150.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 120.f));
 
 		m_bitmapFont->AddVertsForTextInBox2D(playerPositionVerts, playerPosition, playerCoordsBox, textHeight);
 		m_bitmapFont->AddVertsForTextInBox2D(playerOrientationVerts, playerOrientation, playerOrientationBox, textHeight);
 
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
-		g_engine->m_renderer->DrawVertexArray((int)playerPositionVerts.size(), playerPositionVerts.data());
-		g_engine->m_renderer->DrawVertexArray((int)playerOrientationVerts.size(), playerOrientationVerts.data());
+		g_engine->m_renderer->DrawVertexArray((int)cameraPositionVerts.size(), playerPositionVerts.data());
+		g_engine->m_renderer->DrawVertexArray((int)cameraOrientationVerts.size(), playerOrientationVerts.data());
 
 		// ============================== System Info - Top Right ==============================
 		std::vector<Vertex> systemInfoVerts;

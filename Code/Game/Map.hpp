@@ -40,6 +40,8 @@ public:
 	IntVec2 GetTileCoordsFromIndex(int index) const;
 	int		GetIndexFromTileCoords(IntVec2 tileCoords) const;
 	Tile const* GetTile(int x, int y) const;
+	AABB3	GetTileBounds(int x, int y) const;
+
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Buffer Creation Functions
@@ -81,7 +83,6 @@ protected:
 
 private:
 	AABB2	GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const;
-	AABB3	GetTileBounds(int x, int y) const;
 	void	AddQuadToBuffers(Vec3 const& p0, Vec3 const& p1, Vec3 const& p2, Vec3 const& p3, AABB2 const& UVs);
 
 	void AddNorthWall(AABB3 const& bounds, AABB2 const& UVs);

@@ -1,15 +1,18 @@
 #include "Game/Player.hpp"
 
+#include "Game/Map.hpp"
 #include "Game/Game.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Window//Window.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Math/AABB3.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
+#include "Engine/Core/VertexUtils.hpp"    // added for AddVertsForCylinder3D
 
 //-------------------------------------------------------------------------
 static float const MOVE_SPEED = 1.f;
 static float const SPEED_FACTOR = 15.f;
-static float const MOUSE_DEGREES_PER_DELTA = 0.75f;
+static float const MOUSE_DEGREES_PER_DELTA = 0.075f;
 static float const ROLL_DEGREES_PER_SECOND = 90.f;
 static float const MIN_PITCH = -85.f;
 static float const MAX_PITCH = 85.f;
@@ -64,26 +67,40 @@ void Player::Update(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Player::Render() const
 {
-	std::vector<Vertex> solidVerts;
-	std::vector<Vertex> wireVerts;
+	std::vector<Vertex> playerVerts;
+	float physicsRadius = 0.1f;
+	float physicsHeight = 0.35f;
+	float floorZ = 0.f;
 
-	float physicsRadius = 0.35f;
-	float physicsHeight = 0.75f;
+	if (m_game && m_game->m_currentMap)
+	{
+		Map* map = m_game->m_currentMap;
+		int tileX = (int)floorf(m_playerPosition.x);
+		int tileY = (int)floorf(m_playerPosition.y);
+		if (map->AreCoordsInBounds(tileX, tileY))
+		{
+			AABB3 tileBounds = map->GetTileBounds(tileX, tileY);
+			floorZ = tileBounds.m_mins.z;
+		}
+	}
 
-	Vec3 bottom = m_playerPosition;
-	Vec3 top = m_playerPosition + Vec3(0.f, 0.f, physicsHeight);
+	Vec3 bottom = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ);
+	Vec3 top = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ + physicsHeight);
 
-	Rgba8 solidColor = Rgba8::BLUE;
 	Rgba8 wireColor = Rgba8(180, 255, 255, 255);
-
-	AddVertsForCylinder3D(solidVerts, bottom, top, physicsRadius, solidColor);
-	DebugAddWorldWireCylinder(bottom, top, physicsRadius, 0.001f, wireColor, wireColor, DebugRenderMode::USE_DEPTH);
+	AddVertsForCylinder3D(playerVerts, bottom, top, physicsRadius, Rgba8::BLUE);
 
 	g_engine->m_renderer->BindShader(nullptr);
 	g_engine->m_renderer->BindTexture(nullptr);
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
-	g_engine->m_renderer->DrawVertexArray((int)solidVerts.size(), solidVerts.data());
-	g_engine->m_renderer->DrawVertexArray((int)wireVerts.size(), wireVerts.data());
+
+	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
+	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::WIREFRAME_CULL_NONE);
+	g_engine->m_renderer->DrawVertexArray((int)playerVerts.size(), playerVerts.data());
+
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
+
 }
 
 //-------------------------------------------------------------------------
@@ -92,14 +109,16 @@ Camera& Player::GetCamera()
 	return m_camera;
 }
 
+//-------------------------------------------------------------------------
 Camera const& Player::GetCamera() const
 {
 	return m_camera;
 }
 
+//-------------------------------------------------------------------------
 Vec3 Player::GetForward() const
 {
-	return m_cameraOrientation.GetForwardDir_IFwd_JLeft_KUp();
+	return m_playerOrientation.GetForwardDir_IFwd_JLeft_KUp();
 }
 
 //-------------------------------------------------------------------------
@@ -112,7 +131,7 @@ void Player::ApplyCameraMovementViaInput(float deltaSeconds)
 	// H | Start button	| Reset position and orientation to zero
 	if (g_engine->m_input->wasKeyJustPressed('H') || controller.GetButton(XBOX_BUTTON_START).m_isPressed)
 	{
-		m_cameraPosition = Vec3::ZERO;
+		m_cameraPosition = Vec3(2.5f, 8.5f, 0.5f);
 		m_cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
 	}
 
