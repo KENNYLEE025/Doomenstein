@@ -1,5 +1,7 @@
 #pragma once
 
+class Map;
+
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/EulerAngles.hpp"
 #include "Engine/Math/Vec3.hpp"
@@ -8,10 +10,11 @@
 class Actor
 {
 public:
-	Actor();
+	Actor() = delete;
+	Actor(Map* owner);
 	~Actor();
-
-	void Update();
+	
+	void Update(float deltaSeconds);
 	void Render() const;
 	Mat44 GetModelMatrix() const;
 
@@ -25,11 +28,16 @@ public:
 	Rgba8 GetColor() const;
 	bool GetIsStatic() const;
 
+public:
+	Map* m_map = nullptr;
+
 protected:
 	Vec3		m_position;
 	EulerAngles m_orientation;
-	Rgba8		m_actorColor;
+	Rgba8		m_actorColor			= Rgba8::WHITE;
 	Rgba8		m_debugCylinderColor;
-	bool		m_isStatic;
+	bool		m_isStatic				= false;
 
+	float        m_physicsHeight		= 1.0f;
+	float        m_physicsRadius		= 0.5f;
 };

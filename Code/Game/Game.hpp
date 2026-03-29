@@ -39,6 +39,8 @@ public:
 	void			Startup();
 	void			Shutdown();
 
+	void			CreateMap();
+
 	void			StartGame();
 	void			ShutdownGame();
 

@@ -29,6 +29,13 @@ Map::Map(Game* owner, MapDefinition* mapDefinition)
 //--------------------------------------------------------------------------------------------------------------
 Map::~Map()
 {
+	for (Actor* actor : m_actors)
+	{
+		delete actor;
+		actor = nullptr;
+	}
+	m_actors.clear();
+
 	delete m_vertexBuffer;
 	m_vertexBuffer = nullptr;
 
@@ -49,6 +56,18 @@ void Map::CreateTiles()
 		for (int x = 0; x < m_dimensions.x; ++x)
 		{
 			CreateEachTile(mapImage, x, y);
+		}
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::Update(float deltaSeconds)
+{
+	for (Actor* actor : m_actors)
+	{
+		if (actor)
+		{
+			actor->Update(deltaSeconds);
 		}
 	}
 }
@@ -375,4 +394,15 @@ void Map::Render() const
 	g_engine->m_renderer->BindShader(m_shader);
 	g_engine->m_renderer->BindTexture(const_cast<Texture*>(m_texture));
 	g_engine->m_renderer->DrawIndexedVertexBuffer(m_vertexBuffer, m_indexBuffer, (unsigned int)m_indexes.size());
+	g_engine->m_renderer->BindShader(nullptr);
+	g_engine->m_renderer->BindTexture(nullptr);
+
+	for (Actor* actor : m_actors)
+	{
+		if (actor)
+		{
+			actor->Render();
+		}
+	}
+
 }

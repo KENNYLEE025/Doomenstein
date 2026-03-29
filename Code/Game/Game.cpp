@@ -14,6 +14,7 @@
 #include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/SimpleTriangleFont.hpp"
+#include "Engine/Core/EngineCommon.cpp"
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 Game::Game()
@@ -35,11 +36,11 @@ void Game::Startup()
 	
 	m_bitmapFont = g_engine->m_renderer->CreateOrGetBitmapFont("Data/Fonts/SquirrelFixedFont");
 	StartupCameras();
-	InitializeMap();
+	
+	TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");
+	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
 
-	m_lightConstantObject.m_sunDirection.x = 2.f;
-	m_lightConstantObject.m_sunDirection.y = -1.f;
-	m_lightConstantObject.m_sunDirection.z = -1.f;
+	m_lightConstantObject.m_sunDirection = Vec3(2.f, -1.f, -1.f);
 	m_lightConstantObject.m_sunIntensity = 0.85f;
 	m_lightConstantObject.m_ambientIntensity = 0.35f;	
 }
@@ -53,8 +54,20 @@ void Game::Shutdown()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::CreateMap()
+{
+	std::string mapName = g_gameConfigBlackboard.GetValue("defaultMapName", "TestMap");
+
+	MapDefinition* mapDefinition = MapDefinition::GetByName(mapName);
+	GUARANTEE_OR_DIE(mapDefinition != nullptr, Stringf("Could not find map definition '%s'", mapName.c_str()));
+
+	m_currentMap = new Map(this, mapDefinition);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::StartGame()
 {
+	CreateMap();
 	AddPlayerToScene();
 }
 
@@ -62,6 +75,7 @@ void Game::StartGame()
 void Game::ShutdownGame()
 {
 	DeletePlayerFromScene();
+	DeleteMap();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -84,8 +98,8 @@ void Game::AddPlayerToScene()
 	Vec3 playerPosition = Vec3(2.5f, 8.5f, 0.5f);
 	EulerAngles playerOrientation = EulerAngles(0.f, 85.f, 0.f);
 	
-	m_player->m_position = playerPosition;
-	m_player->m_orientation = playerOrientation;
+	m_player->m_cameraPosition = playerPosition;
+	m_player->m_cameraOrientation = playerOrientation;
 
 }
 
@@ -122,8 +136,14 @@ void Game::Update()
 {
 	float deltaSeconds = (float)m_gameClock.GetDeltaSeconds();
 	UpdateGameStateFromKeyboard();
+		
 	if (m_gameState == GAME)
 	{
+		if (m_currentMap)
+		{
+			m_currentMap->Update(deltaSeconds);
+		}
+
 		if (m_player)
 		{
 			m_player->Update(deltaSeconds);
@@ -196,8 +216,8 @@ void Game::UpdateGameStateFromKeyboard()
 	{
 		if (g_engine->m_input->wasKeyJustPressed(' '))
 		{
-			m_gameState = GAME;
 			g_engine->m_input->HandleKeyReleased(' ');
+			m_gameState = GAME;
 			StartGame();
 			FireEvent("DebugRenderToggle");
 			return;
@@ -207,9 +227,9 @@ void Game::UpdateGameStateFromKeyboard()
 	{
 		if (g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC))
 		{
-			m_gameState = ATTRACT;
-			g_engine->m_input->HandleKeyReleased(' ');
+			g_engine->m_input->HandleKeyReleased(KEYCODE_ESC);
 			ShutdownGame();
+			m_gameState = ATTRACT;
 		}
 	}
 }
@@ -221,7 +241,7 @@ void Game::CreateDebugObjectFromKeyboard()
 	// Duration 10 seconds, radius 0.0625, draw in x-ray mode, color yellow.
 	if (g_engine->m_input->wasKeyJustPressed('1'))
 	{
-		Vec3 playerPositionStart = m_player->m_position;
+		Vec3 playerPositionStart = m_player->m_cameraPosition;
 		Vec3 forward = m_player->GetForward();
 		float length = 20.f;
 		Vec3 playerPositionEnd = playerPositionStart + (forward * length);
@@ -237,7 +257,7 @@ void Game::CreateDebugObjectFromKeyboard()
 	// Duration 60 seconds, draw with depth, color RGB values 150, 75, 0.
 	if (g_engine->m_input->isKeyDown('2'))
 	{
-		Vec3 playerPositionStart = m_player->m_position;
+		Vec3 playerPositionStart = m_player->m_cameraPosition;
 		Vec3 spherePosition = Vec3(playerPositionStart.x, playerPositionStart.y, 0.f);
 		float radius = 1.f;
 		float duration = 60.f;
@@ -251,7 +271,7 @@ void Game::CreateDebugObjectFromKeyboard()
 	// Duration 5 seconds, radius 1, draw with depth, color transitions from green to red.
 	if (g_engine->m_input->wasKeyJustPressed('3'))
 	{
-		Vec3 playerPositionStart = m_player->m_position;
+		Vec3 playerPositionStart = m_player->m_cameraPosition;
 		Vec3 offset = m_player->GetForward() * 2.f;
 		Vec3 spherePosition = playerPositionStart + offset;
 		float duration = 5.f;
@@ -276,10 +296,10 @@ void Game::CreateDebugObjectFromKeyboard()
 	// Duration 10 seconds, height 0.125, draw with depth, color transitions from white to red.
 	if (g_engine->m_input->wasKeyJustPressed('5'))
 	{
-		std::string billboardText = "Position: " + Stringf("%.1f", m_player->m_position.x) + ", " + Stringf("%.1f", m_player->m_position.y) + ", " + Stringf("%.1f", m_player->m_position.z)
-			+ "   Orientation: " + Stringf("%.1f", m_player->m_orientation.m_yawDegrees) + ", " + Stringf("%.1f", m_player->m_orientation.m_pitchDegrees) + ", " + Stringf("%.1f", m_player->m_orientation.m_rollDegrees);
+		std::string billboardText = "Position: " + Stringf("%.1f", m_player->m_cameraPosition.x) + ", " + Stringf("%.1f", m_player->m_cameraPosition.y) + ", " + Stringf("%.1f", m_player->m_cameraPosition.z)
+			+ "   Orientation: " + Stringf("%.1f", m_player->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.1f", m_player->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.1f", m_player->m_cameraOrientation.m_rollDegrees);
 
-		Vec3 origin = m_player->m_position + m_player->GetForward() * 0.75f;
+		Vec3 origin = m_player->m_cameraPosition + m_player->GetForward() * 0.75f;
 		float textHeight = 0.125f;
 		DebugRenderMode renderMode = DebugRenderMode::USE_DEPTH;
 		Vec2 alignment = Vec2(0.5f, 0.5f);
@@ -293,7 +313,7 @@ void Game::CreateDebugObjectFromKeyboard()
 	// Duration 10 seconds, radius 0.5, height 1, draw with depth, color transitions from white to red.
 	if (g_engine->m_input->wasKeyJustPressed('6'))
 	{
-		Vec3 playerPositionStart = m_player->m_position;
+		Vec3 playerPositionStart = m_player->m_cameraPosition;
 		float radius = 0.5f;
 		float duration = 10.f;
 		DebugRenderMode renderMode = DebugRenderMode::USE_DEPTH;
@@ -332,6 +352,11 @@ void Game::Render() const
 
 	else if (m_gameState == GAME)
 	{
+		if (m_currentMap)
+		{
+			m_currentMap->Render();
+		}
+
 		if (m_player)
 		{
 			g_engine->m_renderer->BeginCamera(m_player->GetCamera());
@@ -383,8 +408,8 @@ void Game::RenderUI() const
 		// ============================== Player Info -- Top Left ==============================
 		std::vector<Vertex> playerPositionVerts;
 		std::vector<Vertex> playerOrientationVerts;
-		std::string playerPosition = "Player Position: " + Stringf("%.2f", m_player->m_position.x) + ", " + Stringf("%.2f", m_player->m_position.y) + ", " + Stringf("%.3f", m_player->m_position.z);
-		std::string playerOrientation = "Player Orientation: " + Stringf("%.2f", m_player->m_orientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player->m_orientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player->m_orientation.m_rollDegrees);
+		std::string playerPosition = "Player Position: " + Stringf("%.2f", m_player->m_cameraPosition.x) + ", " + Stringf("%.2f", m_player->m_cameraPosition.y) + ", " + Stringf("%.3f", m_player->m_cameraPosition.z);
+		std::string playerOrientation = "Player Orientation: " + Stringf("%.2f", m_player->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player->m_cameraOrientation.m_rollDegrees);
 		AABB2 playerCoordsBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 40.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 10.f));
 		AABB2 playerOrientationBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 70.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 40.f));
 		float textHeight = 20.f;

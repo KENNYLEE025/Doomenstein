@@ -20,8 +20,11 @@ public:
 	Vec3 GetForward() const;
 
 public:
-	Vec3 m_position;
-	EulerAngles m_orientation;
+	Vec3 m_cameraPosition;
+	EulerAngles m_cameraOrientation;
+
+	Vec3 m_playerPosition;
+	EulerAngles m_playerOrientation;
 
 private:
 	void ApplyCameraMovementViaInput(float deltaSeconds);

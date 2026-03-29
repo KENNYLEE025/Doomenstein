@@ -52,7 +52,7 @@ public:
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Map Updates
-	void Update();
+	void Update(float deltaSeconds);
 	void CollideActors();
 	void CollideActors(Actor* actorA, Actor* actorB);
 	void CollideActorsWithMap();
@@ -65,6 +65,8 @@ public:
 
 public:
 	Game* m_game = nullptr;
+
+	std::vector<Actor*> m_actors;
 
 protected:
 	MapDefinition*				m_mapDefinition = nullptr;
