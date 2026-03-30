@@ -21,7 +21,6 @@ MapDefinition::MapDefinition(XmlElement const& element)
 	GUARANTEE_OR_DIE(!spriteSheetPath.empty(), "MapDefinition sprite sheet texture path was empty");
 	GUARANTEE_OR_DIE(m_spriteSheetCellCount.x > 0 && m_spriteSheetCellCount.y > 0, "Invalid spriteSheetCellCount");
 	
-	// TODO: Verify
 	m_image = Image(imagePath.c_str());
 	std::string shaderSource;
 

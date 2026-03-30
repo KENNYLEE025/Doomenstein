@@ -114,6 +114,13 @@ void Map::CreateGeometry()
 
 			AABB3 tileBounds = GetTileBounds(x, y);
 
+			AABB2 floorUVs = GetUVsForSpriteCoords(tileDef->m_floorCoords);
+			AABB2 ceilingUVs = GetUVsForSpriteCoords(tileDef->m_ceilingCoords);
+
+			AddGeometryForFloor(tileBounds, floorUVs);
+			AddGeometryForCeiling(tileBounds, ceilingUVs);
+
+
 			if (tile->IsSolid())
 			{
 				AABB2 wallUVs = GetUVsForSpriteCoords(tileDef->m_wallCoords);
@@ -144,14 +151,7 @@ void Map::CreateGeometry()
 					AddWestWall(tileBounds, wallUVs);
 				}
 			}
-			else
-			{
-				AABB2 floorUVs = GetUVsForSpriteCoords(tileDef->m_floorCoords);
-				AABB2 ceilingUVs = GetUVsForSpriteCoords(tileDef->m_ceilingCoords);
 
-				AddGeometryForFloor(tileBounds, floorUVs);
-				AddGeometryForCeiling(tileBounds, ceilingUVs);
-			}
 		}
 	}
 }
@@ -394,6 +394,8 @@ void Map::Render() const
 	g_engine->m_renderer->BindShader(m_shader);
 	g_engine->m_renderer->BindTexture(const_cast<Texture*>(m_texture));
 	g_engine->m_renderer->DrawIndexedVertexBuffer(m_vertexBuffer, m_indexBuffer, (unsigned int)m_indexes.size());
+	
+	// Revert back
 	g_engine->m_renderer->BindShader(nullptr);
 	g_engine->m_renderer->BindTexture(nullptr);
 

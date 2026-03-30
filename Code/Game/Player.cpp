@@ -59,7 +59,8 @@ Player::~Player()
 //-------------------------------------------------------------------------
 void Player::Update(float deltaSeconds)
 {
-	ApplyCameraMovementViaInput(deltaSeconds);
+	UpdateControllerFromInput();
+	ApplyMovementFromInput(deltaSeconds);
 	m_camera.SetPositionAndOrientation(m_cameraPosition, m_cameraOrientation);
 
 }
@@ -67,7 +68,8 @@ void Player::Update(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Player::Render() const
 {
-	std::vector<Vertex> playerVerts;
+	std::vector<Vertex> solidCylinderPlayerVerts;
+	std::vector<Vertex> wireCylinderPlayerVerts;
 	float physicsRadius = 0.1f;
 	float physicsHeight = 0.35f;
 	float floorZ = 0.f;
@@ -88,7 +90,8 @@ void Player::Render() const
 	Vec3 top = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ + physicsHeight);
 
 	Rgba8 wireColor = Rgba8(180, 255, 255, 255);
-	AddVertsForCylinder3D(playerVerts, bottom, top, physicsRadius, Rgba8::BLUE);
+	AddVertsForCylinder3D(solidCylinderPlayerVerts, bottom, top, physicsRadius, Rgba8::BLUE);
+	AddVertsForCylinder3D(wireCylinderPlayerVerts, bottom, top, physicsRadius, Rgba8(120, 120, 255, 255));
 
 	g_engine->m_renderer->BindShader(nullptr);
 	g_engine->m_renderer->BindTexture(nullptr);
@@ -96,11 +99,28 @@ void Player::Render() const
 
 	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
 	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
+	g_engine->m_renderer->DrawVertexArray((int)solidCylinderPlayerVerts.size(), solidCylinderPlayerVerts.data());
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::WIREFRAME_CULL_NONE);
-	g_engine->m_renderer->DrawVertexArray((int)playerVerts.size(), playerVerts.data());
+	g_engine->m_renderer->DrawVertexArray((int)wireCylinderPlayerVerts.size(), wireCylinderPlayerVerts.data());
 
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
 
+}
+
+//-------------------------------------------------------------------------
+void Player::UpdateControllerFromInput()
+{
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F1))
+	{
+		if (m_controller == ACTOR)
+		{
+			m_controller = CAMERA;
+		}
+		else
+		{
+			m_controller = ACTOR;
+		}
+	}
 }
 
 //-------------------------------------------------------------------------
@@ -122,7 +142,19 @@ Vec3 Player::GetForward() const
 }
 
 //-------------------------------------------------------------------------
-void Player::ApplyCameraMovementViaInput(float deltaSeconds)
+void Player::SetPlayerController(PlayerController controller)
+{
+	m_controller = controller;
+}
+
+//-------------------------------------------------------------------------
+PlayerController Player::GetPlayerController() const
+{
+	return m_controller;
+}
+
+//-------------------------------------------------------------------------
+void Player::ApplyMovementFromInput(float deltaSeconds)
 {
 	if (m_game->m_gameState == ATTRACT)	return;
 
@@ -133,8 +165,12 @@ void Player::ApplyCameraMovementViaInput(float deltaSeconds)
 	{
 		m_cameraPosition = Vec3(2.5f, 8.5f, 0.5f);
 		m_cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
-	}
 
+		m_playerPosition = Vec3(2.5f, 8.5f, 0.5f);
+		m_playerOrientation = EulerAngles(0.f, 0.f, 0.f);
+	}
+	
+	// ---------------- Modify speed boost ---------------- 
 	// Shift | A button	| Increase speed by a factor of 10 while held
 	bool isSpeedFactorActivated = g_engine->m_input->isKeyDown(KEYCODE_LSHIFT) || controller.GetButton(XBOX_BUTTON_A).m_isPressed;
 	float currentSpeedFactor = 1.f;
@@ -143,6 +179,7 @@ void Player::ApplyCameraMovementViaInput(float deltaSeconds)
 		currentSpeedFactor *= SPEED_FACTOR;
 	}
 
+	// ---------------- Modify rotation ---------------- 
 	// Mouse x - axis	Right stick x - axis	Yaw
 	// Mouse y - axis	Right stick y - axis	Pitch
 	Vec2 mouseDelta = g_engine->m_input->GetCursorClientDelta();
@@ -197,7 +234,15 @@ void Player::ApplyCameraMovementViaInput(float deltaSeconds)
 
 	Vec3 velocity = (forward * moveForward + right * moveRight) * currentSpeedFactor;
 	velocity += Vec3(0.f, 0.f, 1.f) * (moveUpWorld * currentSpeedFactor);
-	m_cameraPosition += velocity * deltaSeconds;
+	
+	if (m_controller == CAMERA)
+	{
+		m_cameraPosition += velocity * deltaSeconds;
+	}
+	else
+	{ 
+		m_playerPosition += velocity * deltaSeconds;
+	}
 
 	if (m_cameraOrientation.m_yawDegrees >= 360.f)
 	{
