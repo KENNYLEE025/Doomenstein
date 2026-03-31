@@ -76,8 +76,9 @@ void Map::Update(float deltaSeconds)
 //--------------------------------------------------------------------------------------------------------------
 void Map::CreateEachTile(Image const& mapImage, int x, int y)
 {
-	IntVec2 currentCoords(x, y);
-	Rgba8 pixelColor = mapImage.GetTexelColor(currentCoords);
+	int flippedY = (m_dimensions.y - 1) - y;
+	IntVec2 imageCoords(x, flippedY);
+	Rgba8 pixelColor = mapImage.GetTexelColor(imageCoords);
 
 	TileDefinition* matchingDefinition = nullptr;
 	for (std::pair<const std::string, TileDefinition*> const& pair : TileDefinition::s_tileDefinitions)
@@ -95,7 +96,7 @@ void Map::CreateEachTile(Image const& mapImage, int x, int y)
 		ERROR_AND_DIE("No TileDefinition matches map pixel color");
 	}
 
-	m_tiles.push_back(Tile(currentCoords, matchingDefinition));
+	m_tiles.push_back(Tile(IntVec2(x, y), matchingDefinition));
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -115,13 +116,6 @@ void Map::CreateGeometry()
 
 			AABB3 tileBounds = GetTileBounds(x, y);
 
-			AABB2 floorUVs = GetUVsForSpriteCoords(tileDef->m_floorCoords);
-			AABB2 ceilingUVs = GetUVsForSpriteCoords(tileDef->m_ceilingCoords);
-
-			AddGeometryForFloor(tileBounds, floorUVs);
-			AddGeometryForCeiling(tileBounds, ceilingUVs);
-
-
 			if (tile->IsSolid())
 			{
 				AABB2 wallUVs = GetUVsForSpriteCoords(tileDef->m_wallCoords);
@@ -131,26 +125,18 @@ void Map::CreateGeometry()
 				Tile const* eastTile = GetTile(x + 1, y);
 				Tile const* westTile = GetTile(x - 1, y);
 
-				// Create walls only if theres no solid wall adjacent
-				if (northTile == nullptr || northTile->IsSolid() == false)
-				{
-					AddNorthWall(tileBounds, wallUVs);
-				}
+				AddNorthWall(tileBounds, wallUVs);
+				AddSouthWall(tileBounds, wallUVs);
+				AddEastWall(tileBounds, wallUVs);
+				AddWestWall(tileBounds, wallUVs);
+			}
+			else
+			{
+				AABB2 floorUVs = GetUVsForSpriteCoords(tileDef->m_floorCoords);
+				AABB2 ceilingUVs = GetUVsForSpriteCoords(tileDef->m_ceilingCoords);
 
-				if (southTile == nullptr || southTile->IsSolid() == false)
-				{
-					AddSouthWall(tileBounds, wallUVs);
-				}
-
-				if (eastTile == nullptr || eastTile->IsSolid() == false)
-				{
-					AddEastWall(tileBounds, wallUVs);
-				}
-
-				if (westTile == nullptr || westTile->IsSolid() == false)
-				{
-					AddWestWall(tileBounds, wallUVs);
-				}
+				AddGeometryForFloor(tileBounds, floorUVs);
+				AddGeometryForCeiling(tileBounds, ceilingUVs);
 			}
 
 		}
@@ -359,10 +345,10 @@ void Map::AddQuadToBuffers(Vec3 const& p0, Vec3 const& p1, Vec3 const& p2, Vec3 
 //--------------------------------------------------------------------------------------------------------------
 void Map::AddNorthWall(AABB3 const& bounds, AABB2 const& UVs)
 {
-	Vec3 p0(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
-	Vec3 p1(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
-	Vec3 p2(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_maxs.z);
-	Vec3 p3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
+	Vec3 p0(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 p1(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 p2(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
+	Vec3 p3(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_maxs.z);
 
 	AddQuadToBuffers(p0, p1, p2, p3, UVs);
 }
@@ -370,10 +356,10 @@ void Map::AddNorthWall(AABB3 const& bounds, AABB2 const& UVs)
 //--------------------------------------------------------------------------------------------------------------
 void Map::AddSouthWall(AABB3 const& bounds, AABB2 const& UVs)
 {
-	Vec3 p0(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
-	Vec3 p1(bounds.m_mins.x, bounds.m_mins.y, bounds.m_mins.z);
-	Vec3 p2(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
-	Vec3 p3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 p0(bounds.m_mins.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 p1(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 p2(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 p3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
 
 	AddQuadToBuffers(p0, p1, p2, p3, UVs);
 }
@@ -381,10 +367,10 @@ void Map::AddSouthWall(AABB3 const& bounds, AABB2 const& UVs)
 //--------------------------------------------------------------------------------------------------------------
 void Map::AddEastWall(AABB3 const& bounds, AABB2 const& UVs)
 {
-	Vec3 p0(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
-	Vec3 p1(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
-	Vec3 p2(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
-	Vec3 p3(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_maxs.z);
+	Vec3 p0(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 p1(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 p2(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_maxs.z);
+	Vec3 p3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
 
 	AddQuadToBuffers(p0, p1, p2, p3, UVs);
 }
@@ -392,10 +378,10 @@ void Map::AddEastWall(AABB3 const& bounds, AABB2 const& UVs)
 //--------------------------------------------------------------------------------------------------------------
 void Map::AddWestWall(AABB3 const& bounds, AABB2 const& UVs)
 {
-	Vec3 p0(bounds.m_mins.x, bounds.m_mins.y, bounds.m_mins.z);
-	Vec3 p1(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
-	Vec3 p2(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
-	Vec3 p3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 p0(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 p1(bounds.m_mins.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 p2(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 p3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
 
 	AddQuadToBuffers(p0, p1, p2, p3, UVs);
 }
@@ -408,6 +394,7 @@ void Map::Render() const
 	GUARANTEE_OR_DIE(m_texture != nullptr, "Map texture was null");
 	GUARANTEE_OR_DIE(m_shader != nullptr, "Map shader was null");
 
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 	g_engine->m_renderer->BindShader(m_shader);
 	g_engine->m_renderer->BindTexture(const_cast<Texture*>(m_texture));
@@ -416,6 +403,7 @@ void Map::Render() const
 	// Revert back
 	g_engine->m_renderer->BindShader(nullptr);
 	g_engine->m_renderer->BindTexture(nullptr);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
 
 	for (Actor* actor : m_actors)
 	{
