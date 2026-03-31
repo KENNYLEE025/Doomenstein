@@ -24,6 +24,7 @@ Map::Map(Game* owner, MapDefinition* mapDefinition)
 	CreateTiles();
 	CreateGeometry();
 	CreateBuffers();
+	CreateActors();
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -307,6 +308,23 @@ AABB2 Map::GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const
 AABB3 Map::GetTileBounds(int x, int y) const
 {
 	return AABB3(Vec3((float)x, (float)y, 0.0f), Vec3((float)(x + 1), (float)(y + 1), 1.0f));
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CreateActors()
+{
+	float radius = 0.35f;
+	float height = 0.75;
+	Rgba8 color = Rgba8::RED;
+	bool isStatic = false;
+
+	Vec3 actorPositionA = Vec3(7.5f, 8.5f, 0.25f);
+	Vec3 actorPositionB = Vec3(8.5f, 8.5f, 0.125f);
+	Vec3 actorPositionC = Vec3(9.5f, 8.5f, 0.f);
+
+	m_actors.push_back(new Actor(this, radius, height, actorPositionA, EulerAngles(), color, isStatic));
+	m_actors.push_back(new Actor(this, radius, height, actorPositionB, EulerAngles(), color, isStatic));
+	m_actors.push_back(new Actor(this, radius, height, actorPositionC, EulerAngles(), color, isStatic));
 }
 
 //--------------------------------------------------------------------------------------------------------------

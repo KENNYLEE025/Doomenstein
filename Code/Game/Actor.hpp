@@ -12,6 +12,7 @@ class Actor
 public:
 	Actor() = delete;
 	Actor(Map* owner);
+	Actor(Map* owner, float radius, float height, Vec3 position, EulerAngles orientation = EulerAngles(0.f, 0.f, 0.f), Rgba8 color = Rgba8::WHITE, bool isStatic = true);
 	~Actor();
 	
 	void Update(float deltaSeconds);

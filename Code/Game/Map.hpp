@@ -42,6 +42,9 @@ public:
 	Tile const* GetTile(int x, int y) const;
 	AABB3	GetTileBounds(int x, int y) const;
 
+	// --------------------------------------------------------------------------------------------------------------
+	// Actors Creation Funcitons
+	void CreateActors();
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Buffer Creation Functions

@@ -17,30 +17,30 @@ public:
 	Player(Game* owner);
 	~Player();
 
-	void Update(float deltaSeconds);
-	void Render() const;
+	void				Update(float deltaSeconds);
+	void				Render() const;
 
-	void UpdateControllerFromInput();
+	void				UpdateControllerFromInput();
 
-	Camera& GetCamera();
-	Camera const& GetCamera() const;
+	Camera&				GetCamera();
+	Camera const&		GetCamera() const;
 
-	Vec3 GetForward() const;
+	Vec3				GetForward() const;
 
-	void SetPlayerController(PlayerController controller);
-	PlayerController GetPlayerController() const;
+	void				SetPlayerController(PlayerController controller);
+	PlayerController	GetPlayerController() const;
 
 public:
-	Vec3 m_cameraPosition;
-	EulerAngles m_cameraOrientation;
+	Vec3			m_cameraPosition;
+	EulerAngles		m_cameraOrientation;
 
-	Vec3 m_playerPosition;
-	EulerAngles m_playerOrientation;
+	Vec3			m_playerPosition;
+	EulerAngles		m_playerOrientation;
 
 	PlayerController m_controller = CAMERA;
 
 private:
-	void ApplyMovementFromInput(float deltaSeconds); 
+	void			ApplyMovementFromInput(float deltaSeconds); 
 
 private:
 	Camera m_camera;

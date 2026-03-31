@@ -89,9 +89,9 @@ void Player::Render() const
 	Vec3 bottom = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ);
 	Vec3 top = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ + physicsHeight);
 
-	Rgba8 wireColor = Rgba8(180, 255, 255, 255);
+	Rgba8 wireColor = Rgba8(120, 120, 255, 255);
 	AddVertsForCylinder3D(solidCylinderPlayerVerts, bottom, top, physicsRadius, Rgba8::BLUE);
-	AddVertsForCylinder3D(wireCylinderPlayerVerts, bottom, top, physicsRadius, Rgba8(120, 120, 255, 255));
+	AddVertsForCylinder3D(wireCylinderPlayerVerts, bottom, top, physicsRadius, wireColor);
 
 	g_engine->m_renderer->BindShader(nullptr);
 	g_engine->m_renderer->BindTexture(nullptr);

@@ -15,6 +15,18 @@ Actor::Actor(Map* owner)
 }
 
 //-------------------------------------------------------------------------
+Actor::Actor(Map* owner, float radius, float height, Vec3 position, EulerAngles orientation, Rgba8 color, bool isStatic)
+	: m_map(owner)
+	, m_physicsRadius(radius)
+	, m_physicsHeight(height)
+	, m_position(position)
+	, m_orientation(orientation)
+	, m_actorColor(color)
+	, m_isStatic(isStatic)
+{
+}
+
+//-------------------------------------------------------------------------
 Actor::~Actor()
 {
 }
@@ -35,13 +47,10 @@ void Actor::Render() const
 	Vec3 top = m_position + Vec3(0.f, 0.f, m_physicsHeight);
 
 	// lighter color for wireframe
-	Rgba8 lighterColor = m_actorColor;
-	lighterColor.r = (unsigned char)GetClamped((int)lighterColor.r + 80, 0, 255);
-	lighterColor.g = (unsigned char)GetClamped((int)lighterColor.g + 80, 0, 255);
-	lighterColor.b = (unsigned char)GetClamped((int)lighterColor.b + 80, 0, 255);
+	Rgba8 wireColor = Rgba8(255, 127, 127, 255);
 
-	AddVertsForCylinder3D(solidVerts, bottom, top, m_physicsRadius, Rgba8::BLUE);
-	DebugAddWorldWireCylinder(bottom, top, m_physicsRadius, -1.f, Rgba8::BLUE, Rgba8::BLUE, DebugRenderMode::USE_DEPTH);
+	AddVertsForCylinder3D(solidVerts, bottom, top, m_physicsRadius, m_actorColor);
+	AddVertsForCylinder3D(wireVerts, bottom, top, m_physicsRadius, wireColor);
 
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 	g_engine->m_renderer->BindTexture(nullptr);
