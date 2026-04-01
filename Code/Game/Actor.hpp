@@ -27,7 +27,10 @@ public:
 	Vec3 GetPosition() const;
 	EulerAngles GetOrientation() const;
 	Rgba8 GetColor() const;
-	bool GetIsStatic() const;
+	bool IsStatic() const;
+
+	float getPhysicsRadius() const;
+	float getPhysicsHeight() const;
 
 public:
 	Map* m_map = nullptr;
@@ -39,6 +42,6 @@ protected:
 	Rgba8		m_debugCylinderColor;
 	bool		m_isStatic				= false;
 
-	float        m_physicsHeight		= 1.0f;
 	float        m_physicsRadius		= 0.5f;
+	float        m_physicsHeight		= 1.0f;
 };

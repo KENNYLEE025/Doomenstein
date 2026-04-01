@@ -54,6 +54,8 @@ public:
 	void			Update();
 	void			Render() const;
 
+	void			UpdateRaycastFromKeyboard();
+
 	GameStates		GetGameState() const;
 
 public:
@@ -68,6 +70,7 @@ public:
 	Clock			m_gameClock;
 
 	Map* m_currentMap = nullptr;
+	Player*				m_player	= nullptr;
 
 protected:
 	void			UpdateDebugFromKeyboard(float deltaSeconds);
@@ -84,7 +87,6 @@ protected:
 
 protected:
 
-	Player*				m_player	= nullptr;
 	std::vector<Prop*>	m_props;
 	std::vector<Vertex> m_gridVerts;
 

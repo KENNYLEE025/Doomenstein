@@ -7,16 +7,39 @@
 #include "Engine/Math/AABB2.hpp"
 #include "Engine/Math/AABB3.hpp"
 #include "Engine/Math/IntVec2.hpp"
-#include "Engine/Renderer/Texture.hpp"
-#include "Engine/Renderer/Shader.hpp"
-#include "Engine/Renderer/VertexBuffer.hpp"
+#include "Engine/Math/RaycastUtils.hpp"
 #include "Engine/Renderer/IndexBuffer.hpp"
+#include "Engine/Renderer/Shader.hpp"
+#include "Engine/Renderer/Texture.hpp"
+#include "Engine/Renderer/VertexBuffer.hpp"
 
 #include <vector>
 
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 class Game;
-
 struct VertexPCUTBN;
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+struct GridRaycastStepInfo
+{
+	int m_tileX = 0;
+	int m_tileY = 0;
+	int m_stepX = 0;
+	int m_stepY = 0;
+	float m_tMaxX = FLT_MAX;
+	float m_tMaxY = FLT_MAX;
+	float m_tDeltaX = FLT_MAX;
+	float m_tDeltaY = FLT_MAX;
+};
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+struct TileImpactCandidate
+{
+	bool m_didImpact = false;
+	float m_impactDist = 0.f;
+	Vec3 m_impactPos = Vec3::ZERO;
+	Vec3 m_impactNormal = Vec3::ZERO;
+};
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 class Map
@@ -37,10 +60,11 @@ public:
 	
 	// --------------------------------------------------------------------------------------------------------------
 	// Tile Helper Functions
-	IntVec2 GetTileCoordsFromIndex(int index) const;
-	int		GetIndexFromTileCoords(IntVec2 tileCoords) const;
+	IntVec2		GetTileCoordsFromIndex(int index) const;
+	int			GetIndexFromTileCoords(IntVec2 tileCoords) const;
 	Tile const* GetTile(int x, int y) const;
-	AABB3	GetTileBounds(int x, int y) const;
+	AABB3		GetTileBounds(int x, int y) const;
+	bool		IsSolidTile(int x, int y) const;
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Actors Creation Funcitons
@@ -62,11 +86,33 @@ public:
 	void CollideActors(Actor* actorA, Actor* actorB);
 	void CollideActorsWithMap();
 	void CollideActorsWithMap(Actor* actor);
+	void CollidePlayerWithActors();
+	void CollidePlayerWithActor(Player* player, Actor* actor);
+	void CollidePlayerWithMap();
+	void CollidePlayerWithMap(Player* player);
 
 	void Render() const;
 
 	// --------------------------------------------------------------------------------------------------------------
-	// Raycast Functions
+	// Raycast Helper Functions
+	RaycastResult3D RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
+	RaycastResult3D RaycastVsWorldGrid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
+	RaycastResult3D RaycastVsFloorAndCeiling(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
+	RaycastResult3D RaycastAll(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
+	
+	void CollideZCylinderWithFloorAndCeiling(Vec3& position, float cylinderHeight) const;
+	void CollideActorWithFloorAndCeiling(Actor* actor) const;
+	void CollidePlayerWithFloorAndCeiling(Player* player) const;
+
+	void			DebugRenderRaycastResult(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, RaycastResult3D const& result);
+	bool			IsInitializeGridRaycastStepInfoSuccessful(Vec3 const& rayStart, Vec3 const& rayForwardNormal, GridRaycastStepInfo& stepInfo) const;
+	RaycastResult3D GetGridRaycastStartHitIfInsideSolid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, GridRaycastStepInfo& stepInfo) const;
+	RaycastResult3D GetValidWallHitResult(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float hitT, float rayLength, int tileX, int tileY, Vec3 const& hitNormal) const;
+	RaycastResult3D SingleStepInXGrid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, GridRaycastStepInfo& stepInfo) const;
+	RaycastResult3D SingleStepInYGrid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, GridRaycastStepInfo& stepInfo) const;
+	RaycastResult3D RaycastVsCornerTile(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, GridRaycastStepInfo& stepInfo) const;
+	bool			CanContinueWorldGridRaycast(GridRaycastStepInfo const& stepInfo, float rayLength) const;
+	RaycastResult3D PerformNextWorldGridRaycastStep(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, float epsilon, GridRaycastStepInfo& stepInfo) const;
 
 public:
 	Game* m_game = nullptr;

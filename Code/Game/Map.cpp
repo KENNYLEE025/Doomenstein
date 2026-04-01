@@ -4,7 +4,9 @@
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/MathUtils.hpp"
-#include "Engine/Renderer/DefaultShader.hpp"
+#include "Engine/Math/RaycastUtils.hpp"
+#include "Engine/Renderer/DebugRenderer.hpp"
+#include "Game/Player.hpp"
 
 //--------------------------------------------------------------------------------------------------------------
 Map::Map(Game* owner, MapDefinition* mapDefinition)
@@ -52,9 +54,9 @@ void Map::CreateTiles()
 
 	Image const& mapImage = m_mapDefinition->GetImage();
 
-	for (int y = 0; y < m_dimensions.y; ++y)
+	for (int y = 0; y < m_dimensions.y; y++)
 	{
-		for (int x = 0; x < m_dimensions.x; ++x)
+		for (int x = 0; x < m_dimensions.x; x++)
 		{
 			CreateEachTile(mapImage, x, y);
 		}
@@ -71,6 +73,12 @@ void Map::Update(float deltaSeconds)
 			actor->Update(deltaSeconds);
 		}
 	}
+
+	CollideActors();
+	CollideActorsWithMap();
+
+	CollidePlayerWithMap();
+	CollidePlayerWithActors();
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -120,11 +128,6 @@ void Map::CreateGeometry()
 			{
 				AABB2 wallUVs = GetUVsForSpriteCoords(tileDef->m_wallCoords);
 
-				Tile const* northTile = GetTile(x, y + 1);
-				Tile const* southTile = GetTile(x, y - 1);
-				Tile const* eastTile = GetTile(x + 1, y);
-				Tile const* westTile = GetTile(x - 1, y);
-
 				AddNorthWall(tileBounds, wallUVs);
 				AddSouthWall(tileBounds, wallUVs);
 				AddEastWall(tileBounds, wallUVs);
@@ -138,7 +141,6 @@ void Map::CreateGeometry()
 				AddGeometryForFloor(tileBounds, floorUVs);
 				AddGeometryForCeiling(tileBounds, ceilingUVs);
 			}
-
 		}
 	}
 }
@@ -250,23 +252,243 @@ const Tile* Map::GetTile(int x, int y) const
 //--------------------------------------------------------------------------------------------------------------
 void Map::CollideActors()
 {
+	for (int actorIndexA = 0; actorIndexA < (int)m_actors.size(); actorIndexA++)
+	{
+		for (int actorIndexB = actorIndexA + 1; actorIndexB < (int)m_actors.size(); actorIndexB++)
+		{
+			Actor* actorA = m_actors[actorIndexA];
+			Actor* actorB = m_actors[actorIndexB];
+
+			if (!actorA || !actorB)
+			{
+				continue;
+			}
+
+			CollideActors(actorA, actorB);
+		}
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------
 void Map::CollideActors(Actor* actorA, Actor* actorB)
 {
-	actorA, actorB;
+	if (!actorA || !actorB || actorA == actorB)
+	{
+		return;
+	}
+
+	// If both are static, nothing to do
+	if (actorA->IsStatic() && actorB->IsStatic())
+	{
+		return;
+	}
+
+	float aMinZ = actorA->GetPosition().z;
+	float aMaxZ = actorA->GetPosition().z + actorA->getPhysicsHeight();
+
+	float bMinZ = actorB->GetPosition().z;
+	float bMaxZ = actorB->GetPosition().z + actorB->getPhysicsHeight();
+
+	bool doZDiscsOverlap = (aMinZ < bMaxZ) && (bMinZ < aMaxZ);
+	if (!doZDiscsOverlap)
+	{
+		return;
+	}
+
+	Vec2 posA(actorA->GetPosition().x, actorA->GetPosition().y);
+	Vec2 posB(actorB->GetPosition().x, actorB->GetPosition().y);
+
+	if (actorA->IsStatic())
+	{
+		PushDiscOutOfFixedDisc2D(posB, actorB->getPhysicsRadius(), posA, actorA->getPhysicsRadius());
+	}
+	else if (actorB->IsStatic())
+	{
+		PushDiscOutOfFixedDisc2D(posA, actorA->getPhysicsRadius(), posB, actorB->getPhysicsRadius());
+	}
+	else
+	{
+		PushDiscsOutOfEachOther2D(posA, actorA->getPhysicsRadius(), posB, actorB->getPhysicsRadius());
+	}
+
+	actorA->SetPosition(Vec3(posA.x, posA.y, actorA->GetPosition().z));
+	actorB->SetPosition(Vec3(posB.x, posB.y, actorB->GetPosition().z));
 }
 
 //--------------------------------------------------------------------------------------------------------------
 void Map::CollideActorsWithMap()
 {
+	for (Actor* actor : m_actors)
+	{
+		if (actor)
+		{
+			CollideActorsWithMap(actor);
+		}
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------
 void Map::CollideActorsWithMap(Actor* actor)
 {
-	actor;
+	if (!actor) return;
+
+	int tileX = RoundDownToInt(actor->GetPosition().x);
+	int tileY = RoundDownToInt(actor->GetPosition().y);
+
+	for (int offsetY = -1; offsetY <= 1; offsetY++)
+	{
+		for (int offsetX = -1; offsetX <= 1; offsetX++)
+		{
+			int checkX = tileX + offsetX;
+			int checkY = tileY + offsetY;
+
+			Tile const* tile = GetTile(checkX, checkY);
+			if (!tile || !tile->IsSolid())
+			{
+				continue;
+			}
+
+			AABB3 tileBounds3D = GetTileBounds(checkX, checkY);
+
+			float actorMinZ = actor->GetPosition().z;
+			float actorMaxZ = actor->GetPosition().z + actor->getPhysicsHeight();
+			float tileMinZ = tileBounds3D.m_mins.z;
+			float tileMaxZ = tileBounds3D.m_maxs.z;
+
+			bool overlapsInZ = (actorMinZ < tileMaxZ) && (tileMinZ < actorMaxZ);
+			if (!overlapsInZ)	continue;
+
+			AABB2 tileBounds2D(tileBounds3D.m_mins.x, tileBounds3D.m_mins.y, tileBounds3D.m_maxs.x, tileBounds3D.m_maxs.y);
+
+			Vec2 actorPos2D(actor->GetPosition().x, actor->GetPosition().y);
+			PushDiscOutOfFixedAABB2D(actorPos2D, actor->getPhysicsRadius(), tileBounds2D);
+			actor->SetPosition(Vec3(actorPos2D.x, actorPos2D.y, actor->GetPosition().z));
+		}
+	}
+
+	CollideActorWithFloorAndCeiling(actor);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CollidePlayerWithActors()
+{
+	if (!m_game || !m_game->m_player)
+	{
+		return;
+	}
+
+	Player* player = m_game->m_player;
+	for (Actor* actor : m_actors)
+	{
+		if (!actor)
+		{
+			continue;
+		}
+
+		CollidePlayerWithActor(player, actor);
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CollidePlayerWithActor(Player* player, Actor* actor)
+{
+	if (!player || !actor)
+	{
+		return;
+	}
+
+	Vec3 playerPos = player->GetPlayerPosition();
+
+	float playerMinZ = playerPos.z;
+	float playerMaxZ = playerPos.z + player->GetPhysicsHeight();
+
+	float actorMinZ = actor->GetPosition().z;
+	float actorMaxZ = actor->GetPosition().z + actor->getPhysicsHeight();
+
+	bool overlapsInZ = (playerMinZ < actorMaxZ) && (actorMinZ < playerMaxZ);
+	if (!overlapsInZ)
+	{
+		return;
+	}
+
+	Vec2 playerPos2D(playerPos.x, playerPos.y);
+	Vec2 actorPos2D(actor->GetPosition().x, actor->GetPosition().y);
+
+	if (actor->IsStatic())
+	{
+		PushDiscOutOfFixedDisc2D(playerPos2D, player->GetPhysicsRadius(), actorPos2D, actor->getPhysicsRadius());
+	}
+	else
+	{
+		PushDiscsOutOfEachOther2D(playerPos2D, player->GetPhysicsRadius(), actorPos2D, actor->getPhysicsRadius());
+		actor->SetPosition(Vec3(actorPos2D.x, actorPos2D.y, actor->GetPosition().z));
+	}
+
+	player->SetPlayerPosition(Vec3(playerPos2D.x, playerPos2D.y, playerPos.z));
+
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CollidePlayerWithMap()
+{
+	if (!m_game || !m_game->m_player)
+	{
+		return;
+	}
+
+	CollidePlayerWithMap(m_game->m_player);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CollidePlayerWithMap(Player* player)
+{
+	if (!player)
+	{
+		return;
+	}
+
+	Vec3 playerPos = player->GetPlayerPosition();
+
+	int tileX = RoundDownToInt(playerPos.x);
+	int tileY = RoundDownToInt(playerPos.y);
+
+	for (int offsetY = -1; offsetY <= 1; offsetY++)
+	{
+		for (int offsetX = -1; offsetX <= 1; offsetX++)
+		{
+			int checkX = tileX + offsetX;
+			int checkY = tileY + offsetY;
+
+			Tile const* tile = GetTile(checkX, checkY);
+			if (!tile || !tile->IsSolid())
+			{
+				continue;
+			}
+
+			AABB3 tileBounds3D = GetTileBounds(checkX, checkY);
+
+			float playerMinZ = playerPos.z;
+			float playerMaxZ = playerPos.z + player->GetPhysicsHeight();
+			float tileMinZ = tileBounds3D.m_mins.z;
+			float tileMaxZ = tileBounds3D.m_maxs.z;
+
+			bool overlapsInZ = (playerMinZ < tileMaxZ) && (tileMinZ < playerMaxZ);
+			if (!overlapsInZ)
+			{
+				continue;
+			}
+
+			AABB2 tileBounds2D(tileBounds3D.m_mins.x, tileBounds3D.m_mins.y, tileBounds3D.m_maxs.x, tileBounds3D.m_maxs.y);
+			Vec2 playerPos2D(playerPos.x, playerPos.y);
+			PushDiscOutOfFixedAABB2D(playerPos2D, player->GetPhysicsRadius(), tileBounds2D);
+
+			playerPos.x = playerPos2D.x;
+			playerPos.y = playerPos2D.y;
+		}
+	}
+
+	player->SetPlayerPosition(playerPos);
+	CollidePlayerWithFloorAndCeiling(player);
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -284,7 +506,7 @@ AABB2 Map::GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const
 
 	float minsU = (float)spriteCoords.x * uPerCell;
 	float maxsU = minsU + uPerCell;
-	float minsV = ((float)spriteCoords.y * vPerCell);
+	float minsV = (float)spriteCoords.y * vPerCell;
 	float maxsV = minsV + vPerCell;
 
 	return AABB2(minsU, minsV, maxsU, maxsV);
@@ -294,6 +516,13 @@ AABB2 Map::GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const
 AABB3 Map::GetTileBounds(int x, int y) const
 {
 	return AABB3(Vec3((float)x, (float)y, 0.0f), Vec3((float)(x + 1), (float)(y + 1), 1.0f));
+}
+
+//--------------------------------------------------------------------------------------------------------------
+bool Map::IsSolidTile(int x, int y) const
+{
+	Tile const* tile = GetTile(x, y);
+	return (tile != nullptr && tile->IsSolid());
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -412,5 +641,449 @@ void Map::Render() const
 			actor->Render();
 		}
 	}
+}
 
+//--------------------------------------------------------------------------------------------------------------
+RaycastResult3D Map::RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const
+{
+	RaycastResult3D closestResult;
+	float closestDist = rayLength;
+
+	for (Actor const* actor : m_actors)
+	{
+		if (actor == nullptr)
+		{
+			continue;
+		}
+
+		Vec3 actorPos = actor->GetPosition();
+		Vec2 actorCenterXY(actorPos.x, actorPos.y);
+		float actorRadius = actor->getPhysicsRadius();
+		FloatRange actorMinMaxZ(actorPos.z, actorPos.z + actor->getPhysicsHeight());
+
+		RaycastResult3D result = RaycastVsZCylinder3D(rayStart, rayForwardNormal, rayLength, actorCenterXY, actorRadius, actorMinMaxZ);
+
+		if (result.m_didImpact && result.m_impactDist < closestDist)
+		{
+			closestResult = result;
+			closestDist = result.m_impactDist;
+		}
+	}
+
+	return closestResult;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D Map::RaycastVsWorldGrid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const
+{
+	RaycastResult3D result;
+	Vec3 fwd = rayForwardNormal.GetNormalized();
+
+	GridRaycastStepInfo stepInfo;
+	if (!IsInitializeGridRaycastStepInfoSuccessful(rayStart, fwd, stepInfo))
+	{
+		return result;
+	}
+
+	result = GetGridRaycastStartHitIfInsideSolid(rayStart, fwd, stepInfo);
+	if (result.m_didImpact)
+	{
+		return result;
+	}
+
+	const float epsilon = 0.00001f;
+	int maxTraversalSteps = m_dimensions.x + m_dimensions.y + 1;
+
+	for (int stepIndex = 0; stepIndex < maxTraversalSteps; stepIndex++)
+	{
+		if (!CanContinueWorldGridRaycast(stepInfo, rayLength))
+		{
+			return RaycastResult3D();
+		}
+
+		result = PerformNextWorldGridRaycastStep(rayStart, fwd, rayLength, epsilon, stepInfo);
+		if (result.m_didImpact)
+		{
+			return result;
+		}
+	}
+
+	return RaycastResult3D();
+}
+
+//--------------------------------------------------------------------------------------------------------------
+RaycastResult3D Map::RaycastVsFloorAndCeiling(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const
+{
+	RaycastResult3D closestResult;
+	float closestDist = rayLength;
+
+	Vec3 fwd = rayForwardNormal.GetNormalized();
+
+	//-------------------------------------------------------------------------------------------
+	// Floor plane z = 0
+	if (fwd.z != 0.f)
+	{
+		float tFloor = (0.f - rayStart.z) / fwd.z;
+		if (tFloor >= 0.f && tFloor <= rayLength)
+		{
+			Vec3 impactPos = rayStart + (fwd * tFloor);
+
+			if (IsPositionInBounds(impactPos))
+			{
+				RaycastResult3D floorResult;
+				floorResult.m_didImpact = true;
+				floorResult.m_impactDist = tFloor;
+				floorResult.m_impactPos = impactPos;
+				floorResult.m_impactNormal = Vec3(0.f, 0.f, 1.f);
+
+				closestResult = floorResult;
+				closestDist = tFloor;
+			}
+		}
+	}
+
+	// Ceiling plane z = 1
+	if (fwd.z != 0.f)
+	{
+		float tCeiling = (1.f - rayStart.z) / fwd.z;
+		if (tCeiling >= 0.f && tCeiling <= rayLength)
+		{
+			Vec3 impactPos = rayStart + (fwd * tCeiling);
+
+			if (IsPositionInBounds(impactPos) && tCeiling < closestDist)
+			{
+				RaycastResult3D ceilingResult;
+				ceilingResult.m_didImpact = true;
+				ceilingResult.m_impactDist = tCeiling;
+				ceilingResult.m_impactPos = impactPos;
+				ceilingResult.m_impactNormal = Vec3(0.f, 0.f, -1.f);
+
+				closestResult = ceilingResult;
+				closestDist = tCeiling;
+			}
+		}
+	}
+
+	return closestResult;
+}
+
+//--------------------------------------------------------------------------------------------------------------
+RaycastResult3D Map::RaycastAll(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const
+{
+	RaycastResult3D bestResult;
+	float bestDist = rayLength;
+
+	RaycastResult3D actorResult = RaycastVsActors(rayStart, rayForwardNormal, rayLength);
+	if (actorResult.m_didImpact && actorResult.m_impactDist < bestDist)
+	{
+		bestResult = actorResult;
+		bestDist = actorResult.m_impactDist;
+	}
+
+	RaycastResult3D worldResult = RaycastVsWorldGrid(rayStart, rayForwardNormal, rayLength);
+	if (worldResult.m_didImpact && worldResult.m_impactDist < bestDist)
+	{
+		bestResult = worldResult;
+		bestDist = worldResult.m_impactDist;
+	}
+
+	RaycastResult3D floorCeilingResult = RaycastVsFloorAndCeiling(rayStart, rayForwardNormal, rayLength);
+	if (floorCeilingResult.m_didImpact && floorCeilingResult.m_impactDist < bestDist)
+	{
+		bestResult = floorCeilingResult;
+		bestDist = floorCeilingResult.m_impactDist;
+	}
+
+	return bestResult;
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CollideZCylinderWithFloorAndCeiling(Vec3& position, float cylinderHeight) const
+{
+	float floorZ = 0.f;
+	float ceilingZ = 1.f;
+
+	// Push base up off floor
+	if (position.z < floorZ)
+	{
+		position.z = floorZ;
+	}
+
+	// Push top down below ceiling
+	float topZ = position.z + cylinderHeight;
+	if (topZ > ceilingZ)
+	{
+		position.z -= (topZ - ceilingZ);
+	}
+
+	// Safety clamp in case cylinder is taller than room height
+	if (position.z < floorZ)
+	{
+		position.z = floorZ;
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CollideActorWithFloorAndCeiling(Actor* actor) const
+{
+	if (!actor)
+	{
+		return;
+	}
+
+	Vec3 pos = actor->GetPosition();
+	CollideZCylinderWithFloorAndCeiling(pos, actor->getPhysicsHeight());
+	actor->SetPosition(pos);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CollidePlayerWithFloorAndCeiling(Player* player) const
+{
+	if (!player)
+	{
+		return;
+	}
+
+	Vec3 pos = player->GetPlayerPosition();
+	CollideZCylinderWithFloorAndCeiling(pos, player->GetPhysicsHeight());
+	player->SetPlayerPosition(pos);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Map::DebugRenderRaycastResult(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, RaycastResult3D const& result)
+{
+	Vec3 fwd = rayForwardNormal.GetNormalized();
+	Vec3 rayEnd = rayStart + (fwd * rayLength);
+
+	float debugDuration = 10.f;
+	float cylinderRadius = 0.01f;
+	DebugAddWorldCylinder(rayStart, rayEnd, cylinderRadius, debugDuration, Rgba8::WHITE, Rgba8::WHITE, DebugRenderMode::X_RAY);
+
+	if (!result.m_didImpact)
+	{
+		return;
+	}
+
+	// Impact sphere and arrow
+	Vec3 arrowEnd = result.m_impactPos + (result.m_impactNormal * 0.3f);
+	float sphereRadius = 0.06f;
+	float arrowRadius = 0.03f;
+
+	DebugAddWorldSphere(result.m_impactPos, sphereRadius, debugDuration, Rgba8::WHITE, Rgba8::WHITE,DebugRenderMode::USE_DEPTH);
+	DebugAddWorldArrow(result.m_impactPos, arrowEnd, arrowRadius, debugDuration, Rgba8::BLUE, Rgba8::BLUE, DebugRenderMode::USE_DEPTH);
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Map::IsInitializeGridRaycastStepInfoSuccessful(Vec3 const& rayStart, Vec3 const& rayForwardNormal, GridRaycastStepInfo& stepInfo) const
+{
+	if (rayForwardNormal.x == 0.f && rayForwardNormal.y == 0.f)
+	{
+		return false;
+	}
+
+	stepInfo.m_tileX = RoundDownToInt(rayStart.x);
+	stepInfo.m_tileY = RoundDownToInt(rayStart.y);
+
+	if (!AreCoordsInBounds(stepInfo.m_tileX, stepInfo.m_tileY))
+	{
+		return false;
+	}
+
+	// X setup
+	if (rayForwardNormal.x > 0.f)
+	{
+		stepInfo.m_stepX = 1;
+		stepInfo.m_tDeltaX = 1.f / rayForwardNormal.x;
+		float nextBoundaryX = static_cast<float>(stepInfo.m_tileX + 1);
+		stepInfo.m_tMaxX = (nextBoundaryX - rayStart.x) / rayForwardNormal.x;
+	}
+	else if (rayForwardNormal.x < 0.f)
+	{
+		stepInfo.m_stepX = -1;
+		stepInfo.m_tDeltaX = 1.f / -rayForwardNormal.x;
+		float nextBoundaryX = static_cast<float>(stepInfo.m_tileX);
+		stepInfo.m_tMaxX = (rayStart.x - nextBoundaryX) / -rayForwardNormal.x;
+	}
+
+	// Y setup
+	if (rayForwardNormal.y > 0.f)
+	{
+		stepInfo.m_stepY = 1;
+		stepInfo.m_tDeltaY = 1.f / rayForwardNormal.y;
+		float nextBoundaryY = static_cast<float>(stepInfo.m_tileY + 1);
+		stepInfo.m_tMaxY = (nextBoundaryY - rayStart.y) / rayForwardNormal.y;
+	}
+	else if (rayForwardNormal.y < 0.f)
+	{
+		stepInfo.m_stepY = -1;
+		stepInfo.m_tDeltaY = 1.f / -rayForwardNormal.y;
+		float nextBoundaryY = static_cast<float>(stepInfo.m_tileY);
+		stepInfo.m_tMaxY = (rayStart.y - nextBoundaryY) / -rayForwardNormal.y;
+	}
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D Map::GetGridRaycastStartHitIfInsideSolid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, GridRaycastStepInfo& stepInfo) const
+{
+	RaycastResult3D result;
+
+	Tile const* startTile = GetTile(stepInfo.m_tileX, stepInfo.m_tileY);
+	if (startTile && startTile->IsSolid() && rayStart.z >= 0.f && rayStart.z <= 1.f)
+	{
+		result.m_didImpact = true;
+		result.m_impactDist = 0.f;
+		result.m_impactPos = rayStart;
+		result.m_impactNormal = -rayForwardNormal;
+	}
+
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D Map::GetValidWallHitResult(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float hitT, float rayLength, int tileX, int tileY, Vec3 const& hitNormal) const
+{
+	RaycastResult3D result;
+
+	if (hitT < 0.f || hitT > rayLength)
+	{
+		return result;
+	}
+
+	if (!AreCoordsInBounds(tileX, tileY))
+	{
+		return result;
+	}
+
+	if (!IsSolidTile(tileX, tileY))
+	{
+		return result;
+	}
+
+	Vec3 impactPos = rayStart + (rayForwardNormal * hitT);
+	if (impactPos.z < 0.f || impactPos.z > 1.f)
+	{
+		return result;
+	}
+
+	result.m_didImpact = true;
+	result.m_impactDist = hitT;
+	result.m_impactPos = impactPos;
+	result.m_impactNormal = hitNormal;
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D Map::SingleStepInXGrid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, GridRaycastStepInfo& stepInfo) const
+{
+	stepInfo.m_tileX += stepInfo.m_stepX;
+	float hitT = stepInfo.m_tMaxX;
+	stepInfo.m_tMaxX += stepInfo.m_tDeltaX;
+
+	Vec3 hitNormal = (stepInfo.m_stepX > 0) ? Vec3(-1.f, 0.f, 0.f) : Vec3(1.f, 0.f, 0.f);
+	return GetValidWallHitResult(rayStart, rayForwardNormal, hitT, rayLength, stepInfo.m_tileX, stepInfo.m_tileY, hitNormal);
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D Map::SingleStepInYGrid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, GridRaycastStepInfo& stepInfo) const
+{
+	stepInfo.m_tileY += stepInfo.m_stepY;
+	float hitT = stepInfo.m_tMaxY;
+	stepInfo.m_tMaxY += stepInfo.m_tDeltaY;
+
+	Vec3 hitNormal = (stepInfo.m_stepY > 0) ? Vec3(0.f, -1.f, 0.f) : Vec3(0.f, 1.f, 0.f);
+
+	return GetValidWallHitResult(rayStart, rayForwardNormal, hitT, rayLength, stepInfo.m_tileX, stepInfo.m_tileY, hitNormal);
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D Map::RaycastVsCornerTile(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, GridRaycastStepInfo& stepInfo) const
+{
+	RaycastResult3D result;
+
+	float hitT = stepInfo.m_tMaxX; // equal to tMaxY within epsilon
+	int nextTileX = stepInfo.m_tileX + stepInfo.m_stepX;
+	int nextTileY = stepInfo.m_tileY + stepInfo.m_stepY;
+
+	if (hitT < 0.f || hitT > rayLength)
+	{
+		return result;
+	}
+
+	Vec3 impactPos = rayStart + (rayForwardNormal * hitT);
+	if (impactPos.z < 0.f || impactPos.z > 1.f)
+	{
+		stepInfo.m_tileX = nextTileX;
+		stepInfo.m_tileY = nextTileY;
+		stepInfo.m_tMaxX += stepInfo.m_tDeltaX;
+		stepInfo.m_tMaxY += stepInfo.m_tDeltaY;
+		return result;
+	}
+
+	Vec3 xHitNormal = (stepInfo.m_stepX > 0) ? Vec3(-1.f, 0.f, 0.f) : Vec3(1.f, 0.f, 0.f);
+	RaycastResult3D xHit = GetValidWallHitResult(rayStart, rayForwardNormal, hitT,rayLength, nextTileX, stepInfo.m_tileY, xHitNormal);
+
+	if (xHit.m_didImpact)
+	{
+		return xHit;
+	}
+
+	Vec3 yHitNormal = (stepInfo.m_stepY > 0) ? Vec3(0.f, -1.f, 0.f) : Vec3(0.f, 1.f, 0.f);
+	RaycastResult3D yHit = GetValidWallHitResult(rayStart, rayForwardNormal, hitT, rayLength, stepInfo.m_tileX, nextTileY, yHitNormal);
+
+	if (yHit.m_didImpact)
+	{
+		return yHit;
+	}
+
+	// Use X
+	Vec3 hitNormal = (stepInfo.m_stepX > 0) ? Vec3(-1.f, 0.f, 0.f) : Vec3(1.f, 0.f, 0.f);
+	RaycastResult3D diagonalHit = GetValidWallHitResult(rayStart, rayForwardNormal, hitT, rayLength, nextTileX, nextTileY, hitNormal);
+
+	if (diagonalHit.m_didImpact)
+	{
+		return diagonalHit;
+	}
+
+	stepInfo.m_tileX = nextTileX;
+	stepInfo.m_tileY = nextTileY;
+	stepInfo.m_tMaxX += stepInfo.m_tDeltaX;
+	stepInfo.m_tMaxY += stepInfo.m_tDeltaY;
+
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Map::CanContinueWorldGridRaycast(GridRaycastStepInfo const& stepInfo, float rayLength) const
+{
+	if (!AreCoordsInBounds(stepInfo.m_tileX, stepInfo.m_tileY))
+	{
+		return false;
+	}
+
+	float nextCrossingT = GetMin(stepInfo.m_tMaxX, stepInfo.m_tMaxY);
+	if (nextCrossingT > rayLength)
+	{
+		return false;
+	}
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D Map::PerformNextWorldGridRaycastStep(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, float epsilon, GridRaycastStepInfo& stepInfo) const
+{
+	if (stepInfo.m_tMaxX < stepInfo.m_tMaxY - epsilon)
+	{
+		return SingleStepInXGrid(rayStart, rayForwardNormal, rayLength, stepInfo);
+	}
+	else if (stepInfo.m_tMaxY < stepInfo.m_tMaxX - epsilon)
+	{
+		return SingleStepInYGrid(rayStart, rayForwardNormal, rayLength, stepInfo);
+	}
+	else
+	{
+		return RaycastVsCornerTile(rayStart, rayForwardNormal, rayLength, stepInfo);
+	}
 }

@@ -70,8 +70,7 @@ void Player::Render() const
 {
 	std::vector<Vertex> solidCylinderPlayerVerts;
 	std::vector<Vertex> wireCylinderPlayerVerts;
-	float physicsRadius = 0.1f;
-	float physicsHeight = 0.35f;
+
 	float floorZ = 0.f;
 
 	if (m_game && m_game->m_currentMap)
@@ -87,11 +86,11 @@ void Player::Render() const
 	}
 
 	Vec3 bottom = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ);
-	Vec3 top = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ + physicsHeight);
+	Vec3 top = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ + m_physicsHeight);
 
 	Rgba8 wireColor = Rgba8(120, 120, 255, 255);
-	AddVertsForCylinder3D(solidCylinderPlayerVerts, bottom, top, physicsRadius, Rgba8::BLUE);
-	AddVertsForCylinder3D(wireCylinderPlayerVerts, bottom, top, physicsRadius, wireColor);
+	AddVertsForCylinder3D(solidCylinderPlayerVerts, bottom, top, m_physicsRadius, Rgba8::BLUE);
+	AddVertsForCylinder3D(wireCylinderPlayerVerts, bottom, top, m_physicsRadius, wireColor);
 
 	g_engine->m_renderer->BindShader(nullptr);
 	g_engine->m_renderer->BindTexture(nullptr);
@@ -151,6 +150,42 @@ void Player::SetPlayerController(PlayerController controller)
 PlayerController Player::GetPlayerController() const
 {
 	return m_controller;
+}
+
+//-------------------------------------------------------------------------
+void Player::SetPlayerPosition(Vec3 position)
+{
+	m_playerPosition = position;
+}
+
+//-------------------------------------------------------------------------
+Vec3 Player::GetPlayerPosition() const
+{
+	return m_playerPosition;
+}
+
+//-------------------------------------------------------------------------
+float Player::GetPhysicsHeight() const
+{
+	return m_physicsHeight;
+}
+
+//-------------------------------------------------------------------------
+float Player::GetPhysicsRadius() const
+{
+	return m_physicsRadius;
+}
+
+//-------------------------------------------------------------------------
+void Player::SetPhysicsHeight(float height)
+{
+	m_physicsHeight = height;
+}
+
+//-------------------------------------------------------------------------
+void Player::SetPhysicsRadius(float radius)
+{
+	m_physicsRadius = radius;
 }
 
 //-------------------------------------------------------------------------

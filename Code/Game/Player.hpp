@@ -30,6 +30,16 @@ public:
 	void				SetPlayerController(PlayerController controller);
 	PlayerController	GetPlayerController() const;
 
+	void				SetPlayerPosition(Vec3 position);
+	Vec3				GetPlayerPosition() const;
+
+	float				GetPhysicsHeight() const;
+	float				GetPhysicsRadius() const;
+
+	void				SetPhysicsHeight(float height);
+	void				SetPhysicsRadius(float radius);
+	
+
 public:
 	Vec3			m_cameraPosition;
 	EulerAngles		m_cameraOrientation;
@@ -38,6 +48,9 @@ public:
 	EulerAngles		m_playerOrientation;
 
 	PlayerController m_controller = CAMERA;
+
+	float m_physicsRadius = 0.1f;
+	float m_physicsHeight = 0.35f;
 
 private:
 	void			ApplyMovementFromInput(float deltaSeconds); 

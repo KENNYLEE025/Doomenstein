@@ -111,7 +111,19 @@ Rgba8 Actor::GetColor() const
 }
 
 //-------------------------------------------------------------------------
-bool Actor::GetIsStatic() const
+bool Actor::IsStatic() const
 { 
 	return m_isStatic;
+}
+
+//-------------------------------------------------------------------------
+float Actor::getPhysicsRadius() const
+{
+	return m_physicsRadius;
+}
+
+//-------------------------------------------------------------------------
+float Actor::getPhysicsHeight() const
+{
+	return m_physicsHeight;
 }

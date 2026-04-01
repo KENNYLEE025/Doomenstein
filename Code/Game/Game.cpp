@@ -141,18 +141,18 @@ void Game::Update()
 {
 	float deltaSeconds = (float)m_gameClock.GetDeltaSeconds();
 	UpdateGameStateFromKeyboard();
-		
+	UpdateRaycastFromKeyboard();
 	if (m_gameState == GAME)
 	{
-		if (m_currentMap)
-		{
-			m_currentMap->Update(deltaSeconds);
-		}
-
 		if (m_player)
 		{
 			m_player->Update(deltaSeconds);
 			UpdateDebugFromKeyboard(deltaSeconds);
+		}
+
+		if (m_currentMap)
+		{
+			m_currentMap->Update(deltaSeconds);
 		}
 	}
 
@@ -390,6 +390,25 @@ void Game::Render() const
 	RenderUI();
 	RenderConsole();
 	g_engine->m_renderer->EndCamera(*m_screenCamera);	
+}
+
+void Game::UpdateRaycastFromKeyboard()
+{
+	if (!m_player || !m_currentMap)
+	{
+		return;
+	}
+
+	// Example: cast when left mouse or key 'R' is pressed
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
+	{
+		Vec3 rayStart = m_player->m_cameraPosition;
+		Vec3 rayForward = m_player->GetForward();
+		float rayLength = 20.f;
+
+		RaycastResult3D result = m_currentMap->RaycastAll(rayStart, rayForward, rayLength);
+		m_currentMap->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
