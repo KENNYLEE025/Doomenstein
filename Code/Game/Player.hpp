@@ -25,7 +25,8 @@ public:
 	Camera&				GetCamera();
 	Camera const&		GetCamera() const;
 
-	Vec3				GetForward() const;
+	Vec3				GetPlayerForward() const;
+	Vec3				GetCameraForward() const;
 
 	void				SetPlayerController(PlayerController controller);
 	PlayerController	GetPlayerController() const;

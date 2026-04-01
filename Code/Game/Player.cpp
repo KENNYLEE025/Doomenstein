@@ -135,9 +135,14 @@ Camera const& Player::GetCamera() const
 }
 
 //-------------------------------------------------------------------------
-Vec3 Player::GetForward() const
+Vec3 Player::GetPlayerForward() const
 {
 	return m_playerOrientation.GetForwardDir_IFwd_JLeft_KUp();
+}
+
+Vec3 Player::GetCameraForward() const
+{
+	return m_cameraOrientation.GetForwardDir_IFwd_JLeft_KUp();
 }
 
 //-------------------------------------------------------------------------
