@@ -854,11 +854,6 @@ bool Map::IsInitializeGridRaycastStepInfoSuccessful(Vec3 const& rayStart, Vec3 c
 	stepInfo.m_tileX = RoundDownToInt(rayStart.x);
 	stepInfo.m_tileY = RoundDownToInt(rayStart.y);
 
-	if (!AreCoordsInBounds(stepInfo.m_tileX, stepInfo.m_tileY))
-	{
-		return false;
-	}
-
 	// X setup
 	if (rayForwardNormal.x > 0.f)
 	{
@@ -1027,11 +1022,6 @@ RaycastResult3D Map::RaycastVsCornerTile(Vec3 const& rayStart, Vec3 const& rayFo
 //-----------------------------------------------------------------------------------------------
 bool Map::CanContinueWorldGridRaycast(GridRaycastStepInfo const& stepInfo, float rayLength) const
 {
-	if (!AreCoordsInBounds(stepInfo.m_tileX, stepInfo.m_tileY))
-	{
-		return false;
-	}
-
 	float nextCrossingT = GetMin(stepInfo.m_tMaxX, stepInfo.m_tMaxY);
 	if (nextCrossingT > rayLength)
 	{
