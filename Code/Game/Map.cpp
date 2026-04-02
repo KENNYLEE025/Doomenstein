@@ -19,7 +19,6 @@ Map::Map(Game* owner, MapDefinition* mapDefinition)
 	}
 
 	m_dimensions = m_mapDefinition->GetImage().GetDimensions();
-	// m_shader = g_engine->m_renderer->CreateShader("Default", g_defaultShaderSource, VertexType::Vertex_PCUTBN);
 	m_shader = m_mapDefinition->GetShader();
 	m_texture = m_mapDefinition->GetSpriteSheetTexture();
 
@@ -537,20 +536,14 @@ RaycastResult3D Map::RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwar
 	RaycastResult3D closestResult;
 	float closestDist = rayLength;
 
-	for (Actor const* actor : m_actors)
+	for (Actor* actor : m_actors)
 	{
 		if (actor == nullptr)
 		{
 			continue;
 		}
 
-		Vec3 actorPos = actor->GetPosition();
-		Vec2 actorCenterXY(actorPos.x, actorPos.y);
-		float actorRadius = actor->getPhysicsRadius();
-		FloatRange actorMinMaxZ(actorPos.z, actorPos.z + actor->getPhysicsHeight());
-
-		RaycastResult3D result = RaycastVsZCylinder3D(rayStart, rayForwardNormal, rayLength, actorCenterXY, actorRadius, actorMinMaxZ);
-
+		RaycastResult3D result = RaycastVsSingleActor(rayStart, rayForwardNormal, rayLength, actor);
 		if (result.m_didImpact && result.m_impactDist < closestDist)
 		{
 			closestResult = result;
@@ -559,19 +552,104 @@ RaycastResult3D Map::RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwar
 	}
 	if (m_game && m_game->m_projectileActor)
 	{
-		Actor const* actor = m_game->m_projectileActor;
-
-		Vec3 actorPos = actor->GetPosition();
-		Vec2 actorCenterXY(actorPos.x, actorPos.y);
-		float actorRadius = actor->getPhysicsRadius();
-		FloatRange actorMinMaxZ(actorPos.z, actorPos.z + actor->getPhysicsHeight());
-
-		RaycastResult3D result = RaycastVsZCylinder3D(rayStart, rayForwardNormal, rayLength, actorCenterXY, actorRadius, actorMinMaxZ);
-
+		RaycastResult3D result = RaycastVsSingleActor(rayStart, rayForwardNormal, rayLength, m_game->m_projectileActor);
 		if (result.m_didImpact && result.m_impactDist < closestDist)
 		{
 			closestResult = result;
 			closestDist = result.m_impactDist;
+		}
+	}
+	return closestResult;
+}
+
+//--------------------------------------------------------------------------------------------------------------
+RaycastResult3D Map::RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actor) const
+{
+	RaycastResult3D closestResult;
+	float closestDist = rayLength;
+
+	if (actor == nullptr)
+	{
+		return closestResult;
+	}
+
+	Vec3 fwd = rayForwardNormal.GetNormalized();
+
+	Vec3 actorPos = actor->GetPosition();
+	Vec2 actorCenterXY(actorPos.x, actorPos.y);
+	float actorRadius = actor->getPhysicsRadius();
+	float actorMinZ = actorPos.z;
+	float actorMaxZ = actorPos.z + actor->getPhysicsHeight();
+	FloatRange actorMinMaxZ(actorMinZ, actorMaxZ);
+
+	// Side of cylinder
+	RaycastResult3D sideResult = RaycastVsZCylinder3D(rayStart, fwd, rayLength, actorCenterXY, actorRadius, actorMinMaxZ);
+	if (sideResult.m_didImpact && sideResult.m_impactDist < closestDist)
+	{
+		closestResult = sideResult;
+		closestDist = sideResult.m_impactDist;
+	}
+
+	// Top / bottom caps
+	RaycastResult3D capsResult = RaycastVsActorCaps(rayStart, fwd, rayLength, actorCenterXY, actorRadius, actorMinZ, actorMaxZ);
+	if (capsResult.m_didImpact && capsResult.m_impactDist < closestDist)
+	{
+		closestResult = capsResult;
+		closestDist = capsResult.m_impactDist;
+	}
+
+	return closestResult;
+}
+
+//--------------------------------------------------------------------------------------------------------------
+RaycastResult3D Map::RaycastVsActorCaps(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Vec2 const& actorCenterXY, float actorRadius, float actorMinZ, float actorMaxZ) const
+{
+	RaycastResult3D closestResult;
+	float closestDist = rayLength;
+
+	if (rayForwardNormal.z == 0.f)
+	{
+		return closestResult;
+	}
+
+	// --------------------------------------------------
+	// Top cap
+	float tTop = (actorMaxZ - rayStart.z) / rayForwardNormal.z;
+	if (tTop >= 0.f && tTop <= rayLength)
+	{
+		Vec3 impactPos = rayStart + (rayForwardNormal * tTop);
+		Vec2 impactXY(impactPos.x, impactPos.y);
+		Vec2 displacement = impactXY - actorCenterXY;
+
+		if (displacement.GetLengthSquared() <= (actorRadius * actorRadius))
+		{
+			closestResult.m_didImpact = true;
+			closestResult.m_impactDist = tTop;
+			closestResult.m_impactPos = impactPos;
+			closestResult.m_impactNormal = Vec3(0.f, 0.f, 1.f);
+			closestDist = tTop;
+		}
+	}
+
+	// --------------------------------------------------
+	// Bottom cap
+	float tBottom = (actorMinZ - rayStart.z) / rayForwardNormal.z;
+	if (tBottom >= 0.f && tBottom <= rayLength)
+	{
+		Vec3 impactPos = rayStart + (rayForwardNormal * tBottom);
+		Vec2 impactXY(impactPos.x, impactPos.y);
+		Vec2 displacement = impactXY - actorCenterXY;
+
+		if (displacement.GetLengthSquared() <= (actorRadius * actorRadius))
+		{
+			if (!closestResult.m_didImpact || tBottom < closestDist)
+			{
+				closestResult.m_didImpact = true;
+				closestResult.m_impactDist = tBottom;
+				closestResult.m_impactPos = impactPos;
+				closestResult.m_impactNormal = Vec3(0.f, 0.f, -1.f);
+				closestDist = tBottom;
+			}
 		}
 	}
 

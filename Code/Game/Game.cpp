@@ -262,7 +262,6 @@ void Game::UpdateGameStateFromKeyboard()
 			g_engine->m_input->HandleKeyReleased(' ');
 			m_gameState = GAME;
 			StartGame();
-			FireEvent("DebugRenderToggle");
 			return;
 		}
 	}
@@ -312,8 +311,6 @@ void Game::Render() const
 			RenderBasisLabels();
 			g_engine->m_renderer->EndCamera(m_player->GetCamera());
 		}
-
-	
 	}
 
 	RenderDebugScreens();
@@ -374,17 +371,18 @@ void Game::RenderUI() const
 {
 	if (m_player && m_gameState == GAME)
 	{
-		// ============================== Player Info -- Top Left ==============================
+		// ============================== Player Info -- Bottom Left ==============================
 		std::vector<Vertex> cameraPositionVerts;
 		std::vector<Vertex> cameraOrientationVerts;
 		std::string cameraPosition = "Camera Position: " + Stringf("%.2f", m_player->m_cameraPosition.x) + ", " + Stringf("%.2f", m_player->m_cameraPosition.y) + ", " + Stringf("%.3f", m_player->m_cameraPosition.z);
 		std::string cameraOrientation = "Camera Orientation: " + Stringf("%.2f", m_player->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player->m_cameraOrientation.m_rollDegrees);
-		AABB2 cameraCoordsBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 40.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 10.f));
-		AABB2 cameraOrientationBox = AABB2(Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 70.f), Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 40.f));
+		AABB2 cameraCoordsBox = AABB2(Vec2(210.f, 10.f), Vec2(700.f, 70.f));
+		AABB2 cameraOrientationBox = AABB2(Vec2(800.f, 10.f), Vec2(1400.f, 70.f));
 		float textHeight = 20.f;
+		float cameraTextHeight = 40.f;
 
-		m_bitmapFont->AddVertsForTextInBox2D(cameraPositionVerts, cameraPosition, cameraCoordsBox, textHeight);
-		m_bitmapFont->AddVertsForTextInBox2D(cameraOrientationVerts, cameraOrientation, cameraOrientationBox, textHeight);
+		m_bitmapFont->AddVertsForTextInBox2D(cameraPositionVerts, cameraPosition, cameraCoordsBox, cameraTextHeight);
+		m_bitmapFont->AddVertsForTextInBox2D(cameraOrientationVerts, cameraOrientation, cameraOrientationBox, cameraTextHeight);
 
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 		g_engine->m_renderer->DrawVertexArray((int)cameraPositionVerts.size(), cameraPositionVerts.data());
@@ -413,12 +411,10 @@ void Game::RenderUI() const
 		std::string controlModeText = "[F1] Control Target: ";
 		controlModeText += (m_player->GetPlayerController() == CAMERA) ? "CAMERA" : "PROJECTILE";
 
-		AABB2 controlModeBox = AABB2(
-			Vec2(10.f, m_screenCamera->GetOrthoTopRight().y - 180.f),
-			Vec2(500.f, m_screenCamera->GetOrthoTopRight().y - 155.f)
-		);
+		AABB2 controlModeBox = AABB2(Vec2(500.f, 80.f), Vec2(1000.f, 110.f));
 
-		m_bitmapFont->AddVertsForTextInBox2D(controlModeVerts, controlModeText, controlModeBox, textHeight);
+		Rgba8 color = (m_player->GetPlayerController() == CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
+		m_bitmapFont->AddVertsForTextInBox2D(controlModeVerts, controlModeText, controlModeBox, textHeight, color);
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 		g_engine->m_renderer->DrawVertexArray((int)controlModeVerts.size(), controlModeVerts.data());
 
