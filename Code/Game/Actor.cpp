@@ -46,18 +46,26 @@ void Actor::Render() const
 	Vec3 bottom = m_position;
 	Vec3 top = m_position + Vec3(0.f, 0.f, m_physicsHeight);
 
-	// lighter color for wireframe
-	Rgba8 wireColor = Rgba8(255, 127, 127, 255);
+	Rgba8 wireColor = m_actorColor;
+	wireColor.r = (unsigned char)GetClamped((int)wireColor.r + 80, 0, 255);
+	wireColor.g = (unsigned char)GetClamped((int)wireColor.g + 80, 0, 255);
+	wireColor.b = (unsigned char)GetClamped((int)wireColor.b + 80, 0, 255);
+	wireColor.a = 255;
 
 	AddVertsForCylinder3D(solidVerts, bottom, top, m_physicsRadius, m_actorColor);
 	AddVertsForCylinder3D(wireVerts, bottom, top, m_physicsRadius, wireColor);
 
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
-	g_engine->m_renderer->BindTexture(nullptr);
-	g_engine->m_renderer->BindShader(nullptr);
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
+	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
 
 	g_engine->m_renderer->DrawVertexArray((int)solidVerts.size(), solidVerts.data());
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::WIREFRAME_CULL_NONE);
+
 	g_engine->m_renderer->DrawVertexArray((int)wireVerts.size(), wireVerts.data());
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
+
 }
 
 //-------------------------------------------------------------------------

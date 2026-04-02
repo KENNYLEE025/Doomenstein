@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Game/GameCommon.hpp"
+#include "Game/Actor.hpp"
 
 #include "Engine/Core/Clock.hpp"
 #include "Engine/Renderer/Camera.hpp"
@@ -50,6 +51,9 @@ public:
 	void			DeletePlayerFromScene();
 	void			DeleteMap();
 
+	void			AddFakeProjectileToScene();
+	void			DeleteFakeProjectileFromScene();
+	void			RenderFakeProjectile() const;
 
 	void			Update();
 	void			Render() const;
@@ -69,8 +73,9 @@ public:
 	bool			m_tempPauseInput									= false;
 	Clock			m_gameClock;
 
-	Map* m_currentMap = nullptr;
+	Map*				m_currentMap = nullptr;
 	Player*				m_player	= nullptr;
+	Actor* m_projectileActor = nullptr;
 
 protected:
 	void			UpdateDebugFromKeyboard(float deltaSeconds);

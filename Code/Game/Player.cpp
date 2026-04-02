@@ -3,11 +3,11 @@
 #include "Game/Map.hpp"
 #include "Game/Game.hpp"
 #include "Engine/Core/Engine.hpp"
+#include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Window//Window.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/AABB3.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
-#include "Engine/Core/VertexUtils.hpp"    // added for AddVertsForCylinder3D
 
 //-------------------------------------------------------------------------
 static float const MOVE_SPEED = 1.f;
@@ -25,9 +25,6 @@ Player::Player(Game* owner)
 {
 	m_cameraPosition = Vec3::ZERO;
 	m_cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
-
-	m_playerPosition = Vec3(2.5f, 8.5f, 0.5f);
-	m_playerOrientation = EulerAngles(0.f, 0.f, 0.f);
 
 	float const fov = 60.f;
 	float zNear = 0.1f;
@@ -68,42 +65,7 @@ void Player::Update(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Player::Render() const
 {
-	std::vector<Vertex> solidCylinderPlayerVerts;
-	std::vector<Vertex> wireCylinderPlayerVerts;
-
-	float floorZ = 0.f;
-
-	if (m_game && m_game->m_currentMap)
-	{
-		Map* map = m_game->m_currentMap;
-		int tileX = (int)floorf(m_playerPosition.x);
-		int tileY = (int)floorf(m_playerPosition.y);
-		if (map->AreCoordsInBounds(tileX, tileY))
-		{
-			AABB3 tileBounds = map->GetTileBounds(tileX, tileY);
-			floorZ = tileBounds.m_mins.z;
-		}
-	}
-
-	Vec3 bottom = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ);
-	Vec3 top = Vec3(m_playerPosition.x, m_playerPosition.y, floorZ + m_physicsHeight);
-
-	Rgba8 wireColor = Rgba8(120, 120, 255, 255);
-	AddVertsForCylinder3D(solidCylinderPlayerVerts, bottom, top, m_physicsRadius, Rgba8::BLUE);
-	AddVertsForCylinder3D(wireCylinderPlayerVerts, bottom, top, m_physicsRadius, wireColor);
-
-	g_engine->m_renderer->BindShader(nullptr);
-	g_engine->m_renderer->BindTexture(nullptr);
-	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
-
-	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
-	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
-	g_engine->m_renderer->DrawVertexArray((int)solidCylinderPlayerVerts.size(), solidCylinderPlayerVerts.data());
-	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::WIREFRAME_CULL_NONE);
-	g_engine->m_renderer->DrawVertexArray((int)wireCylinderPlayerVerts.size(), wireCylinderPlayerVerts.data());
-
-	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
-
+	
 }
 
 //-------------------------------------------------------------------------
@@ -135,11 +97,6 @@ Camera const& Player::GetCamera() const
 }
 
 //-------------------------------------------------------------------------
-Vec3 Player::GetPlayerForward() const
-{
-	return m_playerOrientation.GetForwardDir_IFwd_JLeft_KUp();
-}
-
 Vec3 Player::GetCameraForward() const
 {
 	return m_cameraOrientation.GetForwardDir_IFwd_JLeft_KUp();
@@ -155,18 +112,6 @@ void Player::SetPlayerController(PlayerController controller)
 PlayerController Player::GetPlayerController() const
 {
 	return m_controller;
-}
-
-//-------------------------------------------------------------------------
-void Player::SetPlayerPosition(Vec3 position)
-{
-	m_playerPosition = position;
-}
-
-//-------------------------------------------------------------------------
-Vec3 Player::GetPlayerPosition() const
-{
-	return m_playerPosition;
 }
 
 //-------------------------------------------------------------------------
@@ -200,14 +145,11 @@ void Player::ApplyMovementFromInput(float deltaSeconds)
 
 	XBoxController const& controller = g_engine->m_input->GetController(0);
 
-	// H | Start button	| Reset position and orientation to zero
+	// H + Start button	
 	if (g_engine->m_input->wasKeyJustPressed('H') || controller.GetButton(XBOX_BUTTON_START).m_isPressed)
 	{
 		m_cameraPosition = Vec3(2.5f, 8.5f, 0.5f);
 		m_cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
-
-		m_playerPosition = Vec3(2.5f, 8.5f, 0.5f);
-		m_playerOrientation = EulerAngles(0.f, 0.f, 0.f);
 	}
 	
 	// ---------------- Modify speed boost ---------------- 
@@ -279,9 +221,11 @@ void Player::ApplyMovementFromInput(float deltaSeconds)
 	{
 		m_cameraPosition += velocity * deltaSeconds;
 	}
-	else
+	else if (m_game->m_projectileActor)
 	{ 
-		m_playerPosition += velocity * deltaSeconds;
+		Vec3 projectilePosition = m_game->m_projectileActor->GetPosition() + (velocity * deltaSeconds);
+		projectilePosition.z = 0.f;
+		m_game->m_projectileActor->SetPosition(projectilePosition);
 	}
 
 	if (m_cameraOrientation.m_yawDegrees >= 360.f)

@@ -86,10 +86,6 @@ public:
 	void CollideActors(Actor* actorA, Actor* actorB);
 	void CollideActorsWithMap();
 	void CollideActorsWithMap(Actor* actor);
-	void CollidePlayerWithActors();
-	void CollidePlayerWithActor(Player* player, Actor* actor);
-	void CollidePlayerWithMap();
-	void CollidePlayerWithMap(Player* player);
 
 	void Render() const;
 
@@ -102,7 +98,6 @@ public:
 	
 	void CollideZCylinderWithFloorAndCeiling(Vec3& position, float cylinderHeight) const;
 	void CollideActorWithFloorAndCeiling(Actor* actor) const;
-	void CollidePlayerWithFloorAndCeiling(Player* player) const;
 
 	void			DebugRenderRaycastResult(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, RaycastResult3D const& result);
 	bool			IsInitializeGridRaycastStepInfoSuccessful(Vec3 const& rayStart, Vec3 const& rayForwardNormal, GridRaycastStepInfo& stepInfo) const;

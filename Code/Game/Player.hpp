@@ -25,14 +25,10 @@ public:
 	Camera&				GetCamera();
 	Camera const&		GetCamera() const;
 
-	Vec3				GetPlayerForward() const;
 	Vec3				GetCameraForward() const;
 
 	void				SetPlayerController(PlayerController controller);
 	PlayerController	GetPlayerController() const;
-
-	void				SetPlayerPosition(Vec3 position);
-	Vec3				GetPlayerPosition() const;
 
 	float				GetPhysicsHeight() const;
 	float				GetPhysicsRadius() const;
@@ -44,9 +40,6 @@ public:
 public:
 	Vec3			m_cameraPosition;
 	EulerAngles		m_cameraOrientation;
-
-	Vec3			m_playerPosition;
-	EulerAngles		m_playerOrientation;
 
 	PlayerController m_controller = CAMERA;
 
