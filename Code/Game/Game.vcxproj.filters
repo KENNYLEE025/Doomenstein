@@ -52,6 +52,9 @@
     <ClCompile Include="Actor.cpp">
       <Filter>Gameplay\GameEntities</Filter>
     </ClCompile>
+    <ClCompile Include="ActorHandle.cpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="App.hpp">
@@ -84,8 +87,13 @@
     <ClInclude Include="Actor.hpp">
       <Filter>Gameplay\GameEntities</Filter>
     </ClInclude>
+    <ClInclude Include="ActorHandle.hpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\readme.md" />
+    <None Include="..\..\readme.md">
+      <Filter>Gameplay\GameEntities</Filter>
+    </None>
   </ItemGroup>
 </Project>
