@@ -55,6 +55,24 @@
     <ClCompile Include="ActorHandle.cpp">
       <Filter>Gameplay\GameEntities</Filter>
     </ClCompile>
+    <ClCompile Include="ActorDefinition.cpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClCompile>
+    <ClCompile Include="Controller.cpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClCompile>
+    <ClCompile Include="Weapon.cpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClCompile>
+    <ClCompile Include="WeaponDefinition.cpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClCompile>
+    <ClCompile Include="AI.cpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClCompile>
+    <ClCompile Include="SpawnInfo.cpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="App.hpp">
@@ -89,6 +107,24 @@
     </ClInclude>
     <ClInclude Include="ActorHandle.hpp">
       <Filter>Gameplay\GameEntities</Filter>
+    </ClInclude>
+    <ClInclude Include="ActorDefinition.hpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClInclude>
+    <ClInclude Include="Controller.hpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClInclude>
+    <ClInclude Include="Weapon.hpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClInclude>
+    <ClInclude Include="WeaponDefinition.hpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClInclude>
+    <ClInclude Include="AI.hpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClInclude>
+    <ClInclude Include="SpawnInfo.hpp">
+      <Filter>Gameplay\GameHandler</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

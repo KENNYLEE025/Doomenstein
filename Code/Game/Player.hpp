@@ -20,7 +20,8 @@ public:
 	void				Update(float deltaSeconds);
 	void				Render() const;
 
-	void				UpdateControllerFromInput();
+	void				UpdateControllerFromInput();	// Perform input processing for controlling actors and free-fly camera mode.
+	void				UpdateCamera();					// Update our camera settings, taking in to account actor eye height and field of vision.
 
 	Camera&				GetCamera();
 	Camera const&		GetCamera() const;
@@ -38,10 +39,10 @@ public:
 	
 
 public:
-	Vec3			m_cameraPosition;
-	EulerAngles		m_cameraOrientation;
+	PlayerController m_controller = CAMERA;	//TODO: Change ACTOR to PLAYER
 
-	PlayerController m_controller = CAMERA;
+	Vec3			m_cameraPosition;		// Our camera. Used as the world camera when rendering.
+	EulerAngles		m_cameraOrientation;	// 3D position, separate from our actor so that we have a transform for the free-fly camera, as a Vec3, in world units.
 
 	float m_physicsRadius = 0.1f;
 	float m_physicsHeight = 0.35f;

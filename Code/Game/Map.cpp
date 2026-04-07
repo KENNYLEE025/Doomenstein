@@ -155,12 +155,6 @@ void Map::CreateGeometry()
 }
 
 //--------------------------------------------------------------------------------------------------------------
-void Map::AddGeometryForWall(const AABB3& bounds, const AABB2& UVs)
-{
-	AddNorthWall(bounds, UVs);
-}
-
-//--------------------------------------------------------------------------------------------------------------
 void Map::AddGeometryForFloor(const AABB3& bounds, const AABB2& UVs)
 {
 	Vec3 p0(bounds.m_mins.x, bounds.m_mins.y, bounds.m_mins.z);
@@ -286,7 +280,6 @@ void Map::CollideActors(Actor* actorA, Actor* actorB)
 		return;
 	}
 
-	// If both are static, nothing to do
 	if (actorA->IsStatic() && actorB->IsStatic())
 	{
 		return;

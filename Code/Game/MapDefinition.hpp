@@ -10,6 +10,8 @@
 
 #include <string>
 
+class SpawnInfo;
+
 //------------------------------------------------------------------------------------------------
 class MapDefinition
 {
@@ -34,6 +36,7 @@ protected:
 	Shader* m_shader				= nullptr;
 	Texture* m_spriteSheetTexture	= nullptr;
 	IntVec2 m_spriteSheetCellCount;
+	SpawnInfo* m_spawnInfo			= nullptr;
 
 protected:
 	static std::vector<MapDefinition*> s_definitions;

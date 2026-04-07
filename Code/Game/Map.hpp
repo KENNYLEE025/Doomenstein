@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Game/Actor.hpp"
+#include "Game/ActorHandle.hpp"
 #include "Game/MapDefinition.hpp"
 #include "Game/Tile.hpp"
+#include "Game/SpawnInfo.hpp"
 
 #include "Engine/Math/AABB2.hpp"
 #include "Engine/Math/AABB3.hpp"
@@ -17,6 +19,9 @@
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 class Game;
+class MapDefinition;
+class Player;
+
 struct VertexPCUTBN;
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -54,7 +59,6 @@ public:
 	void CreateTiles();
 	void CreateEachTile(Image const& mapImage, int x, int y);
 	void CreateGeometry();
-	void AddGeometryForWall(const AABB3& bounds, const AABB2& UVs);
 	void AddGeometryForFloor(const AABB3& bounds, const AABB2& UVs);
 	void AddGeometryForCeiling(const AABB3& bounds, const AABB2& UVs);
 	
@@ -68,7 +72,19 @@ public:
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Actors Creation Funcitons
-	void CreateActors();
+	void CreateActors();	// Legacy
+	Actor* SpawnActor(const SpawnInfo& spawnInfo);				// Spawn a specified actor according to the provided spawn info. Should find or add a slot in our actor list, increment our next uid, generate a handle, and construct and return the actor.
+	Player* SpawnPlayer(const SpawnInfo& spawnInfo);			// Spawn a marine actor at a random spawn point and possess it with the player.
+	Actor* GetActorByHandle(const ActorHandle handle) const;	// Dereference an actor handle and return an actor pointer. Get the index from the actor handle. If that slot in our list of actors is null, return null. If that slot in our list of actors contains an actor, check if that actor’s handle matches the input actor handle. If they do not match, return null. Otherwise, return the actor pointer at that index.
+
+	// --------------------------------------------------------------------------------------------------------------
+	// Actors Deletion Funcitons
+	void DeleteDestroyedActors();								// Delete any actors marked as destroyed.
+	
+	// --------------------------------------------------------------------------------------------------------------
+	// Actors Helper Funcitons
+	Actor* GetClosestVisibleEnemy() const;						// Search the actor list to find actors meeting the provided criteria.
+	void DebugPossessNext();		//TODO: Verify				// Have the player controller possess the next actor in the list that can be possessed.
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Buffer Creation Functions
@@ -86,11 +102,15 @@ public:
 	void CollideActors(Actor* actorA, Actor* actorB);
 	void CollideActorsWithMap();
 	void CollideActorsWithMap(Actor* actor);
+	void CollideZCylinderWithFloorAndCeiling(Vec3& position, float cylinderHeight) const;
+	void CollideActorWithFloorAndCeiling(Actor* actor) const;
 
+	// --------------------------------------------------------------------------------------------------------------
+	// Render Functions
 	void Render() const;
 
 	// --------------------------------------------------------------------------------------------------------------
-	// Raycast Helper Functions
+	// Raycast Functions
 	RaycastResult3D RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
 	RaycastResult3D RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actor) const;
 	RaycastResult3D RaycastVsActorCaps(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Vec2 const& actorCenterXY, float actorRadius, float actorMinZ, float actorMaxZ) const;
@@ -98,9 +118,8 @@ public:
 	RaycastResult3D RaycastVsFloorAndCeiling(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
 	RaycastResult3D RaycastAll(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
 	
-	void CollideZCylinderWithFloorAndCeiling(Vec3& position, float cylinderHeight) const;
-	void CollideActorWithFloorAndCeiling(Actor* actor) const;
-
+	// --------------------------------------------------------------------------------------------------------------
+	// Raycast Helper Functions
 	void			DebugRenderRaycastResult(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, RaycastResult3D const& result);
 	bool			IsInitializeGridRaycastStepInfoSuccessful(Vec3 const& rayStart, Vec3 const& rayForwardNormal, GridRaycastStepInfo& stepInfo) const;
 	RaycastResult3D GetGridRaycastStartHitIfInsideSolid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, GridRaycastStepInfo& stepInfo) const;
@@ -114,18 +133,20 @@ public:
 public:
 	Game* m_game = nullptr;
 
-	std::vector<Actor*> m_actors;
-
 protected:
 	MapDefinition*				m_mapDefinition = nullptr;
+	std::vector<Tile>			m_tiles;
+	
 	IntVec2						m_dimensions;
+	std::vector<VertexPCUTBN>	m_vertexes;
 	std::vector<unsigned int>	m_indexes;
 	const Texture*				m_texture = nullptr;
 	Shader*						m_shader = nullptr;
 	VertexBuffer*				m_vertexBuffer = nullptr;
 	IndexBuffer*				m_indexBuffer = nullptr;
-	std::vector<Tile>			m_tiles;
-	std::vector<VertexPCUTBN>	m_vertexes;
+
+	std::vector<Actor*>			m_actors;					// List of all actors in the game. May contain empty slots.
+	unsigned int				m_nextActorUID = 0;			// Current uid value to use for the next actor spawned.
 
 private:
 	AABB2	GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const;
