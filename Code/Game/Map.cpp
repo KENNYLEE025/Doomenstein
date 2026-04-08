@@ -408,18 +408,57 @@ bool Map::IsSolidTile(int x, int y) const
 //--------------------------------------------------------------------------------------------------------------
 void Map::CreateActors()
 {
-	float radius = 0.35f;
-	float height = 0.75;
-	Rgba8 color = Rgba8::RED;
-	bool isStatic = true;
+	for (SpawnInfo const& rawSpawnInfo : m_mapDefinition->GetSpawnInfos())
+	{
+		SpawnInfo spawnInfo = rawSpawnInfo;
+		spawnInfo.ResolveActorDefinition();
 
-	Vec3 actorPositionA = Vec3(7.5f, 8.5f, 0.25f);
-	Vec3 actorPositionB = Vec3(8.5f, 8.5f, 0.125f);
-	Vec3 actorPositionC = Vec3(9.5f, 8.5f, 0.f);
+		if (spawnInfo.m_definition == nullptr)
+		{
+			continue;
+		}
 
-	m_actors.push_back(new Actor(this, radius, height, actorPositionA, EulerAngles(), color, isStatic));
-	m_actors.push_back(new Actor(this, radius, height, actorPositionB, EulerAngles(), color, isStatic));
-	m_actors.push_back(new Actor(this, radius, height, actorPositionC, EulerAngles(), color, isStatic));
+		SpawnActor(spawnInfo);
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+Actor* Map::SpawnActor(const SpawnInfo& spawnInfo)
+{
+
+	unsigned int actorIndex = FindAvailableActorSlot();
+
+	m_nextActorUID++;
+	GUARANTEE_OR_DIE(m_nextActorUID <= ActorHandle::MAX_ACTOR_UID, "Actor UID overflow");
+
+	Actor* actor = new Actor(this, spawnInfo);
+	actor->m_handle = new ActorHandle(m_nextActorUID, actorIndex);
+
+	if (actorIndex == m_actors.size())
+	{
+		m_actors.push_back(actor);
+	}
+	else
+	{
+		m_actors[actorIndex] = actor;
+	}
+
+	return actor;
+
+
+}
+
+//--------------------------------------------------------------------------------------------------------------
+unsigned int Map::FindAvailableActorSlot() const
+{
+	for (unsigned int actorSlotIndex = 0; actorSlotIndex < (unsigned int)m_actors.size(); actorSlotIndex++)
+	{
+		if (m_actors[actorSlotIndex] == nullptr)
+		{
+			return actorSlotIndex;
+		}
+	}
+	return (unsigned int)m_actors.size();
 }
 
 //--------------------------------------------------------------------------------------------------------------

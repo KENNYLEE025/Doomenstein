@@ -1,6 +1,7 @@
 
 #include "Game/Actor.hpp"
 #include "Engine/Core/VertexUtils.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/Mat44.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
@@ -10,10 +11,6 @@
 
 Actor::Actor()
 {
-	// Create all weapons in our actor definition, add them to our inventory, 
-	// and set our equipped weapon to be the first one in the list. 
-	// Create an AI controller if we are AI enabled. Create geometry if we are visible.
-	ActorDefinition::InitializeDefinitions("Data/Definitions/ActorDefinitions.xml");
 
 }
 
@@ -24,22 +21,50 @@ Actor::Actor(Map* owner)
 }
 
 //-------------------------------------------------------------------------
-Actor::Actor(Map* owner, float radius, float height, Vec3 position, EulerAngles orientation, Rgba8 color, bool isStatic)
+Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 	: m_map(owner)
-	, m_position(position)
-	, m_orientation(orientation)
-	, m_actorColor(color)
-	, m_isStatic(isStatic)
 {
-	m_actorDefinition = new ActorDefinition();
-	m_actorDefinition->m_physicsRadius = radius;
-	m_actorDefinition->m_physicsHeight = height;
+	// Create all weapons in our actor definition, add them to our inventory, 
+	// and set our equipped weapon to be the first one in the list. 
+	// Create an AI controller if we are AI enabled. Create geometry if we are visible.
+	m_position = spawnInfo.m_position;
+	m_velocity = spawnInfo.m_velocity;
+	m_orientation = spawnInfo.m_orientation;
+	m_actorDefinition = spawnInfo.m_definition;
+
+	GUARANTEE_OR_DIE(m_actorDefinition != nullptr, "Actor spawned with null definition");
+
+	m_health = m_actorDefinition->m_health;
+
+	for (std::string const& weaponName : m_actorDefinition->m_weaponNames)
+	{
+		WeaponDefinition const* weaponDef = WeaponDefinition::GetByName(weaponName);
+		if (weaponDef == nullptr)
+		{
+			continue;
+		}
+
+		Weapon* weapon = new Weapon();
+		weapon->m_weaponDefinition = const_cast<WeaponDefinition*>(weaponDef);
+		m_weapons.push_back(weapon);
+	}
+
+	if (!m_weapons.empty())
+	{
+		m_activeWeapon = m_weapons[0];
+	}
 }
 
 //-------------------------------------------------------------------------
 Actor::~Actor()
 {
-	delete m_actorDefinition;
+	for (Weapon* weapon : m_weapons)
+	{
+		delete weapon;
+	}
+	m_weapons.clear();
+
+	m_activeWeapon = nullptr;
 	m_actorDefinition = nullptr;
 }
 

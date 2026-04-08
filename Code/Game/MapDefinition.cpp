@@ -60,6 +60,12 @@ Texture* MapDefinition::GetSpriteSheetTexture() const
 }
 
 //-----------------------------------------------------------------------------------------------
+std::vector<SpawnInfo> const& MapDefinition::GetSpawnInfos() const
+{
+	return m_spawnInfos;
+}
+
+//-----------------------------------------------------------------------------------------------
 void MapDefinition::InitializeMapDefinitions(char const* xmlFilePath)
 {
 	XmlDocument doc;

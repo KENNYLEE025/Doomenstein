@@ -105,3 +105,21 @@ const WeaponDefinition* WeaponDefinition::GetByName(const std::string& name)
 	}
 	return nullptr;
 }
+
+//--------------------------------------------------------------------------------------------------------------
+void WeaponDefinition::ResolveReferences()
+{
+	for (WeaponDefinition * definition : s_definitions)
+	{
+		if (definition == nullptr)
+		{
+			continue;
+		}
+
+		if (!definition->m_projectileActorName.empty())
+		{
+			definition->m_projectileActor = ActorDefinition::GetByName(definition->m_projectileActorName);
+			GUARANTEE_OR_DIE(definition->m_projectileActor != nullptr, "Missing projectile actor definition");
+		}
+	}
+}

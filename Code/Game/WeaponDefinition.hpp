@@ -25,6 +25,7 @@ public:
 public:
 	static void InitializeDefinitions(char const* xmlFilePath);
 	static const WeaponDefinition* GetByName(const std::string& name);
+	static void ResolveReferences();
 
 public:
 	std::string m_weaponName;

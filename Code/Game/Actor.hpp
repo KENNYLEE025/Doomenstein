@@ -4,6 +4,7 @@
 #include "Game/AI.hpp"
 #include "Game/Controller.hpp"
 #include "Game/Map.hpp"
+#include "Game/SpawnInfo.hpp"
 #include "Game/Weapon.hpp"
 
 #include "Engine/Core/Rgba8.hpp"
@@ -13,6 +14,12 @@
 
 #include <vector>
 
+struct ActorState
+{
+	bool m_isAlive = false;
+	bool m_isDestroyed = false;
+};
+
 class Controller;
 
 //-------------------------------------------------------------------------
@@ -21,7 +28,8 @@ class Actor
 public:
 	Actor();	// Create all weapons in our actor definition, add them to our inventory, and set our equipped weapon to be the first one in the list. Create an AI controller if we are AI enabled. Create geometry if we are visible.
 	Actor(Map* owner);
-	Actor(Map* owner, float radius, float height, Vec3 position, EulerAngles orientation = EulerAngles(0.f, 0.f, 0.f), Rgba8 color = Rgba8::WHITE, bool isStatic = true);
+	Actor(Map* owner, const SpawnInfo& spawnInfo);
+	//Actor(Map* owner, float radius, float height, Vec3 position, EulerAngles orientation = EulerAngles(0.f, 0.f, 0.f), Rgba8 color = Rgba8::WHITE, bool isStatic = true);
 	~Actor();
 	
 	void Update(float deltaSeconds);
@@ -67,15 +75,17 @@ protected:
 	Vec3					m_velocity;							// 3D velocity, as a Vec3, in world units per second.
 	Vec3					m_acceleration;						// 3D acceleration, as a Vec3, in world units per second squared.
 	std::vector<Vertex>		m_vertex;							// If visible, we will need vertexes and any other information necessary for rendering.
-	Weapon*					m_weapon = nullptr;					// Any data needed to keep track of the current weapons in our inventory, as well as our currently selected weapon.
+	std::vector < Weapon*>  m_weapons;							// Any data needed to keep track of the current weapons in our inventory, as well as our currently selected weapon.
+	Weapon*					m_activeWeapon = nullptr;
 	Actor*					m_owner = nullptr;					// Only applies to projectile actors. Actor that fired this projectile, for purposes of collision filtering.
-	//DeadInfo m_deadInfo;
-	int	m_health = 1;											// Current health.
-	Controller* m_controller = nullptr;							// A reference to the controller currently possessing us, if any.
-	AI* m_aiController = nullptr;								// A reference to our default AI controller, if any. Used to keep track of our AI controller if the player possesses this actor, in which case he pushes the AI out of the way until he releases possession.
+	
+	ActorState				m_actorState = ActorState();		// Any data needed to track if and how long we have been dead.
+	int						m_health = 1;						// Current health.
+	Controller*				m_controller = nullptr;				// A reference to the controller currently possessing us, if any.
+	AI*						m_aiController = nullptr;			// A reference to our default AI controller, if any. Used to keep track of our AI controller if the player possesses this actor, in which case he pushes the AI out of the way until he releases possession.
 
-private:
-	Rgba8		m_actorColor			= Rgba8::WHITE;
-	Rgba8		m_debugCylinderColor;
-	bool		m_isStatic				= false;
+private:	// TODO: Delete as these may be unused
+	Rgba8					m_actorColor			= Rgba8::WHITE;
+	Rgba8					m_debugCylinderColor;
+	bool					m_isStatic				= false;
 };

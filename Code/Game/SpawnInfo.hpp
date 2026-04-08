@@ -16,6 +16,7 @@ public:
 	void ResolveActorDefinition();
 
 public:
+	ActorDefinition* m_definition = nullptr;				
 	std::string m_actorName = "";					// Name of the actor definition for the actor to spawn at this spawn point.
 	
 	Vec3 m_position = Vec3::ZERO;					// Initial 3D position of this actor, as a Vec3, in world units.

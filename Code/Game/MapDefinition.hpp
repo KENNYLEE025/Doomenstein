@@ -28,6 +28,7 @@ public:
 	IntVec2			GetSpriteSheetCellCount() const;
 	Texture*		GetSpriteSheetTexture() const;
 	
+	std::vector<SpawnInfo> const& GetSpawnInfos() const;
 
 public:
 	static void InitializeMapDefinitions(char const* xmlFilePath);

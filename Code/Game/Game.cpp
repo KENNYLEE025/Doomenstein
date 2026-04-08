@@ -38,11 +38,14 @@ void Game::Startup()
 	StartupCameras();
 	
 	TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");
-	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
 
-
+	ActorDefinition::InitializeDefinitions("Data/Definitions/ProjectileActorDefinitions.xml");
 	WeaponDefinition::InitializeDefinitions("Data/Definitions/WeaponDefinitions.xml");
 	ActorDefinition::InitializeDefinitions("Data/Definitions/ActorDefinitions.xml");
+
+	WeaponDefinition::ResolveReferences();
+
+	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
 
 	m_lightConstantObject.m_sunDirection = Vec3(2.f, -1.f, -1.f);
 	m_lightConstantObject.m_sunIntensity = 0.85f;
@@ -179,7 +182,7 @@ void Game::AddFakeProjectileToScene()
 	EulerAngles orientation = EulerAngles(0.f, 0.f, 0.f);
 	Rgba8 color = Rgba8::BLUE;
 	bool isStatic = false;
-	m_projectileActor = new Actor(m_currentMap, radius, height, position, orientation, color, isStatic);
+	// m_projectileActor = new Actor(m_currentMap, radius, height, position, orientation, color, isStatic);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------

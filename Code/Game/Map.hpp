@@ -96,8 +96,11 @@ public:
 	bool AreCoordsInBounds(int x, int y) const;
 
 	// --------------------------------------------------------------------------------------------------------------
-	// Map Updates
+	// General Updates
 	void Update(float deltaSeconds);
+	
+	// --------------------------------------------------------------------------------------------------------------
+	// Collision Updates
 	void CollideActors();
 	void CollideActors(Actor* actorA, Actor* actorB);
 	void CollideActorsWithMap();
@@ -150,6 +153,7 @@ protected:
 
 private:
 	AABB2	GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const;
+	unsigned int FindAvailableActorSlot() const;
 	void	AddQuadToBuffers(Vec3 const& p0, Vec3 const& p1, Vec3 const& p2, Vec3 const& p3, AABB2 const& UVs);
 
 	void AddNorthWall(AABB3 const& bounds, AABB2 const& UVs);

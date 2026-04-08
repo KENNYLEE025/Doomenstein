@@ -79,7 +79,7 @@ public:
 
 	// ---------------------------------------------------------------------------------------------------------------------------------------
 	// Weapon
-	WeaponDefinition* m_weaponName = nullptr;			// Definition name of the weapon to add to this actor when it is spawned.
+	std::vector<WeaponDefinition*> m_weaponName;			// Definition name of the weapon to add to this actor when it is spawned.
 	std::vector<std::string> m_weaponNames;
 
 public:

@@ -17,7 +17,7 @@
     <Filter Include="Gameplay\GameEntities">
       <UniqueIdentifier>{3e55af36-fdab-4c5e-ae7c-eb09f48f798d}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Framework\MapsAndTiles">
+    <Filter Include="Gameplay\MapsAndTiles">
       <UniqueIdentifier>{bfb37cb0-2754-4793-a77d-086bf9121a00}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
@@ -38,16 +38,16 @@
       <Filter>Gameplay\GameEntities</Filter>
     </ClCompile>
     <ClCompile Include="Map.cpp">
-      <Filter>Framework\MapsAndTiles</Filter>
+      <Filter>Gameplay\MapsAndTiles</Filter>
     </ClCompile>
     <ClCompile Include="MapDefinition.cpp">
-      <Filter>Framework\MapsAndTiles</Filter>
+      <Filter>Gameplay\MapsAndTiles</Filter>
     </ClCompile>
     <ClCompile Include="Tile.cpp">
-      <Filter>Framework\MapsAndTiles</Filter>
+      <Filter>Gameplay\MapsAndTiles</Filter>
     </ClCompile>
     <ClCompile Include="TileDefinition.cpp">
-      <Filter>Framework\MapsAndTiles</Filter>
+      <Filter>Gameplay\MapsAndTiles</Filter>
     </ClCompile>
     <ClCompile Include="Actor.cpp">
       <Filter>Gameplay\GameEntities</Filter>
@@ -61,9 +61,6 @@
     <ClCompile Include="Controller.cpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClCompile>
-    <ClCompile Include="Weapon.cpp">
-      <Filter>Gameplay\GameEntities</Filter>
-    </ClCompile>
     <ClCompile Include="AI.cpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClCompile>
@@ -71,6 +68,9 @@
       <Filter>Gameplay\GameHandler</Filter>
     </ClCompile>
     <ClCompile Include="WeaponDefinition.cpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClCompile>
+    <ClCompile Include="Weapon.cpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClCompile>
   </ItemGroup>
@@ -91,16 +91,16 @@
       <Filter>Gameplay\GameEntities</Filter>
     </ClInclude>
     <ClInclude Include="Map.hpp">
-      <Filter>Framework\MapsAndTiles</Filter>
+      <Filter>Gameplay\MapsAndTiles</Filter>
     </ClInclude>
     <ClInclude Include="MapDefinition.hpp">
-      <Filter>Framework\MapsAndTiles</Filter>
+      <Filter>Gameplay\MapsAndTiles</Filter>
     </ClInclude>
     <ClInclude Include="Tile.hpp">
-      <Filter>Framework\MapsAndTiles</Filter>
+      <Filter>Gameplay\MapsAndTiles</Filter>
     </ClInclude>
     <ClInclude Include="TileDefinition.hpp">
-      <Filter>Framework\MapsAndTiles</Filter>
+      <Filter>Gameplay\MapsAndTiles</Filter>
     </ClInclude>
     <ClInclude Include="Actor.hpp">
       <Filter>Gameplay\GameEntities</Filter>
@@ -114,9 +114,6 @@
     <ClInclude Include="Controller.hpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClInclude>
-    <ClInclude Include="Weapon.hpp">
-      <Filter>Gameplay\GameEntities</Filter>
-    </ClInclude>
     <ClInclude Include="AI.hpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClInclude>
@@ -124,6 +121,9 @@
       <Filter>Gameplay\GameHandler</Filter>
     </ClInclude>
     <ClInclude Include="WeaponDefinition.hpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClInclude>
+    <ClInclude Include="Weapon.hpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClInclude>
   </ItemGroup>
