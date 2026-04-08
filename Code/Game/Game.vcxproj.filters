@@ -64,13 +64,13 @@
     <ClCompile Include="Weapon.cpp">
       <Filter>Gameplay\GameEntities</Filter>
     </ClCompile>
-    <ClCompile Include="WeaponDefinition.cpp">
-      <Filter>Gameplay\GameEntities</Filter>
-    </ClCompile>
     <ClCompile Include="AI.cpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClCompile>
     <ClCompile Include="SpawnInfo.cpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClCompile>
+    <ClCompile Include="WeaponDefinition.cpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClCompile>
   </ItemGroup>
@@ -117,13 +117,13 @@
     <ClInclude Include="Weapon.hpp">
       <Filter>Gameplay\GameEntities</Filter>
     </ClInclude>
-    <ClInclude Include="WeaponDefinition.hpp">
-      <Filter>Gameplay\GameEntities</Filter>
-    </ClInclude>
     <ClInclude Include="AI.hpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClInclude>
     <ClInclude Include="SpawnInfo.hpp">
+      <Filter>Gameplay\GameHandler</Filter>
+    </ClInclude>
+    <ClInclude Include="WeaponDefinition.hpp">
       <Filter>Gameplay\GameHandler</Filter>
     </ClInclude>
   </ItemGroup>

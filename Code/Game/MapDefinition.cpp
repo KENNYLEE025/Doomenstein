@@ -23,14 +23,17 @@ MapDefinition::MapDefinition(XmlElement const& element)
 	
 	m_image = Image(imagePath.c_str());
 	std::string shaderSource;
+	std::string shaderPathExtension = shaderPath + ".hlsl";
 
-	int numBytesRead = FileUtils::FileReadToString(shaderSource, shaderPath);
+	int numBytesRead = FileUtils::FileReadToString(shaderSource, shaderPathExtension);
 	GUARANTEE_OR_DIE(numBytesRead > 0, ("Failed to read shader source from [" + shaderPath + "]").c_str());
 
 	m_shader = g_engine->m_renderer->CreateShader(shaderPath.c_str(), shaderSource.c_str(), VertexType::Vertex_PCUTBN);
 	GUARANTEE_OR_DIE(m_shader != nullptr, ("Failed to create shader [" + shaderPath + "]").c_str());
 
 	m_spriteSheetTexture = g_engine->m_renderer->CreateOrGetTextureFromFile(spriteSheetPath.c_str());
+
+	ParseSpawnInfo(element);
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -87,6 +90,23 @@ MapDefinition* MapDefinition::GetByName(std::string const& name)
 	}
 
 	return nullptr;
+}
+
+//-----------------------------------------------------------------------------------------------
+void MapDefinition::ParseSpawnInfo(XmlElement const& element)
+{
+	XmlElement const* spawnInfosElement = element.FirstChildElement("SpawnInfos");
+	if (spawnInfosElement == nullptr)
+	{
+		return;
+	}
+
+	XmlElement const* spawnElement = spawnInfosElement->FirstChildElement("SpawnInfo");
+	while (spawnElement != nullptr)
+	{
+		m_spawnInfos.emplace_back(*spawnElement);
+		spawnElement = spawnElement->NextSiblingElement("SpawnInfo");
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

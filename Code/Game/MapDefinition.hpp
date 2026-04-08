@@ -20,11 +20,14 @@ public:
 	MapDefinition(XmlElement const& element);
 	~MapDefinition();
 
+	void			ParseSpawnInfo(XmlElement const& element);
+
 	std::string		GetName() const;
 	Shader*			GetShader() const;
 	Image const&	GetImage() const;
 	IntVec2			GetSpriteSheetCellCount() const;
 	Texture*		GetSpriteSheetTexture() const;
+	
 
 public:
 	static void InitializeMapDefinitions(char const* xmlFilePath);
@@ -36,7 +39,7 @@ protected:
 	Shader* m_shader				= nullptr;
 	Texture* m_spriteSheetTexture	= nullptr;
 	IntVec2 m_spriteSheetCellCount;
-	SpawnInfo* m_spawnInfo			= nullptr;
+	std::vector<SpawnInfo> m_spawnInfos;
 
 protected:
 	static std::vector<MapDefinition*> s_definitions;

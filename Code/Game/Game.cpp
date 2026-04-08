@@ -40,6 +40,10 @@ void Game::Startup()
 	TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");
 	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
 
+
+	WeaponDefinition::InitializeDefinitions("Data/Definitions/WeaponDefinitions.xml");
+	ActorDefinition::InitializeDefinitions("Data/Definitions/ActorDefinitions.xml");
+
 	m_lightConstantObject.m_sunDirection = Vec3(2.f, -1.f, -1.f);
 	m_lightConstantObject.m_sunIntensity = 0.85f;
 	m_lightConstantObject.m_ambientIntensity = 0.35f;	
