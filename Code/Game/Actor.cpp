@@ -53,6 +53,11 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 	{
 		m_activeWeapon = m_weapons[0];
 	}
+
+	m_actorState.m_isAlive = true;
+	m_actorState.m_isDestroyed = false;
+
+	AssignActorDebugColor();
 }
 
 //-------------------------------------------------------------------------
@@ -66,6 +71,26 @@ Actor::~Actor()
 
 	m_activeWeapon = nullptr;
 	m_actorDefinition = nullptr;
+}
+
+void Actor::AssignActorDebugColor()
+{
+	if (m_actorDefinition->m_faction == DEMON)
+	{
+		m_debugActorColor = Rgba8::RED;
+	}
+	else if (m_actorDefinition->m_faction == MARINE)
+	{
+		m_debugActorColor = Rgba8::LIME;
+	}
+	else if (m_actorDefinition->m_faction == NEUTRAL)
+	{
+		m_debugActorColor = Rgba8::BLUE;
+	}
+	else
+	{
+		m_debugActorColor = Rgba8::WHITE;
+	}
 }
 
 //-------------------------------------------------------------------------
@@ -82,19 +107,22 @@ void Actor::UpdatePhysics([[maybe_unused]] float deltaSeconds)
 //-------------------------------------------------------------------------
 void Actor::Render() const
 {
+	if (!m_actorDefinition->m_isVisible) return;
+
 	std::vector<Vertex> solidVerts;
 	std::vector<Vertex> wireVerts;
 
 	Vec3 bottom = m_position;
 	Vec3 top = m_position + Vec3(0.f, 0.f, m_actorDefinition->m_physicsHeight);
 
-	Rgba8 wireColor = m_actorColor;
+	
+	Rgba8 wireColor = m_debugActorColor;
 	wireColor.r = (unsigned char)GetClamped((int)wireColor.r + 80, 0, 255);
 	wireColor.g = (unsigned char)GetClamped((int)wireColor.g + 80, 0, 255);
 	wireColor.b = (unsigned char)GetClamped((int)wireColor.b + 80, 0, 255);
 	wireColor.a = 255;
 
-	AddVertsForCylinder3D(solidVerts, bottom, top, m_actorDefinition->m_physicsRadius, m_actorColor);
+	AddVertsForCylinder3D(solidVerts, bottom, top, m_actorDefinition->m_physicsRadius, m_debugActorColor);
 	AddVertsForCylinder3D(wireVerts, bottom, top, m_actorDefinition->m_physicsRadius, wireColor);
 
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
@@ -132,7 +160,7 @@ void Actor::SetOrientation(EulerAngles orientation)
 //-------------------------------------------------------------------------
 void Actor::SetColor(Rgba8 color)
 {
-	m_actorColor = color;
+	m_debugActorColor = color;
 }
 
 //-------------------------------------------------------------------------
@@ -156,7 +184,7 @@ EulerAngles Actor::GetOrientation() const
 //-------------------------------------------------------------------------
 Rgba8 Actor::GetColor() const
 {
-	return m_actorColor;
+	return m_debugActorColor;
 }
 
 //-------------------------------------------------------------------------

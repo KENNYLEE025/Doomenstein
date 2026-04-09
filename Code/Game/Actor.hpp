@@ -32,6 +32,8 @@ public:
 	//Actor(Map* owner, float radius, float height, Vec3 position, EulerAngles orientation = EulerAngles(0.f, 0.f, 0.f), Rgba8 color = Rgba8::WHITE, bool isStatic = true);
 	~Actor();
 	
+	void AssignActorDebugColor();
+
 	void Update(float deltaSeconds);
 	void UpdatePhysics(float deltaSeconds);						// Perform physics processing if the actor is simulated. Set velocity Z-components to zero for non-flying actors. Add a drag force equal to our drag times our negative current velocity. Integrate acceleration, velocity, and position then clear out acceleration for next frame.
 	void Attack(float deltaSeconds, float damangeAmount);		// Fire our currently equipped weapon.
@@ -85,7 +87,6 @@ protected:
 	AI*						m_aiController = nullptr;			// A reference to our default AI controller, if any. Used to keep track of our AI controller if the player possesses this actor, in which case he pushes the AI out of the way until he releases possession.
 
 private:	// TODO: Delete as these may be unused
-	Rgba8					m_actorColor			= Rgba8::WHITE;
-	Rgba8					m_debugCylinderColor;
+	Rgba8					m_debugActorColor			= Rgba8::WHITE;
 	bool					m_isStatic				= false;
 };
