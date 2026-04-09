@@ -55,7 +55,6 @@ void Game::Startup()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Shutdown()
 {
-	DeleteFakeProjectileFromScene();
 	DeletePlayerFromScene();
 	ShutdownCameras();
 	DeleteMap();
@@ -77,7 +76,6 @@ void Game::StartGame()
 {
 	CreateMap();
 	AddPlayerToScene();
-	AddFakeProjectileToScene();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -85,7 +83,6 @@ void Game::ShutdownGame()
 {
 	DeletePlayerFromScene();
 	DeleteMap();
-	DeleteFakeProjectileFromScene();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -104,15 +101,21 @@ void Game::InitializeMap()
 void Game::AddPlayerToScene()
 {
 	m_player = new Player(this);
-	
-	Vec3 playerPosition = Vec3(2.5f, 8.5f, 0.5f);
-	EulerAngles playerOrientation = EulerAngles(0.f, 0.f, 0.f);
 
-	Vec3 cameraPosition = Vec3(1.75f, 8.5f, 0.6f);
-	EulerAngles cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
+	SpawnInfo marineSpawn;
+	marineSpawn.m_actorName = "Marine";
+	marineSpawn.m_position = Vec3(2.5f, 8.5f, 0.0f);
+	marineSpawn.m_orientation = EulerAngles(0.f, 0.f, 0.f);
+	marineSpawn.m_velocity = Vec3::ZERO;
+	marineSpawn.ResolveActorDefinition();
 
-	m_player->m_cameraPosition = cameraPosition;
-	m_player->m_cameraOrientation = cameraOrientation;
+	GUARANTEE_OR_DIE(marineSpawn.m_definition != nullptr, "Could not find Marine actor definition");
+
+	Actor* marineActor = m_currentMap->SpawnActor(marineSpawn);
+	GUARANTEE_OR_DIE(marineActor != nullptr, "Failed to spawn Marine actor");
+
+	m_player->m_cameraPosition = marineSpawn.m_position + Vec3(0.f, 0.f, 0.5f);
+	m_player->m_cameraOrientation = marineSpawn.m_orientation;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -173,33 +176,6 @@ void Game::Update()
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::AddFakeProjectileToScene()
-{
-	float radius = 0.0625f;
-	float height = 0.125f;
-	Vec3 position = Vec3(5.5f, 8.5f, 0.f);
-	EulerAngles orientation = EulerAngles(0.f, 0.f, 0.f);
-	Rgba8 color = Rgba8::BLUE;
-	bool isStatic = false;
-	// m_projectileActor = new Actor(m_currentMap, radius, height, position, orientation, color, isStatic);
-}
-
-//--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::DeleteFakeProjectileFromScene()
-{
-	delete m_projectileActor;
-	m_projectileActor = nullptr;
-}
-
-//--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::RenderFakeProjectile() const
-{
-	if (m_projectileActor)
-	{
-		m_projectileActor->Render();
-	}
-}
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::UpdateDebugFromKeyboard([[maybe_unused]] float deltaSeconds)
@@ -314,7 +290,7 @@ void Game::Render() const
 			{
 				m_currentMap->Render();
 			}
-			RenderFakeProjectile();
+		
 			RenderBasisLabels();
 			g_engine->m_renderer->EndCamera(m_player->GetCamera());
 		}

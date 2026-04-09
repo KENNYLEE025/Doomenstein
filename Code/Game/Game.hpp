@@ -51,10 +51,6 @@ public:
 	void			DeletePlayerFromScene();
 	void			DeleteMap();
 
-	void			AddFakeProjectileToScene();
-	void			DeleteFakeProjectileFromScene();
-	void			RenderFakeProjectile() const;
-
 	void			Update();
 	void			Render() const;
 

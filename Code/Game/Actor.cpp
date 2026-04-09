@@ -58,6 +58,11 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 	m_actorState.m_isDestroyed = false;
 
 	AssignActorDebugColor();
+
+	if (m_actorDefinition->m_isAIEnabled)
+	{
+		
+	}
 }
 
 //-------------------------------------------------------------------------
@@ -117,9 +122,9 @@ void Actor::Render() const
 
 	
 	Rgba8 wireColor = m_debugActorColor;
-	wireColor.r = (unsigned char)GetClamped((int)wireColor.r + 80, 0, 255);
-	wireColor.g = (unsigned char)GetClamped((int)wireColor.g + 80, 0, 255);
-	wireColor.b = (unsigned char)GetClamped((int)wireColor.b + 80, 0, 255);
+	wireColor.r = (unsigned char)GetClamped((int)wireColor.r + 120, 0, 255);
+	wireColor.g = (unsigned char)GetClamped((int)wireColor.g + 120, 0, 255);
+	wireColor.b = (unsigned char)GetClamped((int)wireColor.b + 120, 0, 255);
 	wireColor.a = 255;
 
 	AddVertsForCylinder3D(solidVerts, bottom, top, m_actorDefinition->m_physicsRadius, m_debugActorColor);
