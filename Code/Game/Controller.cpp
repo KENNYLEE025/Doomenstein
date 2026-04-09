@@ -1,13 +1,37 @@
 #include "Game/Controller.hpp"
 
+#include "Game/ActorHandle.hpp"
 #include "Game/Map.hpp"
 
+//--------------------------------------------------------------------------------------------
 void Controller::Possess(Actor* actor)
 {
-	m_actorHandle = actor->m_handle;
+	Actor* currentActor = GetActor();
+	if (currentActor == actor)	return;
+
+	if (currentActor->m_controller != nullptr)
+	{
+		currentActor->m_controller = nullptr;
+		currentActor->OnUnpossessed();
+	}
+
+	m_actorHandle = ActorHandle::INVALID;
+
+	if (actor != nullptr)
+	{
+		m_actorHandle = actor->m_handle;
+		actor->m_controller = this;
+		actor->OnPossessed();
+	}
 }
 
+//--------------------------------------------------------------------------------------------
 Actor* Controller::GetActor() const
 {
-	return nullptr;
+	if (m_map == nullptr || !m_actorHandle.IsValid())
+	{
+		return nullptr;
+	}
+
+	return m_map->GetActorByHandle(m_actorHandle);
 }

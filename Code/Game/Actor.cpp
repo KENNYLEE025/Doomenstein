@@ -209,3 +209,11 @@ float Actor::getPhysicsHeight() const
 {
 	return m_actorDefinition->m_physicsHeight;
 }
+
+void Actor::OnPossessed()
+{
+}
+
+void Actor::OnUnpossessed()
+{
+}

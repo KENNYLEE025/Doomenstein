@@ -65,7 +65,7 @@ void Map::CreateTiles()
 //--------------------------------------------------------------------------------------------------------------
 void Map::Update(float deltaSeconds)
 {
-	for (Actor* actor : m_actors)
+ 	for (Actor* actor : m_actors)
 	{
 		if (actor)
 		{
@@ -425,14 +425,13 @@ void Map::CreateActors()
 //--------------------------------------------------------------------------------------------------------------
 Actor* Map::SpawnActor(const SpawnInfo& spawnInfo)
 {
-
 	unsigned int actorIndex = FindAvailableActorSlot();
 
 	m_nextActorUID++;
 	GUARANTEE_OR_DIE(m_nextActorUID <= ActorHandle::MAX_ACTOR_UID, "Actor UID overflow");
 
 	Actor* actor = new Actor(this, spawnInfo);
-	actor->m_handle = new ActorHandle(m_nextActorUID, actorIndex);
+	actor->m_handle = ActorHandle(m_nextActorUID, actorIndex);
 
 	if (actorIndex == m_actors.size())
 	{
@@ -444,8 +443,21 @@ Actor* Map::SpawnActor(const SpawnInfo& spawnInfo)
 	}
 
 	return actor;
+}
 
+//--------------------------------------------------------------------------------------------------------------
+Actor* Map::GetActorByHandle(const ActorHandle handle) const
+{
+	if (handle.IsValid())	return nullptr;
+	
+	unsigned int index = handle.GetIndex();
+	if (index >= m_actors.size())	return nullptr;
+	
+	Actor* actor = m_actors[index];
+	if (actor == nullptr)			return nullptr;
+	if (actor->m_handle != handle)	return nullptr;
 
+	return actor;
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -601,6 +613,10 @@ RaycastResult3D Map::RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayF
 	float closestDist = rayLength;
 
 	if (actor == nullptr)
+	{
+		return closestResult;
+	}
+	if (!actor->m_actorDefinition->m_isVisible)
 	{
 		return closestResult;
 	}

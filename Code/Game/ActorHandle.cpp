@@ -19,7 +19,7 @@ ActorHandle::ActorHandle(unsigned int uid, unsigned int index)
 //-------------------------------------------------------------------------
 bool ActorHandle::IsValid() const
 {
-	return (*this) != INVALID;
+	return (*this) != ActorHandle::INVALID;
 }
 
 //-------------------------------------------------------------------------

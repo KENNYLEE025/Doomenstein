@@ -67,9 +67,12 @@ public:
 	float getPhysicsHeight() const;
 
 public:
-	ActorHandle*			m_handle			= nullptr;		// This actor's handle, assigned by the map when this actor was spawned.
+	ActorHandle				m_handle;		// This actor's handle, assigned by the map when this actor was spawned.
 	ActorDefinition*		m_actorDefinition	= nullptr;		// A reference to our actor definition.
 	Map*					m_map				= nullptr;		// Reference to the map that spawned us.
+	
+	Controller*				m_controller = nullptr;				// A reference to the controller currently possessing us, if any.
+	AI*						m_aiController = nullptr;			// A reference to our default AI controller, if any. Used to keep track of our AI controller if the player possesses this actor, in which case he pushes the AI out of the way until he releases possession.
 		
 protected:
 	Vec3					m_position;							// 3D position, as a Vec3, in world units.
@@ -83,8 +86,6 @@ protected:
 	
 	ActorState				m_actorState = ActorState();		// Any data needed to track if and how long we have been dead.
 	int						m_health = 1;						// Current health.
-	Controller*				m_controller = nullptr;				// A reference to the controller currently possessing us, if any.
-	AI*						m_aiController = nullptr;			// A reference to our default AI controller, if any. Used to keep track of our AI controller if the player possesses this actor, in which case he pushes the AI out of the way until he releases possession.
 
 private:	// TODO: Delete as these may be unused
 	Rgba8					m_debugActorColor			= Rgba8::WHITE;
