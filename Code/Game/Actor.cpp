@@ -54,8 +54,8 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 		m_activeWeapon = m_weapons[0];
 	}
 
-	m_actorState.m_isAlive = true;
-	m_actorState.m_isDestroyed = false;
+	m_isAlive = true;
+	m_isDestroyed = false;
 
 	AssignActorDebugColor();
 

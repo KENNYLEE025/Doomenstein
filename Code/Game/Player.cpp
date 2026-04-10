@@ -80,7 +80,7 @@ void Player::Render() const
 //-------------------------------------------------------------------------
 void Player::UpdateInput(float deltaSeconds)
 {
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F1))
+	if (g_engine->m_input->wasKeyJustPressed('F'))
 	{
 		if (m_playerMode == PLAYER_MODE_ACTOR)
 		{
@@ -130,11 +130,11 @@ void Player::UpdateCamera()
 	Vec3 actorPosition = actor->GetPosition();
 	EulerAngles actorOrientation = actor->GetOrientation();
 
-	// Simple death camera drop:
+	// TODO: FIX Simple death camera drop:
 	// for now, when dead, place camera halfway down toward the ground.
-	if (!actor->m_actorState.m_isAlive)
+	if (!actor->m_isDestroyed)
 	{
-		eyeHeight *= 0.5f;
+		eyeHeight *= 0.75f;
 	}
 
 	Vec3 eyePosition = actorPosition + Vec3(0.f, 0.f, eyeHeight);
@@ -276,7 +276,7 @@ void Player::UpdatePossessedActorInput(float deltaSeconds)
 	}
 
 	// Do not let the player move/aim/fire a dead actor.
-	if (!actor->m_actorState.m_isAlive)
+	if (!actor->m_isAlive)
 	{
 		return;
 	}
@@ -338,17 +338,18 @@ void Player::UpdatePossessedActorInput(float deltaSeconds)
 	bool isSprinting = g_engine->m_input->isKeyDown(KEYCODE_LSHIFT) || controller.GetButton(XBOX_BUTTON_A).m_isPressed;
 	float moveSpeed = isSprinting ? actor->m_actorDefinition->m_runSpeed : actor->m_actorDefinition->m_walkSpeed;
 
-	Mat44 orientation = actor->GetOrientation().GetAsMatrix_IFwd_JLeft_KUp();
-	Vec3 forward = orientation.GetIBasis3D();
-	Vec3 left = orientation.GetJBasis3D();
-	Vec3 right = -left;
+	// XY movement (ignore z)
+	float yawDegrees = actor->m_orientation.m_yawDegrees;
+	Vec3 forwardXY = Vec3(CosDegrees(yawDegrees), SinDegrees(yawDegrees), 0.f);
+	Vec3 leftXY = Vec3(-SinDegrees(yawDegrees), CosDegrees(yawDegrees), 0.f);
+	Vec3 rightXY = -leftXY;
 
-	Vec3 desiredMove = (forward * moveForward) + (right * moveRight);
-	desiredMove = desiredMove.GetNormalized();
+	Vec3 velocity = (forwardXY * moveForward + rightXY * moveRight) * moveSpeed;
+
 
 	// TODO:  Until Actor::MoveInDirection() is fully wired, move by position directly.
 	Vec3 actorPosition = actor->GetPosition();
-	actorPosition += desiredMove * moveSpeed * deltaSeconds;
+	actorPosition += velocity * deltaSeconds;
 	actorPosition.z = 0.f;
 	actor->SetPosition(actorPosition);
 

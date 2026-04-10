@@ -37,10 +37,7 @@ void Game::Startup()
 	m_bitmapFont = g_engine->m_renderer->CreateOrGetBitmapFont("Data/Fonts/SquirrelFixedFont");
 	StartupCameras();
 	ImportDataFromXML();
-
-	m_lightConstantObject.m_sunDirection = Vec3(2.f, -1.f, -1.f);
-	m_lightConstantObject.m_sunIntensity = 0.85f;
-	m_lightConstantObject.m_ambientIntensity = 0.35f;	
+	SetLightObjects();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -62,6 +59,13 @@ void Game::CreateMap()
 	m_currentMap = new Map(this, mapDefinition);
 }
 
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::SetLightObjects()
+{
+	m_lightConstantObject.m_sunDirection = Vec3(2.f, -1.f, -1.f);
+	m_lightConstantObject.m_sunIntensity = 0.85f;
+	m_lightConstantObject.m_ambientIntensity = 0.35f;
+}
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::StartGame()
 {
@@ -300,6 +304,7 @@ void Game::Render() const
 	g_engine->m_renderer->EndCamera(*m_screenCamera);	
 }
 
+//TODO: MOVE TO MAP
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::UpdateRaycastFromKeyboard()
 {
@@ -387,8 +392,8 @@ void Game::RenderUI() const
 		g_engine->m_renderer->DrawVertexArray((int)lightConstantsVerts.size(), lightConstantsVerts.data());
 
 		std::vector<Vertex> controlModeVerts;
-		std::string controlModeText = "[F1] Control Target: ";
-		controlModeText += (m_player->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "PROJECTILE";
+		std::string controlModeText = "[F] Control Target: ";
+		controlModeText += (m_player->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "ACTOR";
 
 		AABB2 controlModeBox = AABB2(Vec2(500.f, 80.f), Vec2(1000.f, 110.f));
 

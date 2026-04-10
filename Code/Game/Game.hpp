@@ -42,6 +42,8 @@ public:
 
 	void			CreateMap();
 
+	void			SetLightObjects();
+
 	void			StartGame();
 	void			ShutdownGame();
 

@@ -29,14 +29,7 @@ public:
 	Vec3				GetCameraForward() const;
 
 	void				SetPlayerMode(PlayerMode playerMode);
-	PlayerMode			GetPlayerMode() const;
-
-	float				GetPhysicsHeight() const;
-	float				GetPhysicsRadius() const;
-
-	void				SetPhysicsHeight(float height);
-	void				SetPhysicsRadius(float radius);
-	
+	PlayerMode			GetPlayerMode() const;	
 
 public:
 	PlayerMode m_playerMode = PLAYER_MODE_CAMERA;	//TODO: Change ACTOR to PLAYER

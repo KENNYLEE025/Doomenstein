@@ -14,12 +14,6 @@
 
 #include <vector>
 
-struct ActorState
-{
-	bool m_isAlive = false;
-	bool m_isDestroyed = false;
-};
-
 class Controller;
 
 //-------------------------------------------------------------------------
@@ -82,7 +76,9 @@ public:
 	Weapon*					m_activeWeapon = nullptr;
 	Actor*					m_owner = nullptr;					// Only applies to projectile actors. Actor that fired this projectile, for purposes of collision filtering.
 	
-	ActorState				m_actorState = ActorState();		// Any data needed to track if and how long we have been dead.
+	bool m_isAlive			= false;
+	bool m_isDestroyed	= false;
+
 	int						m_health = 1;						// Current health.
 
 private:	// TODO: Delete as these may be unused

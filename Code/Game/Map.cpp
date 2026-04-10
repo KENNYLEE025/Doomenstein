@@ -7,6 +7,9 @@
 #include "Engine/Math/RaycastUtils.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
 #include "Game/Player.hpp"
+#include "Game/ActorDefinition.hpp"
+
+#include <vector>
 
 //--------------------------------------------------------------------------------------------------------------
 Map::Map(Game* owner, MapDefinition* mapDefinition)
@@ -408,6 +411,7 @@ bool Map::IsSolidTile(int x, int y) const
 //--------------------------------------------------------------------------------------------------------------
 void Map::CreateActors()
 {
+	int numPlayers = 1;
 	for (SpawnInfo const& rawSpawnInfo : m_mapDefinition->GetSpawnInfos())
 	{
 		SpawnInfo spawnInfo = rawSpawnInfo;
@@ -418,7 +422,15 @@ void Map::CreateActors()
 			continue;
 		}
 
-		SpawnActor(spawnInfo);
+		if (rawSpawnInfo.m_actorName == "Marine" && numPlayers == 0)
+		{
+			SpawnPlayer(rawSpawnInfo);
+			numPlayers++;
+		}
+		else
+		{
+			SpawnActor(spawnInfo);
+		}
 	}
 }
 
@@ -430,26 +442,37 @@ Actor* Map::SpawnActor(const SpawnInfo& spawnInfo)
 	m_nextActorUID++;
 	GUARANTEE_OR_DIE(m_nextActorUID <= ActorHandle::MAX_ACTOR_UID, "Actor UID overflow");
 
-	// Generates a handle for that actor and the actor holds its handle in a member variable.
 	Actor* actor = new Actor(this, spawnInfo);
+		
+	/*if (actor->m_actorDefinition->m_name == "Marine")
+	{
+		return nullptr;
+	}*/
+
 	actor->m_handle = ActorHandle(m_nextActorUID, actorIndex);
-
-	if (actorIndex == m_actors.size())
-	{
-		m_actors.push_back(actor);
-	}
-	else
-	{
-		m_actors[actorIndex] = actor;
-	}
-
+	m_actors.push_back(actor);
 	return actor;
+
 }
 
 //--------------------------------------------------------------------------------------------------------------
 Player* Map::SpawnPlayer(const SpawnInfo& spawnInfo)
 {
-	return nullptr;
+	unsigned int actorIndex = FindAvailableActorSlot();
+	m_nextActorUID++;
+	GUARANTEE_OR_DIE(m_nextActorUID <= ActorHandle::MAX_ACTOR_UID, "Actor UID overflow");
+
+	Actor* actor = new Actor(this, spawnInfo);
+
+	if (actor->m_actorDefinition->m_name != "Marine")
+	{
+		return nullptr;
+	}
+	actor->m_handle = ActorHandle(m_nextActorUID, actorIndex);
+	Player* player = new Player(m_game);
+	m_actors.push_back(actor);
+	return player;
+	
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -465,6 +488,18 @@ Actor* Map::GetActorByHandle(const ActorHandle handle) const
 	if (actor->m_handle != handle)	return nullptr;
 
 	return actor;
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::DeleteDestroyedActors()
+{
+	for (int i = 0; i < m_actors.size(); i++)
+	{
+		if (m_actors[i]->m_isDestroyed)
+		{
+			m_actors[i] = nullptr;
+		}
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------
