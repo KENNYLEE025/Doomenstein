@@ -110,6 +110,12 @@ void Actor::UpdatePhysics([[maybe_unused]] float deltaSeconds)
 }
 
 //-------------------------------------------------------------------------
+void Actor::AddForce(float deltaSeconds, float force)
+{
+	m_position += (m_velocity.GetNormalized() * -force) * deltaSeconds;
+}
+
+//-------------------------------------------------------------------------
 void Actor::Render() const
 {
 	if (!m_actorDefinition->m_isVisible) return;

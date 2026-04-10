@@ -99,22 +99,10 @@ void Game::ImportDataFromXML()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::AddPlayerToScene()
 {
-	m_player = new Player(this);
-
-	SpawnInfo marineSpawn;
-	marineSpawn.m_actorName = "Marine";
-	marineSpawn.m_position = Vec3(2.5f, 8.5f, 0.0f);
-	marineSpawn.m_orientation = EulerAngles(0.f, 0.f, 0.f);
-	marineSpawn.m_velocity = Vec3::ZERO;
-	marineSpawn.ResolveActorDefinition();
-
-	GUARANTEE_OR_DIE(marineSpawn.m_definition != nullptr, "Could not find Marine actor definition");
 	GUARANTEE_OR_DIE(m_currentMap != nullptr, "Current map was null");
-
-	Actor* marineActor = m_currentMap->SpawnActor(marineSpawn);
-	GUARANTEE_OR_DIE(marineActor != nullptr, "Failed to spawn Marine actor");
-
-	m_player->Possess(marineActor);
+	
+	m_player = new Player(this);
+	m_currentMap->SpawnPlayer(*m_player);
 	m_player->SetPlayerMode(PLAYER_MODE_ACTOR);
 }
 

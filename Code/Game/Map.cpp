@@ -6,8 +6,9 @@
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/RaycastUtils.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
-#include "Game/Player.hpp"
+#include "Game/App.hpp"
 #include "Game/ActorDefinition.hpp"
+#include "Game/Player.hpp"
 
 #include <vector>
 
@@ -411,26 +412,15 @@ bool Map::IsSolidTile(int x, int y) const
 //--------------------------------------------------------------------------------------------------------------
 void Map::CreateActors()
 {
-	int numPlayers = 1;
 	for (SpawnInfo const& rawSpawnInfo : m_mapDefinition->GetSpawnInfos())
 	{
+		if (rawSpawnInfo.m_actorName == "SpawnPoint") continue;
+
 		SpawnInfo spawnInfo = rawSpawnInfo;
 		spawnInfo.ResolveActorDefinition();
+		if (spawnInfo.m_definition == nullptr)	continue;
 
-		if (spawnInfo.m_definition == nullptr)
-		{
-			continue;
-		}
-
-		if (rawSpawnInfo.m_actorName == "Marine" && numPlayers == 0)
-		{
-			SpawnPlayer(rawSpawnInfo);
-			numPlayers++;
-		}
-		else
-		{
-			SpawnActor(spawnInfo);
-		}
+		SpawnActor(spawnInfo);
 	}
 }
 
@@ -443,36 +433,47 @@ Actor* Map::SpawnActor(const SpawnInfo& spawnInfo)
 	GUARANTEE_OR_DIE(m_nextActorUID <= ActorHandle::MAX_ACTOR_UID, "Actor UID overflow");
 
 	Actor* actor = new Actor(this, spawnInfo);
-		
-	/*if (actor->m_actorDefinition->m_name == "Marine")
-	{
-		return nullptr;
-	}*/
-
 	actor->m_handle = ActorHandle(m_nextActorUID, actorIndex);
-	m_actors.push_back(actor);
-	return actor;
 
+	if (actorIndex < m_actors.size())
+	{
+		m_actors[actorIndex] = actor;
+	}
+	else
+	{
+		m_actors.push_back(actor);
+	}
+	return actor;
 }
 
 //--------------------------------------------------------------------------------------------------------------
-Player* Map::SpawnPlayer(const SpawnInfo& spawnInfo)
+Actor* Map::SpawnPlayer(Player& player)
 {
-	unsigned int actorIndex = FindAvailableActorSlot();
-	m_nextActorUID++;
-	GUARANTEE_OR_DIE(m_nextActorUID <= ActorHandle::MAX_ACTOR_UID, "Actor UID overflow");
+	std::vector<SpawnInfo const*> spawnpoints;
 
-	Actor* actor = new Actor(this, spawnInfo);
-
-	if (actor->m_actorDefinition->m_name != "Marine")
+	for (SpawnInfo const& spawnInfo : m_mapDefinition->GetSpawnInfos())
 	{
-		return nullptr;
+		if (spawnInfo.m_actorName == "SpawnPoint")
+		{
+			spawnpoints.push_back(&spawnInfo);
+		}
 	}
-	actor->m_handle = ActorHandle(m_nextActorUID, actorIndex);
-	Player* player = new Player(m_game);
-	m_actors.push_back(actor);
-	return player;
-	
+
+	GUARANTEE_OR_DIE(!spawnpoints.empty(), "No spawnpoints found in the map");
+
+	int spawnIndex = g_rng->RollRandomIntInRange(0, (int)spawnpoints.size() - 1);
+	SpawnInfo playerSpawn = *spawnpoints[spawnIndex];
+
+	playerSpawn.m_actorName = "Marine";
+	playerSpawn.ResolveActorDefinition();
+	GUARANTEE_OR_DIE(playerSpawn.m_definition != nullptr, "Could not resolve player (marine) definition");
+
+	Actor* playerActor = SpawnActor(playerSpawn);
+	GUARANTEE_OR_DIE(playerActor != nullptr, "Failed to spawn player actor");
+
+	player.m_map = this;
+	player.Possess(playerActor);
+	return playerActor;
 }
 
 //--------------------------------------------------------------------------------------------------------------
