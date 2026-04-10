@@ -1,11 +1,11 @@
 ﻿#include "Game/Game.hpp"
 
-#include "Game/App.hpp"
 #include "Game/Map.hpp"
 #include "Game/MapDefinition.hpp"
 #include "Game/Player.hpp"
 #include "Game/TileDefinition.hpp"
 #include "Engine/Core/Engine.hpp"
+#include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Core/VertexUtils.hpp"
@@ -13,8 +13,8 @@
 #include "Engine/Math/Vec2.hpp"
 #include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/Camera.hpp"
+#include "Engine/Renderer/DebugRenderer.hpp"
 #include "Engine/Renderer/SimpleTriangleFont.hpp"
-#include "Engine/Core/EngineCommon.cpp"
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 Game::Game()
@@ -36,16 +36,7 @@ void Game::Startup()
 	
 	m_bitmapFont = g_engine->m_renderer->CreateOrGetBitmapFont("Data/Fonts/SquirrelFixedFont");
 	StartupCameras();
-	
-	TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");
-
-	ActorDefinition::InitializeDefinitions("Data/Definitions/ProjectileActorDefinitions.xml");
-	WeaponDefinition::InitializeDefinitions("Data/Definitions/WeaponDefinitions.xml");
-	ActorDefinition::InitializeDefinitions("Data/Definitions/ActorDefinitions.xml");
-
-	WeaponDefinition::ResolveReferences();
-
-	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
+	ImportDataFromXML();
 
 	m_lightConstantObject.m_sunDirection = Vec3(2.f, -1.f, -1.f);
 	m_lightConstantObject.m_sunIntensity = 0.85f;
@@ -86,15 +77,19 @@ void Game::ShutdownGame()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::InitializeMap()
+void Game::ImportDataFromXML()
 {
 	TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");
+
+	ActorDefinition::InitializeDefinitions("Data/Definitions/ProjectileActorDefinitions.xml");
+	WeaponDefinition::InitializeDefinitions("Data/Definitions/WeaponDefinitions.xml");
+	ActorDefinition::InitializeDefinitions("Data/Definitions/ActorDefinitions.xml");
+
+	WeaponDefinition::ResolveReferences();
 	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
 
 	MapDefinition* mapDefinition = MapDefinition::GetByName("TestMap");
 	GUARANTEE_OR_DIE(mapDefinition != nullptr, "Could not find TestMap definition");
-
- 	m_currentMap = new Map(this, mapDefinition);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -110,12 +105,13 @@ void Game::AddPlayerToScene()
 	marineSpawn.ResolveActorDefinition();
 
 	GUARANTEE_OR_DIE(marineSpawn.m_definition != nullptr, "Could not find Marine actor definition");
+	GUARANTEE_OR_DIE(m_currentMap != nullptr, "Current map was null");
 
 	Actor* marineActor = m_currentMap->SpawnActor(marineSpawn);
 	GUARANTEE_OR_DIE(marineActor != nullptr, "Failed to spawn Marine actor");
 
-	m_player->m_cameraPosition = marineSpawn.m_position + Vec3(0.f, 0.f, 0.5f);
-	m_player->m_cameraOrientation = marineSpawn.m_orientation;
+	m_player->Possess(marineActor);
+	m_player->SetPlayerMode(PLAYER_MODE_ACTOR);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -312,7 +308,7 @@ void Game::UpdateRaycastFromKeyboard()
 		return;
 	}
 
-	// Example: cast when left mouse or key 'R' is pressed
+	// Cast rays when left or right mouse button is pressed
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
 	{
 		Vec3 rayStart = m_player->m_cameraPosition;
@@ -392,11 +388,11 @@ void Game::RenderUI() const
 
 		std::vector<Vertex> controlModeVerts;
 		std::string controlModeText = "[F1] Control Target: ";
-		controlModeText += (m_player->GetPlayerController() == CAMERA) ? "CAMERA" : "PROJECTILE";
+		controlModeText += (m_player->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "PROJECTILE";
 
 		AABB2 controlModeBox = AABB2(Vec2(500.f, 80.f), Vec2(1000.f, 110.f));
 
-		Rgba8 color = (m_player->GetPlayerController() == CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
+		Rgba8 color = (m_player->GetPlayerMode() == PLAYER_MODE_CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
 		m_bitmapFont->AddVertsForTextInBox2D(controlModeVerts, controlModeText, controlModeBox, textHeight, color);
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 		g_engine->m_renderer->DrawVertexArray((int)controlModeVerts.size(), controlModeVerts.data());
@@ -408,7 +404,7 @@ void Game::RenderUI() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderDebugScreens() const
 {
-	if (m_gameState == GAME)
+	if (m_gameState == GAME && m_player)
 	{
 		DebugRenderWorld(m_player->GetCamera());
 		DebugRenderScreen(*m_screenCamera);

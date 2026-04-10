@@ -430,6 +430,7 @@ Actor* Map::SpawnActor(const SpawnInfo& spawnInfo)
 	m_nextActorUID++;
 	GUARANTEE_OR_DIE(m_nextActorUID <= ActorHandle::MAX_ACTOR_UID, "Actor UID overflow");
 
+	// Generates a handle for that actor and the actor holds its handle in a member variable.
 	Actor* actor = new Actor(this, spawnInfo);
 	actor->m_handle = ActorHandle(m_nextActorUID, actorIndex);
 
@@ -446,9 +447,15 @@ Actor* Map::SpawnActor(const SpawnInfo& spawnInfo)
 }
 
 //--------------------------------------------------------------------------------------------------------------
+Player* Map::SpawnPlayer(const SpawnInfo& spawnInfo)
+{
+	return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------------------
 Actor* Map::GetActorByHandle(const ActorHandle handle) const
 {
-	if (handle.IsValid())	return nullptr;
+	if (!handle.IsValid())	return nullptr;
 	
 	unsigned int index = handle.GetIndex();
 	if (index >= m_actors.size())	return nullptr;

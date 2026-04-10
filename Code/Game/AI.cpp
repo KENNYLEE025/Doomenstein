@@ -3,11 +3,13 @@
 #include "Game/Actor.hpp"
 #include "Game/ActorHandle.hpp"
 
+//------------------------------------------------------------------------------------------------
 AI::AI()
 {
 }
 
-void AI::Update(float deltaSeconds)
+//------------------------------------------------------------------------------------------------
+void AI::Update([[maybe_unused]] float deltaSeconds)
 {
 	Actor* self = GetActor();
 	if (self == nullptr)
@@ -16,13 +18,8 @@ void AI::Update(float deltaSeconds)
 	}
 }
 
+//------------------------------------------------------------------------------------------------
 void AI::DamagedBy(float damageAmount, Actor* actor)
 {
-	if (actor == nullptr)
-	{
-		m_targetActorHandle = ActorHandle::INVALID;
-		return;
-	}
 
-	m_targetActorHandle = actor->m_handle;
 }

@@ -9,7 +9,7 @@ void Controller::Possess(Actor* actor)
 	Actor* currentActor = GetActor();
 	if (currentActor == actor)	return;
 
-	if (currentActor->m_controller != nullptr)
+	if (currentActor != nullptr)
 	{
 		currentActor->m_controller = nullptr;
 		currentActor->OnUnpossessed();

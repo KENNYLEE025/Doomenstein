@@ -45,7 +45,7 @@ public:
 	void			StartGame();
 	void			ShutdownGame();
 
-	void			InitializeMap();
+	void			ImportDataFromXML();
 
 	void			AddPlayerToScene();
 	void			DeletePlayerFromScene();
@@ -69,9 +69,9 @@ public:
 	bool			m_tempPauseInput									= false;
 	Clock			m_gameClock;
 
-	Map*				m_currentMap = nullptr;
-	Player*				m_player	= nullptr;
-	Actor* m_projectileActor = nullptr;
+	Map*			m_currentMap = nullptr;
+	Player*			m_player	= nullptr;
+	Actor*			m_projectileActor = nullptr;
 
 protected:
 	void			UpdateDebugFromKeyboard(float deltaSeconds);
