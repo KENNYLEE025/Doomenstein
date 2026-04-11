@@ -503,6 +503,11 @@ void Map::DeleteDestroyedActors()
 	}
 }
 
+Actor* Map::GetClosestVisibleEnemy() const
+{
+	return nullptr;
+}
+
 //--------------------------------------------------------------------------------------------------------------
 unsigned int Map::FindAvailableActorSlot() const
 {

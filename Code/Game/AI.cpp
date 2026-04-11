@@ -16,10 +16,22 @@ void AI::Update([[maybe_unused]] float deltaSeconds)
 	{
 		return;
 	}
+
+	if (!self->m_isAlive || self->m_isDestroyed)
+	{
+		return;
+	}
 }
 
 //------------------------------------------------------------------------------------------------
-void AI::DamagedBy(float damageAmount, Actor* actor)
+void AI::DamagedBy(Actor* damagedBy, [[maybe_unused]] float amount)
 {
+	if (damagedBy == nullptr)	return;
+	m_targetActorHandle = damagedBy->m_handle;
+}
 
+//------------------------------------------------------------------------------------------------
+Actor* AI::GetActor() const
+{
+	return nullptr;
 }

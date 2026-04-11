@@ -100,8 +100,7 @@ void ActorDefinition::ParseCamera(XmlElement const& element)
 	}
 
 	m_eyeHeight = ParseXmlAttribute(*cameraElement, "eyeHeight", 0.f);
-	m_cameraFOVDegrees = ParseXmlAttribute(*cameraElement, "cameraFOV",
-		ParseXmlAttribute(*cameraElement, "cameraFOVDegrees", 60.f));
+	m_cameraFOVDegrees = ParseXmlAttribute(*cameraElement, "cameraFOV", 60.f);
 }
 
 //--------------------------------------------------------------------------------------------------------------

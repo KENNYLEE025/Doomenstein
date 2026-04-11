@@ -101,18 +101,46 @@ void Actor::AssignActorDebugColor()
 //-------------------------------------------------------------------------
 void Actor::Update([[maybe_unused]] float deltaSeconds)
 {
-
+	
 }
 
-void Actor::UpdatePhysics([[maybe_unused]] float deltaSeconds)
+void Actor::Attack()
 {
-
+	if (!m_isAlive || m_activeWeapon == nullptr)	return;
+	m_activeWeapon->FireWeapon();
 }
 
 //-------------------------------------------------------------------------
-void Actor::AddForce(float deltaSeconds, float force)
+void Actor::TakeDamage(Actor* damagedBy, float amount)
 {
-	m_position += (m_velocity.GetNormalized() * -force) * deltaSeconds;
+	if (!m_isAlive)	return;
+
+	m_health -= (int)amount;
+
+	if (m_controller != nullptr)
+	{
+		m_controller->DamagedBy(damagedBy, amount);
+	}
+	if (m_health <= 0)
+	{
+		m_health = 0;
+		m_isAlive = false;
+		m_actorDefinition->m_corpseLifetime = 0.f;
+		m_velocity = Vec3::ZERO;
+		m_acceleration = Vec3::ZERO;
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::AddForce(Vec3 const& force)
+{
+	m_acceleration += force;
+}
+
+//-------------------------------------------------------------------------
+void Actor::AddImpulse(Vec3 const& impulse)
+{
+	m_velocity += impulse;
 }
 
 //-------------------------------------------------------------------------
@@ -216,10 +244,26 @@ float Actor::getPhysicsHeight() const
 	return m_actorDefinition->m_physicsHeight;
 }
 
+//-------------------------------------------------------------------------
 void Actor::OnPossessed()
 {
 }
 
+//-------------------------------------------------------------------------
 void Actor::OnUnpossessed()
 {
+}
+
+void Actor::MoveInDirection(Vec3 direction, float moveSpeed)
+{
+
+	if (!m_isAlive || m_actorDefinition == nullptr)	return;
+
+	direction.z = 0.f;
+	if (direction.GetLengthSquared() <= 0.f)	return;
+
+	direction.GetNormalized();
+
+	float forceMagnitude = moveSpeed * m_actorDefinition->m_drag;
+	AddForce(direction * forceMagnitude);
 }

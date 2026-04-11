@@ -35,3 +35,7 @@ Actor* Controller::GetActor() const
 
 	return m_map->GetActorByHandle(m_actorHandle);
 }
+
+void Controller::DamagedBy(Actor* damagedBy, float amount)
+{
+}
