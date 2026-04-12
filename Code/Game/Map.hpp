@@ -135,6 +135,7 @@ public:
 
 public:
 	Game* m_game = nullptr;
+	std::vector<Actor*>			m_actors;					// List of all actors in the game. May contain empty slots.
 
 protected:
 	MapDefinition*				m_mapDefinition = nullptr;
@@ -148,7 +149,6 @@ protected:
 	VertexBuffer*				m_vertexBuffer = nullptr;
 	IndexBuffer*				m_indexBuffer = nullptr;
 
-	std::vector<Actor*>			m_actors;					// List of all actors in the game. May contain empty slots.
 	unsigned int				m_nextActorUID = 0;			// Current uid value to use for the next actor spawned.
 
 private:

@@ -24,7 +24,7 @@ Actor::Actor(Map* owner)
 //-------------------------------------------------------------------------
 Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 	: m_map(owner)
-{
+{	
 	// Create all weapons in our actor definition, add them to our inventory, 
 	// and set our equipped weapon to be the first one in the list. 
 	// Create an AI controller if we are AI enabled. Create geometry if we are visible.

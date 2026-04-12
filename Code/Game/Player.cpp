@@ -80,16 +80,13 @@ void Player::Render() const
 //-------------------------------------------------------------------------
 void Player::UpdateInput(float deltaSeconds)
 {
+	if (g_engine->m_input->wasKeyJustPressed('N'))
+	{
+		DebugPossessNextActor();
+	}
 	if (g_engine->m_input->wasKeyJustPressed('F'))
 	{
-		if (m_playerMode == PLAYER_MODE_ACTOR)
-		{
-			m_playerMode = PLAYER_MODE_CAMERA;
-		}
-		else
-		{
-			m_playerMode = PLAYER_MODE_ACTOR;
-		}
+		SwitchPlayerMode();
 	}
 
 	if (m_playerMode == PLAYER_MODE_CAMERA)
@@ -99,6 +96,19 @@ void Player::UpdateInput(float deltaSeconds)
 	else
 	{
 		UpdatePossessedActorInput(deltaSeconds);
+	}
+}
+
+//-------------------------------------------------------------------------
+void Player::SwitchPlayerMode()
+{
+	if (m_playerMode == PLAYER_MODE_ACTOR)
+	{
+		m_playerMode = PLAYER_MODE_CAMERA;
+	}
+	else
+	{
+		m_playerMode = PLAYER_MODE_ACTOR;
 	}
 }
 
@@ -372,5 +382,42 @@ void Player::UpdatePossessedActorInput(float deltaSeconds)
 	if (g_engine->m_input->wasKeyJustPressed('3') && actor->m_weapons.size() > 2)
 	{
 		actor->m_activeWeapon = actor->m_weapons[2];
+	}
+}
+
+//-------------------------------------------------------------------------
+void Player::DebugPossessNextActor()
+{
+	if (m_map == nullptr) return;
+
+	int numActors = (int)m_map->m_actors.size();
+	if (numActors <= 0) return;
+
+	Actor* currentActor = GetActor();
+	int currentIndex = -1;
+	std::vector<Actor*>& actors = m_map->m_actors;
+	for (int actorIndex = 0; actorIndex < actors.size(); actorIndex++)
+	{
+		if (actors[actorIndex] == currentActor)
+		{
+			currentIndex = actorIndex;
+			break;
+		}
+	}
+
+	for (int indexOffset = 1; indexOffset <= numActors; indexOffset++)
+	{
+		int nextActorIndex = (currentIndex + indexOffset + numActors) % numActors;
+		Actor* nextPossessableActor = actors[nextActorIndex];
+
+		if (nextPossessableActor == nullptr) continue;
+		if (nextPossessableActor == currentActor) continue;
+		if (nextPossessableActor->m_isDestroyed || !nextPossessableActor->m_isAlive)	continue;
+		if (nextPossessableActor->m_actorDefinition == nullptr) continue;
+		if (!nextPossessableActor->m_actorDefinition->m_canBePossessed) continue;
+
+		Possess(nextPossessableActor);
+		m_playerMode = PLAYER_MODE_ACTOR;
+		return;
 	}
 }

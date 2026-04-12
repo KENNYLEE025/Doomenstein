@@ -21,6 +21,7 @@ public:
 	void				Render() const;
 
 	void				UpdateInput(float deltaSeconds);	// Perform input processing for controlling actors and free-fly camera mode.
+	void				SwitchPlayerMode();
 	void				UpdateCamera();					// Update our camera settings, taking in to account actor eye height and field of vision.
 
 	Camera&				GetCamera();
@@ -40,6 +41,8 @@ public:
 private:
 	void			UpdateCameraInput(float deltaSeconds);
 	void			UpdatePossessedActorInput(float deltaSeconds);
+	
+	void			DebugPossessNextActor();
 private:
 	Camera m_camera;
 	Game* m_game;
