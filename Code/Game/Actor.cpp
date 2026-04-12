@@ -1,13 +1,14 @@
 
 #include "Game/Actor.hpp"
-#include "Engine/Core/VertexUtils.hpp"
+#include "Game/Player.hpp"
+#include "Engine/Core/Engine.hpp"
+#include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
+#include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/Mat44.hpp"
-#include "Engine/Renderer/DebugRenderer.hpp"
 
 #include <Vector>
-#include "Engine/Core/Engine.hpp"
 
 Actor::Actor()
 {
@@ -61,7 +62,7 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 
 	if (m_actorDefinition->m_isAIEnabled)
 	{
-		
+		// TODO: Fill in AI
 	}
 }
 
@@ -148,32 +149,10 @@ void Actor::Render() const
 {
 	if (!m_actorDefinition->m_isVisible) return;
 
-	std::vector<Vertex> solidVerts;
-	std::vector<Vertex> wireVerts;
-
-	Vec3 bottom = m_position;
-	Vec3 top = m_position + Vec3(0.f, 0.f, m_actorDefinition->m_physicsHeight);
-
+    Player* playerController = dynamic_cast<Player*>(m_controller);
+    if (playerController != nullptr && playerController->m_playerMode == PLAYER_MODE_ACTOR) return;
+	RenderDebugActor();
 	
-	Rgba8 wireColor = m_debugActorColor;
-	wireColor.r = (unsigned char)GetClamped((int)wireColor.r + 120, 0, 255);
-	wireColor.g = (unsigned char)GetClamped((int)wireColor.g + 120, 0, 255);
-	wireColor.b = (unsigned char)GetClamped((int)wireColor.b + 120, 0, 255);
-	wireColor.a = 255;
-
-	AddVertsForCylinder3D(solidVerts, bottom, top, m_actorDefinition->m_physicsRadius, m_debugActorColor);
-	AddVertsForCylinder3D(wireVerts, bottom, top, m_actorDefinition->m_physicsRadius, wireColor);
-
-	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
-	g_engine->m_renderer->SetBindings(nullptr, nullptr);
-	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
-	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
-
-	g_engine->m_renderer->DrawVertexArray((int)solidVerts.size(), solidVerts.data());
-	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::WIREFRAME_CULL_NONE);
-
-	g_engine->m_renderer->DrawVertexArray((int)wireVerts.size(), wireVerts.data());
-	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
 }
 
 //-------------------------------------------------------------------------
@@ -206,6 +185,198 @@ void Actor::SetColor(Rgba8 color)
 void Actor::SetIsStatic(bool isStatic)
 {
 	m_isStatic = isStatic;
+}
+
+//-------------------------------------------------------------------------
+void Actor::RenderDebugActor() const
+{
+	std::vector<Vertex> solidVerts;
+	std::vector<Vertex> wireVerts;
+	std::vector<Vertex> beakVerts;
+
+	Vec3 bottom = m_position;
+	Vec3 top = m_position + Vec3(0.f, 0.f, m_actorDefinition->m_physicsHeight);
+
+	Rgba8 wireColor = m_debugActorColor;
+	wireColor.r = (unsigned char)GetClamped((int)wireColor.r + 120, 0, 255);
+	wireColor.g = (unsigned char)GetClamped((int)wireColor.g + 120, 0, 255);
+	wireColor.b = (unsigned char)GetClamped((int)wireColor.b + 120, 0, 255);
+	wireColor.a = 255;
+
+	Vec3 forward = m_orientation.GetForwardDir_IFwd_JLeft_KUp();
+	forward.z = 0.f;
+
+	float angularOffsetDegrees = 0.f;
+
+	if (forward.GetLengthSquared() > 0.f)
+	{
+		forward.GetNormalized();
+		angularOffsetDegrees = Atan2Degrees(forward.y, forward.x);
+	}
+
+	int numSlices = 32;
+
+	AddVertsForHitbox3D(solidVerts, bottom, top, m_actorDefinition->m_physicsRadius, m_debugActorColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
+	AddVertsForHitbox3D(wireVerts, bottom, top, m_actorDefinition->m_physicsRadius, wireColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
+
+	float eyeHeight = m_actorDefinition->m_eyeHeight;
+	float bodyRadius = m_actorDefinition->m_physicsRadius;
+
+	// Beak dimensions
+	float beakRadius = bodyRadius * 0.22f;
+	float beakLength = bodyRadius * 1.10f;
+
+	// Start the beak fully outside the cylinder
+	Vec3 eyePos = m_position + Vec3(0.f, 0.f, eyeHeight);
+	Vec3 beakStart = eyePos + forward * bodyRadius;
+	Vec3 beakEnd = beakStart + forward * (beakLength * 0.5f);
+
+	AddVertsForBeak3D(solidVerts, beakStart, beakEnd, beakRadius, m_debugActorColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
+	AddVertsForBeak3D(wireVerts, beakStart, beakEnd, beakRadius, wireColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
+
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
+	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
+
+	g_engine->m_renderer->DrawVertexArray((int)solidVerts.size(), solidVerts.data());
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::WIREFRAME_CULL_NONE);
+
+	g_engine->m_renderer->DrawVertexArray((int)wireVerts.size(), wireVerts.data());
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
+}
+
+//-------------------------------------------------------------------------
+void Actor::AddVertsForHitbox3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices, float angularOffsetDegrees) const
+{
+	if (numSlices < 3 || radius <= 0.f)		return;
+
+	Vec3 axis = end - start;
+	float height = axis.GetLength();
+
+	if (height <= 0.f)	return;
+
+	Vec3 I = axis / height;
+
+	// Reference axis to determine if I is nearly parallel to the world Z-axis
+	Vec3 referenceAxis;
+	if (fabsf(I.z) < 0.999f)
+	{
+		referenceAxis = Vec3(0.f, 0.f, 1.f);
+	}
+	else
+	{
+		referenceAxis = Vec3(0.f, 1.f, 0.f);
+	}
+
+	Vec3 J = CrossProduct3D(referenceAxis, I).GetNormalized();
+	Vec3 K = CrossProduct3D(I, J);
+
+	Vec3 bottomCenter = start;
+	Vec3 topCenter = end;
+
+	float degreesPerSlice = 360.f / (float)numSlices;
+
+	
+	for (int sliceCount = 0; sliceCount < numSlices; sliceCount++)
+	{
+		float theta0 = angularOffsetDegrees + degreesPerSlice * (float)sliceCount;
+		float theta1 = angularOffsetDegrees + degreesPerSlice * (float)(sliceCount + 1);
+
+		float cos0 = CosDegrees(theta0);
+		float sin0 = SinDegrees(theta0);
+		float cos1 = CosDegrees(theta1);
+		float sin1 = SinDegrees(theta1);
+
+		Vec3 left = (J * (radius * CosDegrees(theta0))) + (K * (radius * SinDegrees(theta0)));
+		Vec3 right = (J * (radius * CosDegrees(theta1))) + (K * (radius * SinDegrees(theta1)));
+
+		Vec3 bottomLeft = bottomCenter + left;
+		Vec3 bottomRight = bottomCenter + right;
+		Vec3 topLeft = topCenter + left;
+		Vec3 topRight = topCenter + right;
+
+		// Cap UVs: radial mapping into [0,1]
+		Vec2 centerUV = Vec2(0.5f * (UVs.m_mins.x + UVs.m_maxs.x), 0.5f * (UVs.m_mins.y + UVs.m_maxs.y));
+		Vec2 bottomLeftUV(RangeMapClamped(cos0, -1.f, 1.f, UVs.m_mins.x, UVs.m_maxs.x), RangeMapClamped(-sin0, -1.f, 1.f, UVs.m_mins.y, UVs.m_maxs.y));
+		Vec2 bottomRightUV(RangeMapClamped(cos1, -1.f, 1.f, UVs.m_mins.x, UVs.m_maxs.x), RangeMapClamped(-sin1, -1.f, 1.f, UVs.m_mins.y, UVs.m_maxs.y));
+		Vec2 topLeftUV(RangeMapClamped(cos0, -1.f, 1.f, UVs.m_mins.x, UVs.m_maxs.x), RangeMapClamped(sin0, -1.f, 1.f, UVs.m_mins.y, UVs.m_maxs.y));
+		Vec2 topRightUV(RangeMapClamped(cos1, -1.f, 1.f, UVs.m_mins.x, UVs.m_maxs.x), RangeMapClamped(sin1, -1.f, 1.f, UVs.m_mins.y, UVs.m_maxs.y));
+
+		// Side UVs: wrap once around the cylinder
+		float u0 = RangeMapClamped((float)sliceCount, 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+		float u1 = RangeMapClamped((float)(sliceCount + 1), 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+
+		float vBottom = UVs.m_mins.y;
+		float vTop = UVs.m_maxs.y;
+
+		// --- Bottom cylinder cap
+		verts.push_back(Vertex(bottomCenter, color, centerUV));
+		verts.push_back(Vertex(bottomRight, color, bottomRightUV));
+		verts.push_back(Vertex(bottomLeft, color, bottomLeftUV));
+
+		// --- Cylinder sides 
+		verts.push_back(Vertex(bottomLeft, color, Vec2(u0, vBottom)));
+		verts.push_back(Vertex(bottomRight, color, Vec2(u1, vBottom)));
+		verts.push_back(Vertex(topRight, color, Vec2(u1, vTop)));
+
+		verts.push_back(Vertex(bottomLeft, color, Vec2(u0, vBottom)));
+		verts.push_back(Vertex(topRight, color, Vec2(u1, vTop)));
+		verts.push_back(Vertex(topLeft, color, Vec2(u0, vTop)));
+
+		// --- Top cylinder cap
+		verts.push_back(Vertex(topCenter, color, centerUV));
+		verts.push_back(Vertex(topLeft, color, topLeftUV));
+		verts.push_back(Vertex(topRight, color, topRightUV));
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::AddVertsForBeak3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices, float angularOffsetDegrees) const
+{
+	UNUSED(UVs);
+
+	if (radius <= 0.f || numSlices < 3) return;
+
+	Vec3 axis = end - start;
+	float height = axis.GetLength();
+	if (height <= 0.f) return;
+
+	Vec3 I = axis / height;
+
+	Vec3 referenceAxis = (fabsf(I.z) < 0.999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(0.f, 1.f, 0.f);
+
+	Vec3 J = CrossProduct3D(referenceAxis, I).GetNormalized();
+	Vec3 K = CrossProduct3D(I, J);
+
+	float degreesPerSlice = 360.f / (float)numSlices;
+
+	for (int i = 0; i < numSlices; i++)
+	{
+		float theta0 = angularOffsetDegrees + degreesPerSlice * i;
+		float theta1 = angularOffsetDegrees + degreesPerSlice * (i + 1);
+
+		float cos0 = CosDegrees(theta0);
+		float sin0 = SinDegrees(theta0);
+		float cos1 = CosDegrees(theta1);
+		float sin1 = SinDegrees(theta1);
+
+		Vec3 left = (J * (radius * cos0)) + (K * (radius * sin0));
+		Vec3 right = (J * (radius * cos1)) + (K * (radius * sin1));
+
+		Vec3 bottomLeft = start + left;
+		Vec3 bottomRight = start + right;
+
+		// base
+		verts.push_back(Vertex(start, color, Vec2(0, 0)));
+		verts.push_back(Vertex(bottomRight, color, Vec2(1, 0)));
+		verts.push_back(Vertex(bottomLeft, color, Vec2(0, 0)));
+
+		// sides
+		verts.push_back(Vertex(end, color, Vec2(0, 1)));
+		verts.push_back(Vertex(bottomLeft, color, Vec2(0, 0)));
+		verts.push_back(Vertex(bottomRight, color, Vec2(1, 0)));
+	}
 }
 
 //-------------------------------------------------------------------------
@@ -267,3 +438,4 @@ void Actor::MoveInDirection(Vec3 direction, float moveSpeed)
 	float forceMagnitude = moveSpeed * m_actorDefinition->m_drag;
 	AddForce(direction * forceMagnitude);
 }
+

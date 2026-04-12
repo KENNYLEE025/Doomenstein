@@ -9,6 +9,7 @@
 
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Core/Vertex.hpp"
+#include "Engine/Math/AABB2.hpp"
 #include "Engine/Math/EulerAngles.hpp"
 #include "Engine/Math/Vec3.hpp"
 
@@ -52,6 +53,10 @@ public:
 	void SetOrientation(EulerAngles orientation);
 	void SetColor(Rgba8 color);
 	void SetIsStatic(bool isStatic);
+
+	void RenderDebugActor() const;
+	void AddVertsForHitbox3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
+	void AddVertsForBeak3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
 
 	Vec3 GetPosition() const;
 	EulerAngles GetOrientation() const;
