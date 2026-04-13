@@ -14,4 +14,5 @@ public:
 
 public:
 	WeaponDefinition* m_weaponDefinition = nullptr;		// Reference to our weapon definition.
+	
 };

@@ -5,7 +5,9 @@
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/RaycastUtils.hpp"
+#include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
+#include "Engine/Renderer/SimpleTriangleFont.hpp"
 #include "Game/App.hpp"
 #include "Game/ActorDefinition.hpp"
 #include "Game/Player.hpp"
@@ -79,17 +81,15 @@ void Map::Update(float deltaSeconds)
 
 	CollideActors();
 	CollideActorsWithMap();
-	
-	if (m_game && m_game->m_projectileActor)
-	{
-		CollideActorsWithMap(m_game->m_projectileActor);
+	DeleteDestroyedActors();
 
-		for (Actor* actor : m_actors)
+
+	if (m_game != nullptr && m_game->m_player != nullptr)
+	{
+		if (m_game->m_player->GetActor() == nullptr)
 		{
-			if (actor)
-			{
-				CollideActors(m_game->m_projectileActor, actor);
-			}
+			SpawnPlayer(*m_game->m_player);
+			m_game->m_player->SetPlayerMode(PLAYER_MODE_ACTOR);
 		}
 	}
 }
@@ -284,7 +284,12 @@ void Map::CollideActors(Actor* actorA, Actor* actorB)
 		return;
 	}
 
-	if (actorA->IsStatic() && actorB->IsStatic())
+	if (!actorA->m_isAlive || !actorB->m_isAlive)
+	{
+		return;
+	}
+
+	if (!actorA->m_actorDefinition->m_canCollideWithActors || !actorB->m_actorDefinition->m_canCollideWithActors)
 	{
 		return;
 	}
@@ -319,6 +324,9 @@ void Map::CollideActors(Actor* actorA, Actor* actorB)
 
 	actorA->SetPosition(Vec3(posA.x, posA.y, actorA->GetPosition().z));
 	actorB->SetPosition(Vec3(posB.x, posB.y, actorB->GetPosition().z));
+
+	actorA->OnCollide(actorB);
+	actorB->OnCollide(actorA);
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -496,9 +504,13 @@ void Map::DeleteDestroyedActors()
 {
 	for (int i = 0; i < m_actors.size(); i++)
 	{
+		Actor*& actor = m_actors[i];
+		if (actor == nullptr)	continue;
+
 		if (m_actors[i]->m_isDestroyed)
 		{
-			m_actors[i] = nullptr;
+			delete actor;
+			actor = nullptr;
 		}
 	}
 }
@@ -620,6 +632,39 @@ void Map::Render() const
 			actor->Render();
 		}
 	}
+
+	g_engine->m_renderer->BeginCamera(*m_game->m_screenCamera);
+	RenderPlayerUI();
+	g_engine->m_renderer->EndCamera(*m_game->m_screenCamera);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::RenderPlayerUI() const
+{
+	if (m_actors.empty())	return;
+
+	std::vector<Vertex> verts;
+	
+	int playerIndex = -1;
+	for (int actorIndex = 0; actorIndex < (int)m_actors.size(); actorIndex++)
+	{
+		Actor* actor = m_actors[actorIndex];
+		Player* playerController = dynamic_cast<Player*>(actor->m_controller);
+		if (playerController != nullptr)
+		{
+			playerIndex = actorIndex;
+			break;
+		}
+	}
+
+	if (playerIndex == -1)	return;
+	
+	float fontSize = 20.f;
+	Vec2 healthUIPos = Vec2(100.f, 100.f);
+	AddVertsForTextTriangles2D(verts, Stringf("Health: %i", m_actors[playerIndex]->m_actorDefinition->m_health), healthUIPos, fontSize, Rgba8::WHITE);
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+
 }
 
 //--------------------------------------------------------------------------------------------------------------

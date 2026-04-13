@@ -29,6 +29,7 @@ public:
 	void AssignActorDebugColor();
 
 	void Update(float deltaSeconds);
+	void OnActorDeath(float deltaSeconds);
 	void UpdatePhysics(float deltaSeconds);						// Perform physics processing if the actor is simulated. Set velocity Z-components to zero for non-flying actors. Add a drag force equal to our drag times our negative current velocity. Integrate acceleration, velocity, and position then clear out acceleration for next frame.
 	
 	void Attack();												// Fire our currently equipped weapon.
@@ -73,6 +74,10 @@ public:
 	
 	Controller*				m_controller = nullptr;				// A reference to the controller currently possessing us, if any.
 	AI*						m_aiController = nullptr;			// A reference to our default AI controller, if any. Used to keep track of our AI controller if the player possesses this actor, in which case he pushes the AI out of the way until he releases possession.
+	
+	float					m_corpseTimer = 0.f;
+	float					m_fireCooldownTimer = 0.f;
+
 	Vec3					m_position;							// 3D position, as a Vec3, in world units.
 	EulerAngles				m_orientation;						// 3D orientation, as EulerAngles, in degrees.
 	Vec3					m_velocity;							// 3D velocity, as a Vec3, in world units per second.

@@ -9,6 +9,7 @@
 #include "Engine/Math/Mat44.hpp"
 
 #include <Vector>
+#include "Game/App.hpp"
 
 Actor::Actor()
 {
@@ -75,6 +76,9 @@ Actor::~Actor()
 	}
 	m_weapons.clear();
 
+	delete m_aiController;
+	m_aiController = nullptr;
+
 	m_activeWeapon = nullptr;
 	m_actorDefinition = nullptr;
 }
@@ -102,9 +106,67 @@ void Actor::AssignActorDebugColor()
 //-------------------------------------------------------------------------
 void Actor::Update([[maybe_unused]] float deltaSeconds)
 {
+	if (m_isDestroyed || m_actorDefinition == nullptr)	return;
 	
+	if (!m_isAlive)
+	{
+		OnActorDeath(deltaSeconds);
+		return;
+	}
+	if (m_controller != nullptr)
+	{
+		AI* aiController = dynamic_cast<AI*>(m_controller);
+		if (aiController != nullptr)
+		{
+			aiController->Update(deltaSeconds);
+		}
+	}
+	UpdatePhysics(deltaSeconds);
 }
 
+//-------------------------------------------------------------------------
+void Actor::OnActorDeath(float deltaSeconds)
+{
+	m_actorDefinition->m_corpseLifetime += deltaSeconds;
+	m_velocity = Vec3::ZERO;
+	m_acceleration = Vec3::ZERO;
+
+	if (m_corpseTimer >= m_actorDefinition->m_corpseLifetime)
+	{
+		m_isDestroyed = true;
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::UpdatePhysics(float deltaSeconds)
+{
+	if (m_actorDefinition == nullptr)
+	{
+		return;
+	}
+
+	if (!m_actorDefinition->m_isPhysicsSimulated)
+	{
+		m_acceleration = Vec3::ZERO;
+		return;
+	}
+
+	Vec3 dragForce = -m_velocity * m_actorDefinition->m_drag;
+	AddForce(dragForce);
+
+	m_velocity += m_acceleration * deltaSeconds;
+	m_position += m_velocity * deltaSeconds;
+
+	if (!m_actorDefinition->m_isFlying)
+	{
+		m_position.z = 0.f;
+		m_velocity.z = 0.f;
+	}
+
+	m_acceleration = Vec3::ZERO;
+}
+
+//-------------------------------------------------------------------------
 void Actor::Attack()
 {
 	if (!m_isAlive || m_activeWeapon == nullptr)	return;
@@ -126,7 +188,7 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 	{
 		m_health = 0;
 		m_isAlive = false;
-		m_actorDefinition->m_corpseLifetime = 0.f;
+		m_corpseTimer = 0.f;
 		m_velocity = Vec3::ZERO;
 		m_acceleration = Vec3::ZERO;
 	}
@@ -415,27 +477,102 @@ float Actor::getPhysicsHeight() const
 	return m_actorDefinition->m_physicsHeight;
 }
 
+void Actor::OnCollide(Actor* collidedActor)
+{
+	float const MAX_DAMAGE = 999999.f;
+
+	if (collidedActor == nullptr || !m_isAlive || m_actorDefinition == nullptr)
+	{
+		return;
+	}
+
+	if (m_actorDefinition->m_canDieOnCollision)
+	{
+		TakeDamage(collidedActor, MAX_DAMAGE);
+	}
+
+	if (m_actorDefinition->m_damageOnCollision.m_max > 0.f)
+	{
+		FloatRange randomDamageAmount = m_actorDefinition->m_damageOnCollision;
+		float damage = g_rng->RollRandomFloatInRange(randomDamageAmount.m_min, randomDamageAmount.m_max);
+		collidedActor->TakeDamage(this, damage);
+	}
+
+	if (m_actorDefinition->m_impulseOnCollision > 0.f)
+	{
+		Vec3 forward = m_orientation.GetForwardDir_IFwd_JLeft_KUp();
+		collidedActor->AddImpulse(forward * m_actorDefinition->m_impulseOnCollision);
+	}
+}
+
 //-------------------------------------------------------------------------
 void Actor::OnPossessed()
 {
+	Player* playerController = dynamic_cast<Player*>(m_controller);
+	if (playerController != nullptr)
+	{
+		// Player movement
+	}
 }
 
 //-------------------------------------------------------------------------
 void Actor::OnUnpossessed()
 {
+	if (!m_isAlive || m_isDestroyed)
+	{
+		return;
+	}
+
+	if (m_aiController != nullptr)
+	{
+		Player* playerController = dynamic_cast<Player*>(m_controller);
+		UNUSED(playerController);
+
+		if (m_controller == nullptr)
+		{
+			m_aiController->m_map = m_map;
+			m_aiController->Possess(this);
+		}
+	}
 }
 
 void Actor::MoveInDirection(Vec3 direction, float moveSpeed)
 {
 
 	if (!m_isAlive || m_actorDefinition == nullptr)	return;
-
-	direction.z = 0.f;
 	if (direction.GetLengthSquared() <= 0.f)	return;
+	
+	if (!m_actorDefinition->m_isFlying)
+	{
+		direction.z = 0.f;
+	}
 
-	direction.GetNormalized();
-
+	direction = direction.GetNormalized();
 	float forceMagnitude = moveSpeed * m_actorDefinition->m_drag;
 	AddForce(direction * forceMagnitude);
+}
+
+void Actor::TurnInDirection(Vec3 direction, float turnSpeed)
+{
+	if (direction.GetLengthSquared() <= 0.f)	return;
+	direction.z = 0.f;
+
+	if (direction.GetLengthSquared() <= 0.f)	return;
+
+	direction = direction.GetNormalized();
+
+	float goalYaw = Atan2Degrees(direction.y, direction.x);
+	float currentYaw = m_orientation.m_yawDegrees;
+	float distanceToGoalYawDegrees = GetShortestAngularDispDegrees(currentYaw, goalYaw);
+	float clampedDistanceToGoalYawDegrees = GetClamped(distanceToGoalYawDegrees, -turnSpeed, turnSpeed);
+
+	m_orientation.m_yawDegrees += clampedDistanceToGoalYawDegrees;
+}
+
+
+void Actor::EquipWeapon(Weapon* weapon)
+{
+	if (weapon == nullptr)	return;
+	
 }
 
