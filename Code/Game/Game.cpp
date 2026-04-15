@@ -139,7 +139,6 @@ void Game::Update()
 {
 	float deltaSeconds = (float)m_gameClock.GetDeltaSeconds();
 	UpdateGameStateFromKeyboard();
-	UpdateRaycastFromKeyboard();
 	if (m_gameState == GAME)
 	{
 		if (m_player)
@@ -290,37 +289,6 @@ void Game::Render() const
 	RenderUI();
 	RenderConsole();
 	g_engine->m_renderer->EndCamera(*m_screenCamera);	
-}
-
-//TODO: MOVE TO MAP
-//--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::UpdateRaycastFromKeyboard()
-{
-	if (!m_player || !m_currentMap)
-	{
-		return;
-	}
-
-	// Cast rays when left or right mouse button is pressed
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
-	{
-		Vec3 rayStart = m_player->m_cameraPosition;
-		Vec3 rayForward = m_player->GetCameraForward();
-		float rayLength = 10.f;
-
-		RaycastResult3D result = m_currentMap->RaycastAll(rayStart, rayForward, rayLength);
-		m_currentMap->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
-	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHT_MOUSE_BUTTON))
-	{
-		Vec3 rayStart = m_player->m_cameraPosition;
-		Vec3 rayForward = m_player->GetCameraForward();
-		float rayLength = 0.25f;
-
-		RaycastResult3D result = m_currentMap->RaycastAll(rayStart, rayForward, rayLength);
-		m_currentMap->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
-	}
-
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------

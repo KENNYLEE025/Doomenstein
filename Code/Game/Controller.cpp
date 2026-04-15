@@ -38,4 +38,5 @@ Actor* Controller::GetActor() const
 
 void Controller::DamagedBy(Actor* damagedBy, float amount)
 {
+	damagedBy, amount; 
 }

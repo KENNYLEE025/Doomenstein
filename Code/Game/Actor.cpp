@@ -48,6 +48,7 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 
 		Weapon* weapon = new Weapon();
 		weapon->m_weaponDefinition = const_cast<WeaponDefinition*>(weaponDef);
+		weapon->m_owner = this;
 		m_weapons.push_back(weapon);
 	}
 
@@ -163,7 +164,18 @@ void Actor::UpdatePhysics(float deltaSeconds)
 		m_velocity.z = 0.f;
 	}
 
+	if (m_position.z <= 0.00001f)
+	{
+		m_isMidair = false;
+	}
+	else
+	{
+		m_velocity.z += m_acceleration.z;
+		m_position.z += m_velocity.z;
+	}
+
 	m_acceleration = Vec3::ZERO;
+	m_previousVelocity = m_velocity;
 }
 
 //-------------------------------------------------------------------------

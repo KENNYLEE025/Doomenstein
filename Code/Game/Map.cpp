@@ -502,7 +502,7 @@ Actor* Map::GetActorByHandle(const ActorHandle handle) const
 //--------------------------------------------------------------------------------------------------------------
 void Map::DeleteDestroyedActors()
 {
-	for (int i = 0; i < m_actors.size(); i++)
+	for (int i = 0; i < (int)m_actors.size(); i++)
 	{
 		Actor*& actor = m_actors[i];
 		if (actor == nullptr)	continue;
@@ -668,14 +668,14 @@ void Map::RenderPlayerUI() const
 }
 
 //--------------------------------------------------------------------------------------------------------------
-RaycastResult3D Map::RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const
+RaycastResult3D Map::RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actorToIgnore) const
 {
 	RaycastResult3D closestResult;
 	float closestDist = rayLength;
 
 	for (Actor* actor : m_actors)
 	{
-		if (actor == nullptr)
+		if (actor == nullptr || actor == actorToIgnore)
 		{
 			continue;
 		}
@@ -687,7 +687,7 @@ RaycastResult3D Map::RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwar
 			closestDist = result.m_impactDist;
 		}
 	}
-	if (m_game && m_game->m_projectileActor)
+	if (m_game && m_game->m_projectileActor && m_game->m_projectileActor != actorToIgnore)
 	{
 		RaycastResult3D result = RaycastVsSingleActor(rayStart, rayForwardNormal, rayLength, m_game->m_projectileActor);
 		if (result.m_didImpact && result.m_impactDist < closestDist)
@@ -700,12 +700,16 @@ RaycastResult3D Map::RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwar
 }
 
 //--------------------------------------------------------------------------------------------------------------
-RaycastResult3D Map::RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actor) const
+RaycastResult3D Map::RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actor, Actor const* actorToIgnore) const
 {
 	RaycastResult3D closestResult;
 	float closestDist = rayLength;
 
-	if (actor == nullptr)
+	if (actor == nullptr || actor == actorToIgnore)
+	{
+		return closestResult;
+	}
+	if (!actor->m_isAlive || actor->m_isDestroyed)
 	{
 		return closestResult;
 	}
@@ -892,12 +896,12 @@ RaycastResult3D Map::RaycastVsFloorAndCeiling(Vec3 const& rayStart, Vec3 const& 
 }
 
 //--------------------------------------------------------------------------------------------------------------
-RaycastResult3D Map::RaycastAll(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const
+RaycastResult3D Map::RaycastAll(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actorToIgnore) const
 {
 	RaycastResult3D bestResult;
 	float bestDist = rayLength;
 
-	RaycastResult3D actorResult = RaycastVsActors(rayStart, rayForwardNormal, rayLength);
+	RaycastResult3D actorResult = RaycastVsActors(rayStart, rayForwardNormal, rayLength, actorToIgnore);
 	if (actorResult.m_didImpact && actorResult.m_impactDist < bestDist)
 	{
 		bestResult = actorResult;

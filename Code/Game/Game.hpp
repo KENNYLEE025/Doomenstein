@@ -56,8 +56,6 @@ public:
 	void			Update();
 	void			Render() const;
 
-	void			UpdateRaycastFromKeyboard();
-
 	GameStates		GetGameState() const;
 
 public:

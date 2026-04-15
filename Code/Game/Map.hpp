@@ -115,12 +115,12 @@ public:
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Raycast Functions
-	RaycastResult3D RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
-	RaycastResult3D RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actor) const;
+	RaycastResult3D RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actorToIgnore) const;
+	RaycastResult3D RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actor, Actor const* actorToIgnore = nullptr) const;
 	RaycastResult3D RaycastVsActorCaps(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Vec2 const& actorCenterXY, float actorRadius, float actorMinZ, float actorMaxZ) const;
 	RaycastResult3D RaycastVsWorldGrid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
 	RaycastResult3D RaycastVsFloorAndCeiling(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
-	RaycastResult3D RaycastAll(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
+	RaycastResult3D RaycastAll(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actorToIgnore) const;
 	
 	// --------------------------------------------------------------------------------------------------------------
 	// Raycast Helper Functions

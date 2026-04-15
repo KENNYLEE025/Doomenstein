@@ -69,6 +69,7 @@ void Player::Update(float deltaSeconds)
 
 	UpdateInput(deltaSeconds);
 	UpdateCamera();
+	UpdateDebugRaycasts();
 }
 
 //-------------------------------------------------------------------------
@@ -194,6 +195,36 @@ void Player::SetPlayerMode(PlayerMode playerMode)
 PlayerMode Player::GetPlayerMode() const
 {
 	return m_playerMode;
+}
+
+void Player::UpdateDebugRaycasts()
+{
+	if (m_map == nullptr)
+	{
+		return;
+	}
+
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
+	{
+		Vec3 rayStart = m_cameraPosition;
+		Vec3 rayForward = GetCameraForward();
+		float rayLength = 10.f;
+
+		Actor* actorToIgnore = GetActor();
+		RaycastResult3D result = m_map->RaycastAll(rayStart, rayForward, rayLength, actorToIgnore);
+		m_map->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
+	}
+
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHT_MOUSE_BUTTON))
+	{
+		Vec3 rayStart = m_cameraPosition;
+		Vec3 rayForward = GetCameraForward();
+		float rayLength = 0.25f;
+
+		Actor* actorToIgnore = GetActor();
+		RaycastResult3D result = m_map->RaycastAll(rayStart, rayForward, rayLength, actorToIgnore);
+		m_map->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
+	}
 }
 
 //-------------------------------------------------------------------------
@@ -396,7 +427,7 @@ void Player::DebugPossessNextActor()
 	Actor* currentActor = GetActor();
 	int currentIndex = -1;
 	std::vector<Actor*>& actors = m_map->m_actors;
-	for (int actorIndex = 0; actorIndex < actors.size(); actorIndex++)
+	for (int actorIndex = 0; actorIndex < (int)actors.size(); actorIndex++)
 	{
 		if (actors[actorIndex] == currentActor)
 		{

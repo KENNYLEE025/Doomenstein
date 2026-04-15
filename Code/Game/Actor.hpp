@@ -16,7 +16,7 @@
 #include <vector>
 
 class Controller;
-
+class Weapon;
 //-------------------------------------------------------------------------
 class Actor
 {
@@ -31,7 +31,9 @@ public:
 	void Update(float deltaSeconds);
 	void OnActorDeath(float deltaSeconds);
 	void UpdatePhysics(float deltaSeconds);						// Perform physics processing if the actor is simulated. Set velocity Z-components to zero for non-flying actors. Add a drag force equal to our drag times our negative current velocity. Integrate acceleration, velocity, and position then clear out acceleration for next frame.
+	void UpdateJump(float deltaSeconds);
 	
+	void Jump();
 	void Attack();												// Fire our currently equipped weapon.
 	void TakeDamage(Actor* damagedBy, float amount);			// Take damage, handle dying due to health dropping below zero, and notify our controller of the source.
 	void AddForce(Vec3 const& force);							// Add a force to our acceleration to be used next frame. Must be called every frame to apply continual force over time.
@@ -83,12 +85,16 @@ public:
 	Vec3					m_velocity;							// 3D velocity, as a Vec3, in world units per second.
 	Vec3					m_acceleration;						// 3D acceleration, as a Vec3, in world units per second squared.
 	std::vector<Vertex>		m_vertex;							// If visible, we will need vertexes and any other information necessary for rendering.
-	std::vector < Weapon*>  m_weapons;							// Any data needed to keep track of the current weapons in our inventory, as well as our currently selected weapon.
+	std::vector <Weapon*>  m_weapons;							// Any data needed to keep track of the current weapons in our inventory, as well as our currently selected weapon.
 	Weapon*					m_activeWeapon = nullptr;
 	Actor*					m_owner = nullptr;					// Only applies to projectile actors. Actor that fired this projectile, for purposes of collision filtering.
 	
 	bool m_isAlive			= false;
 	bool m_isDestroyed	= false;
+	bool m_isMidair = false;
+
+	float m_jumpForce = 3.f;
+	Vec3 m_previousVelocity = Vec3::ZERO;
 
 	int						m_health = 1;						// Current health.
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Game/Actor.hpp"
 #include "Game/WeaponDefinition.hpp"
 #include "Engine/Math/Vec3.hpp"
 
@@ -14,5 +15,6 @@ public:
 
 public:
 	WeaponDefinition* m_weaponDefinition = nullptr;		// Reference to our weapon definition.
-	
+	Actor* m_owner = nullptr;
+	float m_fireCooldown = 0.f;
 };

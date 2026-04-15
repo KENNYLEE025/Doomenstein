@@ -32,6 +32,8 @@ public:
 	void				SetPlayerMode(PlayerMode playerMode);
 	PlayerMode			GetPlayerMode() const;	
 
+	void UpdateDebugRaycasts();
+
 public:
 	PlayerMode m_playerMode = PLAYER_MODE_CAMERA;	//TODO: Change ACTOR to PLAYER
 
