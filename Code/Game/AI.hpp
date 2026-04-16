@@ -16,4 +16,8 @@ public:
 
 public:
 	ActorHandle m_targetActorHandle = ActorHandle::INVALID;				// Handle for our current target actor, if any.
+
+private:
+	float m_movementCooldownTimer = 0.f;
+
 };

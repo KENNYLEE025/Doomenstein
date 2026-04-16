@@ -8,14 +8,17 @@
 #include "Engine/Renderer/DebugRenderer.hpp"
 #include "Engine/Core/Time.hpp"
 
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Weapon::Weapon()
 {
 }
 
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Weapon::~Weapon()
 {
 }
 
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void Weapon::FireWeapon()
 {
 	if (m_weaponDefinition == nullptr || m_owner == nullptr)
@@ -28,8 +31,12 @@ void Weapon::FireWeapon()
 		return;
 	}
 
-	// Replace this with your game clock time if you already expose it directly.
-	float currentTime = static_cast<float>(GetCurrentTimeSeconds());
+	float currentTime = 0.f;
+	if (m_owner->m_map != nullptr && m_owner->m_map->m_game != nullptr)
+	{
+		currentTime = (float)m_owner->m_map->m_game->m_gameClock.GetTotalSeconds();
+	}
+
 	if (currentTime < m_fireCooldown)
 	{
 		return;
@@ -46,78 +53,23 @@ void Weapon::FireWeapon()
 		eyeHeight = m_owner->m_actorDefinition->m_eyeHeight;
 	}
 
-	// Slightly below eye height so debug ray doesn't block view
-	Vec3 rayStart = ownerPosition + Vec3(0.f, 0.f, eyeHeight * 0.85f);
+	Vec3 forward = m_owner->GetOrientation().GetForwardDir_IFwd_JLeft_KUp().GetNormalized();
+	Vec3 fireStart = ownerPosition + Vec3(0.f, 0.f, eyeHeight);
 
-	int rayCount = m_weaponDefinition->m_rayCount;
-	float rayRange = m_weaponDefinition->m_rayRange;
-
-	for (int rayIndex = 0; rayIndex < rayCount; rayIndex++)
-	{
-		Vec3 rayDir = GetRandomDirectionInCone().GetNormalized();
-
-		RaycastResult3D result = map->RaycastAll(rayStart, rayDir, rayRange, m_owner);
-
-		Vec3 rayEnd = rayStart + (rayDir * rayRange);
-		if (result.m_didImpact)
-		{
-			rayEnd = result.m_impactPos;
-		}
-
-		DebugAddWorldCylinder(rayStart, rayEnd, 0.01f, -1.f, Rgba8::BLUE, Rgba8::BLUE, DebugRenderMode::USE_DEPTH);
-
-		if (!result.m_didImpact)
-		{
-			continue;
-		}
-
-		Actor* hitActor = nullptr;
-		float bestActorDist = rayRange;
-
-		for (Actor* actor : map->m_actors)
-		{
-			if (actor == nullptr)								continue;
-			if (actor == m_owner)								continue;
-			if (!actor->m_isAlive || actor->m_isDestroyed)		continue;
-			if (actor->m_actorDefinition == nullptr)			continue;
-			if (!actor->m_actorDefinition->m_isVisible)			continue;
-
-			RaycastResult3D actorHit = map->RaycastVsSingleActor(rayStart, rayDir, rayRange, actor);
-			if (actorHit.m_didImpact)
-			{
-				float distDelta = fabsf(actorHit.m_impactDist - result.m_impactDist);
-				if (distDelta < 0.001f && actorHit.m_impactDist < bestActorDist)
-				{
-					bestActorDist = actorHit.m_impactDist;
-					hitActor = actor;
-				}
-			}
-		}
-
-		if (hitActor != nullptr)
-		{
-			float damage = g_rng->RollRandomFloatInRange(
-				m_weaponDefinition->m_rayDamage.m_min,
-				m_weaponDefinition->m_rayDamage.m_max);
-
-			hitActor->TakeDamage(m_owner, damage);
-			hitActor->AddImpulse(rayDir * m_weaponDefinition->m_rayImpulse);
-		}
-	}
-	
+	FireRays(map, fireStart);
+	FireProjectiles(map, fireStart);
+	FireMelee(map, forward);	
 }
 
-Vec3 Weapon::GetRandomDirectionInCone() const
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Vec3 Weapon::GetRandomDirectionInCone(float coneDegrees) const
 {
 	if (m_owner == nullptr || m_weaponDefinition == nullptr)
 	{
 		return Vec3(1.f, 0.f, 0.f);
 	}
+	Vec3 forward = m_owner->GetOrientation().GetForwardDir_IFwd_JLeft_KUp().GetNormalized();
 
-	Vec3 forward = m_owner->GetOrientation().GetForwardDir_IFwd_JLeft_KUp();
-	forward = forward.GetNormalized();
-
-	float coneDegrees = m_weaponDefinition->m_rayCone;
 	if (coneDegrees <= 0.f)
 	{
 		return forward;
@@ -138,8 +90,164 @@ Vec3 Weapon::GetRandomDirectionInCone() const
 	float pitchOffset = g_rng->RollRandomFloatInRange(-coneDegrees * 0.5f, coneDegrees * 0.5f);
 
 	Vec3 result = forward;
-	result += right * tanf(yawOffset);
-	result += up * tanf(pitchOffset);
+	result += right * TanDegrees(yawOffset);
+	result += up * TanDegrees(pitchOffset);
 
 	return result.GetNormalized();
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+void Weapon::FireRays(Map* map, Vec3 const& fireStart)
+{
+	// ---------------- Rays ----------------
+	for (int rayIndex = 0; rayIndex < m_weaponDefinition->m_rayCount; rayIndex++)
+	{
+		Vec3 rayDir = GetRandomDirectionInCone(m_weaponDefinition->m_rayCone).GetNormalized();
+		float rayRange = m_weaponDefinition->m_rayRange;
+
+		RaycastResult3D result = map->RaycastAll(fireStart, rayDir, rayRange, m_owner);
+
+		Vec3 rayEnd = fireStart + (rayDir * rayRange);
+		if (result.m_didImpact)
+		{
+			rayEnd = result.m_impactPos;
+		}
+
+		DebugAddWorldCylinder(fireStart, rayEnd, 0.01f, 1.f, Rgba8::BLUE, Rgba8::BLUE, DebugRenderMode::USE_DEPTH);
+
+		if (!result.m_didImpact)
+		{
+			continue;
+		}
+
+		
+		Actor* hitActor = FindRayHitActor(map, fireStart, rayDir, rayRange, result.m_impactPos);
+		if (hitActor != nullptr)
+		{
+			FloatRange& rayDamageRange = m_weaponDefinition->m_rayDamage;
+			float damage = g_rng->RollRandomFloatInRange(rayDamageRange.m_min, rayDamageRange.m_max);
+
+			hitActor->TakeDamage(m_owner, damage);
+			hitActor->AddImpulse(rayDir * m_weaponDefinition->m_rayImpulse);
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+void Weapon::FireProjectiles(Map* map, Vec3 const& fireStart)
+{
+	// ---------------- Projectiles ----------------
+	for (int projectileIndex = 0; projectileIndex < m_weaponDefinition->m_projectileCount; projectileIndex++)
+	{
+		if (m_weaponDefinition->m_projectileActor == nullptr)
+		{
+			continue;
+		}
+
+		Vec3 projectileDir = GetRandomDirectionInCone(m_weaponDefinition->m_projectileCone).GetNormalized();
+
+		SpawnInfo spawnInfo;
+		spawnInfo.m_definition = m_weaponDefinition->m_projectileActor;
+		spawnInfo.m_actorName = m_weaponDefinition->m_projectileActor->m_name;
+		spawnInfo.m_position = fireStart;
+		spawnInfo.m_orientation = m_owner->GetOrientation();
+		spawnInfo.m_velocity = projectileDir * m_weaponDefinition->m_projectileSpeed;
+
+		Actor* projectile = map->SpawnActor(spawnInfo);
+		if (projectile != nullptr)
+		{
+			projectile->m_owner = m_owner;
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+void Weapon::FireMelee(Map* map, Vec3 const& forward)
+{
+	// ---------------- Melee ----------------
+	for (int meleeIndex = 0; meleeIndex < m_weaponDefinition->m_meleeCount; meleeIndex++)
+	{
+		Actor* bestTarget = nullptr;
+		float bestDist = m_weaponDefinition->m_meleeRange;
+
+		for (Actor* actor : map->m_actors)
+		{
+			if (actor == nullptr || actor == m_owner || !actor->m_isAlive || actor->m_isDestroyed)
+			{
+				continue;
+			}
+
+			if (actor->m_actorDefinition == nullptr || m_owner->m_actorDefinition == nullptr)
+			{
+				continue;
+			}
+
+			Faction ownerFaction = m_owner->m_actorDefinition->m_faction;
+			Faction opposingFaction = actor->m_actorDefinition->m_faction;
+			if (opposingFaction == NEUTRAL || opposingFaction == ownerFaction)
+			{
+				continue;
+			}
+
+			Vec3 toTarget = actor->GetPosition() - m_owner->GetPosition();
+			float dist = toTarget.GetLength();
+			if (dist > m_weaponDefinition->m_meleeRange || dist <= 0.f)
+			{
+				continue;
+			}
+
+			Vec3 dirToTarget = toTarget / dist;
+			float angle = GetAngleDegreesBetweenVectors3D(forward, dirToTarget);
+			if (angle > m_weaponDefinition->m_meleeArc * 0.5f)
+			{
+				continue;
+			}
+
+			if (dist < bestDist)
+			{
+				bestDist = dist;
+				bestTarget = actor;
+			}
+		}
+
+		if (bestTarget != nullptr)
+		{
+			FloatRange& meleeDamageRange = m_weaponDefinition->m_meleeDamage;
+			float damage = g_rng->RollRandomFloatInRange(meleeDamageRange.m_min, meleeDamageRange.m_max);
+
+			bestTarget->TakeDamage(m_owner, damage);
+			bestTarget->AddImpulse(forward * m_weaponDefinition->m_meleeImpulse);
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Actor* Weapon::FindRayHitActor(Map* map, Vec3 const& fireStart, Vec3 const& rayDirection, float rayRange, Vec3 const& impactPos) const
+{
+	Actor* hitActor = nullptr;
+	float bestActorDist = rayRange;
+
+	for (Actor* actor : map->m_actors)
+	{
+		if (actor == nullptr || actor == m_owner)
+		{
+			continue;
+		}
+
+		RaycastResult3D actorHit = map->RaycastVsSingleActor(fireStart, rayDirection, rayRange, actor, m_owner);
+		if (!actorHit.m_didImpact)
+		{
+			continue;
+		}
+
+		float impactDistance = (impactPos - fireStart).GetLength();
+		float delta = fabsf(actorHit.m_impactDist - impactDistance);
+		if (delta < 0.00001f && actorHit.m_impactDist < bestActorDist)
+		{
+			bestActorDist = actorHit.m_impactDist;
+			hitActor = actor;
+		}
+	}
+
+	return hitActor;
 }

@@ -197,6 +197,7 @@ PlayerMode Player::GetPlayerMode() const
 	return m_playerMode;
 }
 
+//-------------------------------------------------------------------------
 void Player::UpdateDebugRaycasts()
 {
 	if (m_map == nullptr)
@@ -385,34 +386,35 @@ void Player::UpdatePossessedActorInput(float deltaSeconds)
 	Vec3 leftXY = Vec3(-SinDegrees(yawDegrees), CosDegrees(yawDegrees), 0.f);
 	Vec3 rightXY = -leftXY;
 
-	Vec3 velocity = (forwardXY * moveForward + rightXY * moveRight) * moveSpeed;
+	Vec3 moveDirection = (forwardXY * moveForward) + (rightXY * moveRight);
+	if (moveDirection.GetLengthSquared() > 1.f)
+	{
+		moveDirection = moveDirection.GetNormalized();
+	}
 
+	if (moveDirection.GetLengthSquared() > 0.f)
+	{
+		actor->MoveInDirection(moveDirection, moveSpeed);
+	}
 
-	// TODO:  Until Actor::MoveInDirection() is fully wired, move by position directly.
-	Vec3 actorPosition = actor->GetPosition();
-	actorPosition += velocity * deltaSeconds;
-	actorPosition.z = 0.f;
-	actor->SetPosition(actorPosition);
-
-	// TODO: Add Atack()
-	// if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON) || controller.GetButton(XBOX_BUTTON_RB).m_wasJustPressed)
-	// {
-	//     actor->Attack(deltaSeconds, 0.f);
-	// }
+	if (g_engine->m_input->isKeyDown(KEYCODE_LEFT_MOUSE_BUTTON) || controller.GetRightTrigger() > 0.1f)
+	{
+		actor->Attack();
+	}
 
 	// ---------------- Weapon selection ----------------
 	// Minimal direct selection using your current public data layout.
 	if (g_engine->m_input->wasKeyJustPressed('1') && !actor->m_weapons.empty())
 	{
-		actor->m_activeWeapon = actor->m_weapons[0];
+		actor->EquipWeapon(0);
 	}
 	if (g_engine->m_input->wasKeyJustPressed('2') && actor->m_weapons.size() > 1)
 	{
-		actor->m_activeWeapon = actor->m_weapons[1];
+		actor->EquipWeapon(1);
 	}
 	if (g_engine->m_input->wasKeyJustPressed('3') && actor->m_weapons.size() > 2)
 	{
-		actor->m_activeWeapon = actor->m_weapons[2];
+		actor->EquipWeapon(2);
 	}
 }
 

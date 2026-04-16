@@ -294,6 +294,11 @@ void Map::CollideActors(Actor* actorA, Actor* actorB)
 		return;
 	}
 
+	if (actorA->m_owner == actorB || actorB->m_owner == actorA)
+	{
+		return;
+	}
+
 	float aMinZ = actorA->GetPosition().z;
 	float aMaxZ = actorA->GetPosition().z + actorA->getPhysicsHeight();
 
@@ -451,6 +456,12 @@ Actor* Map::SpawnActor(const SpawnInfo& spawnInfo)
 	{
 		m_actors.push_back(actor);
 	}
+
+	if (actor->m_aiController != nullptr)
+	{
+		actor->m_aiController->m_map = this;
+		actor->m_aiController->Possess(actor);
+	}
 	return actor;
 }
 
@@ -515,9 +526,103 @@ void Map::DeleteDestroyedActors()
 	}
 }
 
-Actor* Map::GetClosestVisibleEnemy() const
+//--------------------------------------------------------------------------------------------------------------
+Actor* Map::GetClosestVisibleEnemy(Actor const& requestingActor) const
 {
-	return nullptr;
+	if (requestingActor.m_actorDefinition == nullptr)
+	{
+		return nullptr;
+	}
+
+	Faction myFaction = requestingActor.m_actorDefinition->m_faction;
+	if (myFaction == NEUTRAL)
+	{
+		return nullptr;
+	}
+
+	float sightRadius = requestingActor.m_actorDefinition->m_sightRadius;
+	float sightAngle = requestingActor.m_actorDefinition->m_sightAngle;
+
+	Vec3 actorEyePosition = requestingActor.GetPosition();
+	actorEyePosition.z += requestingActor.m_actorDefinition->m_eyeHeight;
+
+	Vec3 forward = requestingActor.GetOrientation().GetForwardDir_IFwd_JLeft_KUp().GetNormalized();;
+
+	Actor* closestEnemy = nullptr;
+	float closestDistanceSquared = sightRadius * sightRadius;
+
+	for (Actor* actor : m_actors)
+	{
+		if (actor == nullptr || actor == &requestingActor)
+		{
+			continue;
+		}
+
+		if (!actor->m_isAlive || actor->m_isDestroyed || actor->m_actorDefinition == nullptr)
+		{
+			continue;
+		}
+
+		Faction otherFaction = actor->m_actorDefinition->m_faction;
+
+		if (otherFaction == NEUTRAL || otherFaction == myFaction)
+		{
+			continue;
+		}
+
+		Vec3 targetPosition = actor->GetPosition();
+		targetPosition.z += actor->m_actorDefinition->m_eyeHeight;
+
+		Vec3 toTarget = targetPosition - actorEyePosition;
+		float targetDistanceSquared = toTarget.GetLengthSquared();
+		if (targetDistanceSquared > closestDistanceSquared)
+		{
+			continue;
+		}
+
+		float distance = sqrtf(targetDistanceSquared);
+		if (distance <= 0.f)
+		{
+			continue;
+		}
+
+		Vec3 directionToTarget = toTarget / distance;
+		Vec2 forward2D = Vec2(forward.x, forward.y);
+		Vec2 toTarget2D = Vec2(directionToTarget.x, directionToTarget.y);
+
+		float angle = GetAngleDegreesBetweenVectors2D(forward2D, toTarget2D);
+		if (angle > sightAngle * 0.5f)
+		{
+			continue;
+		}
+
+		RaycastResult3D sightHit = RaycastAll(actorEyePosition, directionToTarget, distance, &requestingActor);
+
+		bool hasLineOfSight = false;
+		if (!sightHit.m_didImpact)
+		{
+			hasLineOfSight = true;
+		}
+		else
+		{
+			RaycastResult3D actorHit = RaycastVsSingleActor(actorEyePosition, directionToTarget, distance, actor, &requestingActor);
+			if (actorHit.m_didImpact)
+			{
+				float delta = fabsf(actorHit.m_impactDist - sightHit.m_impactDist);
+				hasLineOfSight = (delta < 0.001f);
+			}
+		}
+
+		if (!hasLineOfSight)
+		{
+			continue;
+		}
+
+		closestEnemy = actor;
+		closestDistanceSquared = targetDistanceSquared;
+	}
+
+	return closestEnemy;
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -661,7 +766,7 @@ void Map::RenderPlayerUI() const
 	
 	float fontSize = 20.f;
 	Vec2 healthUIPos = Vec2(100.f, 100.f);
-	AddVertsForTextTriangles2D(verts, Stringf("Health: %i", m_actors[playerIndex]->m_actorDefinition->m_health), healthUIPos, fontSize, Rgba8::WHITE);
+	AddVertsForTextTriangles2D(verts, Stringf("Health: %i", m_actors[playerIndex]->m_health), healthUIPos, fontSize, Rgba8::WHITE);
 	g_engine->m_renderer->SetBindings(nullptr, nullptr);
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 

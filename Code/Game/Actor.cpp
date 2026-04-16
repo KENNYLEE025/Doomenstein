@@ -64,7 +64,7 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 
 	if (m_actorDefinition->m_isAIEnabled)
 	{
-		// TODO: Fill in AI
+		m_aiController = new AI();
 	}
 }
 
@@ -84,6 +84,7 @@ Actor::~Actor()
 	m_actorDefinition = nullptr;
 }
 
+//-------------------------------------------------------------------------
 void Actor::AssignActorDebugColor()
 {
 	if (m_actorDefinition->m_faction == DEMON)
@@ -128,7 +129,7 @@ void Actor::Update([[maybe_unused]] float deltaSeconds)
 //-------------------------------------------------------------------------
 void Actor::OnActorDeath(float deltaSeconds)
 {
-	m_actorDefinition->m_corpseLifetime += deltaSeconds;
+	m_corpseTimer += deltaSeconds;
 	m_velocity = Vec3::ZERO;
 	m_acceleration = Vec3::ZERO;
 
@@ -162,16 +163,6 @@ void Actor::UpdatePhysics(float deltaSeconds)
 	{
 		m_position.z = 0.f;
 		m_velocity.z = 0.f;
-	}
-
-	if (m_position.z <= 0.00001f)
-	{
-		m_isMidair = false;
-	}
-	else
-	{
-		m_velocity.z += m_acceleration.z;
-		m_position.z += m_velocity.z;
 	}
 
 	m_acceleration = Vec3::ZERO;
@@ -548,6 +539,7 @@ void Actor::OnUnpossessed()
 	}
 }
 
+//-------------------------------------------------------------------------
 void Actor::MoveInDirection(Vec3 direction, float moveSpeed)
 {
 
@@ -564,6 +556,7 @@ void Actor::MoveInDirection(Vec3 direction, float moveSpeed)
 	AddForce(direction * forceMagnitude);
 }
 
+//-------------------------------------------------------------------------
 void Actor::TurnInDirection(Vec3 direction, float turnSpeed)
 {
 	if (direction.GetLengthSquared() <= 0.f)	return;
@@ -585,6 +578,23 @@ void Actor::TurnInDirection(Vec3 direction, float turnSpeed)
 void Actor::EquipWeapon(Weapon* weapon)
 {
 	if (weapon == nullptr)	return;
-	
+
+	for (Weapon* inventoryWeapon : m_weapons)
+	{
+		if (inventoryWeapon == weapon)
+		{
+			m_activeWeapon = weapon;
+			return;
+		}
+	}
 }
 
+void Actor::EquipWeapon(int weaponIndex)
+{
+	if (weaponIndex < 0 || weaponIndex >= (int)m_weapons.size())
+	{
+		return;
+	}
+
+	m_activeWeapon = m_weapons[weaponIndex];
+}

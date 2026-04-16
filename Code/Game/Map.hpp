@@ -83,7 +83,7 @@ public:
 	
 	// --------------------------------------------------------------------------------------------------------------
 	// Actors Helper Funcitons
-	Actor* GetClosestVisibleEnemy() const;						// Search the actor list to find actors meeting the provided criteria.
+	Actor* GetClosestVisibleEnemy(Actor const& requestingActor) const;						// Search the actor list to find actors meeting the provided criteria.
 	void DebugPossessNext();		//TODO: Verify				// Have the player controller possess the next actor in the list that can be possessed.
 
 	// --------------------------------------------------------------------------------------------------------------
