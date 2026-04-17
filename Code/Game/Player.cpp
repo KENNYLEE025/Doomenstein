@@ -7,7 +7,6 @@
 #include "Engine/Window//Window.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/AABB3.hpp"
-#include "Engine/Renderer/DebugRenderer.hpp"
 
 //-------------------------------------------------------------------------
 static float const MOVE_SPEED = 1.f;
@@ -226,25 +225,26 @@ void Player::UpdateDebugRaycasts()
 		return;
 	}
 
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
+	
+	if (m_playerMode == PLAYER_MODE_CAMERA && g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
 	{
 		Vec3 rayStart = m_cameraPosition;
 		Vec3 rayForward = GetCameraForward();
 		float rayLength = 10.f;
 
 		Actor* actorToIgnore = GetActor();
-		RaycastResult3D result = m_map->RaycastAll(rayStart, rayForward, rayLength, actorToIgnore);
+		RaycastResult3D result = m_map->RaycastAll(rayStart, rayForward, rayLength, nullptr);
 		m_map->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
 	}
 
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHT_MOUSE_BUTTON))
+	if (m_playerMode == PLAYER_MODE_CAMERA && g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHT_MOUSE_BUTTON))
 	{
 		Vec3 rayStart = m_cameraPosition;
 		Vec3 rayForward = GetCameraForward();
 		float rayLength = 0.25f;
 
 		Actor* actorToIgnore = GetActor();
-		RaycastResult3D result = m_map->RaycastAll(rayStart, rayForward, rayLength, actorToIgnore);
+		RaycastResult3D result = m_map->RaycastAll(rayStart, rayForward, rayLength, nullptr);
 		m_map->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
 	}
 }

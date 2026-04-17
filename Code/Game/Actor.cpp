@@ -520,10 +520,6 @@ void Actor::OnCollide(Actor* collidedActor)
 	if (m_actorDefinition->m_canDieOnCollision)
 	{
 		TakeDamage(collidedActor, MAX_DAMAGE);
-		DebugAddMessage(Stringf("%s collided with %s",
-			m_actorDefinition ? m_actorDefinition->m_name.c_str() : "Unknown",
-			collidedActor && collidedActor->m_actorDefinition ? collidedActor->m_actorDefinition->m_name.c_str() : "Unknown"),
-			1.f, Rgba8::RED, Rgba8::RED);
 	}
 
 	// Take damage

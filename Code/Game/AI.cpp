@@ -2,7 +2,6 @@
 
 #include "Game/Actor.hpp"
 #include "Game/ActorHandle.hpp"
-#include <Engine/Renderer/DebugRenderer.hpp>
 
 //------------------------------------------------------------------------------------------------
 void AI::Update(float deltaSeconds)
@@ -58,6 +57,7 @@ void AI::Update(float deltaSeconds)
 	Vec3 toTarget = target->GetPosition() - self->GetPosition();
 	float distanceToTarget = toTarget.GetLength();
 
+
 	Vec3 desiredDir = toTarget;
 	desiredDir.z = 0.f;
 
@@ -96,7 +96,7 @@ void AI::Update(float deltaSeconds)
 
 		if (m_movementCooldownTimer <= 0.f && distanceToTarget > stopDistance)
 		{
-			self->MoveInDirection(forwardDir, self->m_actorDefinition->m_walkSpeed);
+			self->MoveInDirection(forwardDir, self->m_actorDefinition->m_runSpeed);
 		}
 	}
 	else
@@ -105,7 +105,7 @@ void AI::Update(float deltaSeconds)
 		float slowRadius = 1.0f;
 		if (distanceToTarget > slowRadius)
 		{
-			self->MoveInDirection(forwardDir, self->m_actorDefinition->m_walkSpeed);
+			self->MoveInDirection(forwardDir, self->m_actorDefinition->m_runSpeed);
 		}
 	}
 }
