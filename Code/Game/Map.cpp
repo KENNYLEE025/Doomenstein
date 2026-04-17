@@ -298,37 +298,47 @@ void Map::CollideActors(Actor* actorA, Actor* actorB)
 	{
 		return;
 	}
+	if (actorA->m_owner != nullptr && actorB->m_owner != nullptr)
+	{
+		return;
+	}
 
-	float aMinZ = actorA->GetPosition().z;
-	float aMaxZ = actorA->GetPosition().z + actorA->getPhysicsHeight();
+	float actorAMinZ = actorA->GetPosition().z;
+	float actorAMaxZ = actorA->GetPosition().z + actorA->getPhysicsHeight();
 
-	float bMinZ = actorB->GetPosition().z;
-	float bMaxZ = actorB->GetPosition().z + actorB->getPhysicsHeight();
+	float actorBMinZ = actorB->GetPosition().z;
+	float actorBMaxZ = actorB->GetPosition().z + actorB->getPhysicsHeight();
 
-	bool doZDiscsOverlap = (aMinZ < bMaxZ) && (bMinZ < aMaxZ);
+	bool doZDiscsOverlap = (actorAMinZ < actorBMaxZ) && (actorBMinZ < actorAMaxZ);
 	if (!doZDiscsOverlap)
 	{
 		return;
 	}
 
-	Vec2 posA(actorA->GetPosition().x, actorA->GetPosition().y);
-	Vec2 posB(actorB->GetPosition().x, actorB->GetPosition().y);
+	Vec2 actorPositionA(actorA->GetPosition().x, actorA->GetPosition().y);
+	Vec2 actorPositionB(actorB->GetPosition().x, actorB->GetPosition().y);
 
+	bool doXYOverlap = DoDiscsOverlap(actorPositionA, actorA->getPhysicsRadius(), actorPositionB, actorB->getPhysicsRadius());
+	if (!doXYOverlap)
+	{
+		return;
+
+	}
 	if (actorA->IsStatic())
 	{
-		PushDiscOutOfFixedDisc2D(posB, actorB->getPhysicsRadius(), posA, actorA->getPhysicsRadius());
+		PushDiscOutOfFixedDisc2D(actorPositionB, actorB->getPhysicsRadius(), actorPositionA, actorA->getPhysicsRadius());
 	}
 	else if (actorB->IsStatic())
 	{
-		PushDiscOutOfFixedDisc2D(posA, actorA->getPhysicsRadius(), posB, actorB->getPhysicsRadius());
+		PushDiscOutOfFixedDisc2D(actorPositionA, actorA->getPhysicsRadius(), actorPositionB, actorB->getPhysicsRadius());
 	}
 	else
 	{
-		PushDiscsOutOfEachOther2D(posA, actorA->getPhysicsRadius(), posB, actorB->getPhysicsRadius());
+		PushDiscsOutOfEachOther2D(actorPositionA, actorA->getPhysicsRadius(), actorPositionB, actorB->getPhysicsRadius());
 	}
 
-	actorA->SetPosition(Vec3(posA.x, posA.y, actorA->GetPosition().z));
-	actorB->SetPosition(Vec3(posB.x, posB.y, actorB->GetPosition().z));
+	actorA->SetPosition(Vec3(actorPositionA.x, actorPositionA.y, actorA->GetPosition().z));
+	actorB->SetPosition(Vec3(actorPositionB.x, actorPositionB.y, actorB->GetPosition().z));
 
 	actorA->OnCollide(actorB);
 	actorB->OnCollide(actorA);
@@ -339,6 +349,7 @@ void Map::CollideActorsWithMap()
 {
 	for (Actor* actor : m_actors)
 	{
+
 		if (actor)
 		{
 			CollideActorsWithMap(actor);
@@ -349,39 +360,104 @@ void Map::CollideActorsWithMap()
 //--------------------------------------------------------------------------------------------------------------
 void Map::CollideActorsWithMap(Actor* actor)
 {
-	if (!actor) return;
-
-	int tileX = RoundDownToInt(actor->GetPosition().x);
-	int tileY = RoundDownToInt(actor->GetPosition().y);
-
-	for (int offsetY = -1; offsetY <= 1; offsetY++)
+	if (!actor || actor->m_actorDefinition == nullptr)
 	{
-		for (int offsetX = -1; offsetX <= 1; offsetX++)
+		return;
+	}
+
+	if (!actor->m_isAlive || actor->m_isDestroyed)
+	{
+		return;
+	}
+
+	if (!actor->m_actorDefinition->m_canCollideWithWorld)
+	{
+		return;
+	}
+
+	const int maxPushPasses = 4;
+
+	for (int passIndex = 0; passIndex < maxPushPasses; passIndex++)
+	{
+		bool wasPushedThisPass = false;
+
+		int tileX = RoundDownToInt(actor->GetPosition().x);
+		int tileY = RoundDownToInt(actor->GetPosition().y);
+
+		for (int offsetY = -1; offsetY <= 1; offsetY++)
 		{
-			int checkX = tileX + offsetX;
-			int checkY = tileY + offsetY;
-
-			Tile const* tile = GetTile(checkX, checkY);
-			if (!tile || !tile->IsSolid())
+			for (int offsetX = -1; offsetX <= 1; offsetX++)
 			{
-				continue;
+				int checkX = tileX + offsetX;
+				int checkY = tileY + offsetY;
+
+				Tile const* tile = GetTile(checkX, checkY);
+				if (!tile || !tile->IsSolid())
+				{
+					continue;
+				}
+
+				AABB3 tileBounds3D = GetTileBounds(checkX, checkY);
+
+				float actorMinZ = actor->GetPosition().z;
+				float actorMaxZ = actor->GetPosition().z + actor->getPhysicsHeight();
+				float tileMinZ = tileBounds3D.m_mins.z;
+				float tileMaxZ = tileBounds3D.m_maxs.z;
+
+				bool overlapsInZ = (actorMinZ < tileMaxZ) && (tileMinZ < actorMaxZ);
+				if (!overlapsInZ)
+				{
+					continue;
+				}
+
+				AABB2 tileBounds2D(
+					tileBounds3D.m_mins.x,
+					tileBounds3D.m_mins.y,
+					tileBounds3D.m_maxs.x,
+					tileBounds3D.m_maxs.y
+				);
+
+				Vec3 oldPos3D = actor->GetPosition();
+				Vec2 actorPositionXY(oldPos3D.x, oldPos3D.y);
+
+				bool wasPushed = PushDiscOutOfFixedAABB2D(
+					actorPositionXY,
+					actor->getPhysicsRadius(),
+					tileBounds2D
+				);
+
+				if (wasPushed)
+				{
+					Vec3 newPos3D(actorPositionXY.x, actorPositionXY.y, oldPos3D.z);
+					Vec3 correction = newPos3D - oldPos3D;
+
+					actor->SetPosition(newPos3D);
+					wasPushedThisPass = true;
+
+					// Kill velocity in the axis we corrected on.
+					if (fabsf(correction.x) > 0.0001f)
+					{
+						actor->m_velocity.x = 0.f;
+					}
+					if (fabsf(correction.y) > 0.0001f)
+					{
+						actor->m_velocity.y = 0.f;
+					}
+
+					if (actor->m_actorDefinition->m_canDieOnCollision)
+					{
+						actor->m_isAlive = false;
+						actor->m_corpseTimer = 0.f;
+						return;
+					}
+				}
 			}
+		}
 
-			AABB3 tileBounds3D = GetTileBounds(checkX, checkY);
-
-			float actorMinZ = actor->GetPosition().z;
-			float actorMaxZ = actor->GetPosition().z + actor->getPhysicsHeight();
-			float tileMinZ = tileBounds3D.m_mins.z;
-			float tileMaxZ = tileBounds3D.m_maxs.z;
-
-			bool overlapsInZ = (actorMinZ < tileMaxZ) && (tileMinZ < actorMaxZ);
-			if (!overlapsInZ)	continue;
-
-			AABB2 tileBounds2D(tileBounds3D.m_mins.x, tileBounds3D.m_mins.y, tileBounds3D.m_maxs.x, tileBounds3D.m_maxs.y);
-
-			Vec2 actorPos2D(actor->GetPosition().x, actor->GetPosition().y);
-			PushDiscOutOfFixedAABB2D(actorPos2D, actor->getPhysicsRadius(), tileBounds2D);
-			actor->SetPosition(Vec3(actorPos2D.x, actorPos2D.y, actor->GetPosition().z));
+		// If nothing pushed us this pass, we are done.
+		if (!wasPushedThisPass)
+		{
+			break;
 		}
 	}
 
@@ -754,6 +830,12 @@ void Map::RenderPlayerUI() const
 	for (int actorIndex = 0; actorIndex < (int)m_actors.size(); actorIndex++)
 	{
 		Actor* actor = m_actors[actorIndex];
+		
+		if (actor == nullptr)
+		{
+			continue;
+		}
+
 		Player* playerController = dynamic_cast<Player*>(actor->m_controller);
 		if (playerController != nullptr)
 		{
@@ -1064,9 +1146,18 @@ void Map::CollideActorWithFloorAndCeiling(Actor* actor) const
 		return;
 	}
 
-	Vec3 pos = actor->GetPosition();
-	CollideZCylinderWithFloorAndCeiling(pos, actor->getPhysicsHeight());
-	actor->SetPosition(pos);
+	Vec3 oldPosition = actor->GetPosition();
+	Vec3 newPosition = oldPosition;
+
+	CollideZCylinderWithFloorAndCeiling(newPosition, actor->getPhysicsHeight());
+	actor->SetPosition(newPosition);
+
+	bool collidedWithFloorOrCeiling = (newPosition.x != oldPosition.x) || (newPosition.y != oldPosition.y) || (newPosition.z != oldPosition.z);
+	if (collidedWithFloorOrCeiling && actor->m_actorDefinition->m_canDieOnCollision)
+	{
+		actor->m_isAlive = false;
+		actor->m_corpseTimer = 0.f;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

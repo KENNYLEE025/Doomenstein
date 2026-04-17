@@ -44,8 +44,11 @@ public:
 	void MoveInDirection(Vec3 direction, float moveSpeed);		// Move in a specified direction at a specified speed. Movement will be done by physics simulation so add a force to make the actor move. Force should be equal in magnitude to the speed times our drag, to give us enough acceleration to overcome drag. Caller is trusted to set a speed within our limits.
 	void TurnInDirection(Vec3 direction, float turnSpeed);		// Turn in the shortest possible path in the supplied direction, up to a maximum that must also be provided. Set the actor orientation directly rather than using angular velocity or other physics simulation. The caller is trusted to determine the maximum amount to turn based on turn rate and delta seconds. 
 
+	int GetActiveWeaponIndex() const;
 	void EquipWeapon(Weapon* weapon);	
 	void EquipWeapon(int weaponIndex);
+	void EquipNextWeapon();
+	void EquipPreviousWeapon();
 
 	void Render() const;
 	Mat44 GetModelMatrix() const;

@@ -6,7 +6,7 @@
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/RaycastUtils.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
-#include "Engine/Core/Time.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Weapon::Weapon()
@@ -54,7 +54,7 @@ void Weapon::FireWeapon()
 	}
 
 	Vec3 forward = m_owner->GetOrientation().GetForwardDir_IFwd_JLeft_KUp().GetNormalized();
-	Vec3 fireStart = ownerPosition + Vec3(0.f, 0.f, eyeHeight);
+	Vec3 fireStart = ownerPosition + Vec3(0.f, 0.f, eyeHeight * 0.85f);
 
 	FireRays(map, fireStart);
 	FireProjectiles(map, fireStart);
@@ -144,20 +144,23 @@ void Weapon::FireProjectiles(Map* map, Vec3 const& fireStart)
 			continue;
 		}
 
+
 		Vec3 projectileDir = GetRandomDirectionInCone(m_weaponDefinition->m_projectileCone).GetNormalized();
+		float yawDegrees = Atan2Degrees(projectileDir.y, projectileDir.x);
+		float pitchDegrees = -Atan2Degrees(projectileDir.z, Vec2(projectileDir.x, projectileDir.y).GetLength());
+
+		float spawnForwardOffset = m_owner->getPhysicsRadius() + 0.15f;
 
 		SpawnInfo spawnInfo;
 		spawnInfo.m_definition = m_weaponDefinition->m_projectileActor;
 		spawnInfo.m_actorName = m_weaponDefinition->m_projectileActor->m_name;
-		spawnInfo.m_position = fireStart;
-		spawnInfo.m_orientation = m_owner->GetOrientation();
+		spawnInfo.m_position = fireStart + (projectileDir * spawnForwardOffset);
+		spawnInfo.m_orientation = EulerAngles(yawDegrees, pitchDegrees, 0.f);
 		spawnInfo.m_velocity = projectileDir * m_weaponDefinition->m_projectileSpeed;
+		spawnInfo.m_owner = m_owner;
 
 		Actor* projectile = map->SpawnActor(spawnInfo);
-		if (projectile != nullptr)
-		{
-			projectile->m_owner = m_owner;
-		}
+		GUARANTEE_OR_DIE(projectile == nullptr || projectile->m_owner == m_owner, "Projectile owner was not propagated through SpawnInfo");
 	}
 }
 
@@ -168,7 +171,7 @@ void Weapon::FireMelee(Map* map, Vec3 const& forward)
 	for (int meleeIndex = 0; meleeIndex < m_weaponDefinition->m_meleeCount; meleeIndex++)
 	{
 		Actor* bestTarget = nullptr;
-		float bestDist = m_weaponDefinition->m_meleeRange;
+		float bestDistance = m_weaponDefinition->m_meleeRange;
 
 		for (Actor* actor : map->m_actors)
 		{
@@ -203,9 +206,9 @@ void Weapon::FireMelee(Map* map, Vec3 const& forward)
 				continue;
 			}
 
-			if (dist < bestDist)
+			if (dist < bestDistance)
 			{
-				bestDist = dist;
+				bestDistance = dist;
 				bestTarget = actor;
 			}
 		}

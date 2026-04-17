@@ -33,6 +33,7 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 	m_velocity = spawnInfo.m_velocity;
 	m_orientation = spawnInfo.m_orientation;
 	m_actorDefinition = spawnInfo.m_definition;
+	m_owner = spawnInfo.m_owner;
 
 	GUARANTEE_OR_DIE(m_actorDefinition != nullptr, "Actor spawned with null definition");
 
@@ -115,6 +116,8 @@ void Actor::Update([[maybe_unused]] float deltaSeconds)
 		OnActorDeath(deltaSeconds);
 		return;
 	}
+
+
 	if (m_controller != nullptr)
 	{
 		AI* aiController = dynamic_cast<AI*>(m_controller);
@@ -179,7 +182,10 @@ void Actor::Attack()
 //-------------------------------------------------------------------------
 void Actor::TakeDamage(Actor* damagedBy, float amount)
 {
-	if (!m_isAlive)	return;
+	if (!m_isAlive || m_isDestroyed || m_actorDefinition == nullptr)
+	{
+		return;
+	}
 
 	m_health -= (int)amount;
 
@@ -275,29 +281,45 @@ void Actor::RenderDebugActor() const
 
 	if (forward.GetLengthSquared() > 0.f)
 	{
-		forward.GetNormalized();
+		forward = forward.GetNormalized();
 		angularOffsetDegrees = Atan2Degrees(forward.y, forward.x);
+	}
+	else
+	{
+		forward = Vec3(1.f, 0.f, 0.f);
 	}
 
 	int numSlices = 32;
 
-	AddVertsForHitbox3D(solidVerts, bottom, top, m_actorDefinition->m_physicsRadius, m_debugActorColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
+	Rgba8 solidColor = m_debugActorColor;
+	if (!m_isAlive)
+	{
+		solidColor.r = (unsigned char)(solidColor.r * 0.4f);
+		solidColor.g = (unsigned char)(solidColor.g * 0.4f);
+		solidColor.b = (unsigned char)(solidColor.b * 0.4f);
+	}
+
+	AddVertsForHitbox3D(solidVerts, bottom, top, m_actorDefinition->m_physicsRadius, solidColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
 	AddVertsForHitbox3D(wireVerts, bottom, top, m_actorDefinition->m_physicsRadius, wireColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
 
-	float eyeHeight = m_actorDefinition->m_eyeHeight;
-	float bodyRadius = m_actorDefinition->m_physicsRadius;
+	bool isProjectile = (m_owner != nullptr);
+	if (!isProjectile)
+	{
+		float eyeHeight = m_actorDefinition->m_eyeHeight;
+		float bodyRadius = m_actorDefinition->m_physicsRadius;
 
-	// Beak dimensions
-	float beakRadius = bodyRadius * 0.22f;
-	float beakLength = bodyRadius * 1.10f;
+		// Beak dimensions
+		float beakRadius = bodyRadius * 0.22f;
+		float beakLength = bodyRadius * 1.10f;
 
-	// Start the beak fully outside the cylinder
-	Vec3 eyePos = m_position + Vec3(0.f, 0.f, eyeHeight);
-	Vec3 beakStart = eyePos + forward * bodyRadius;
-	Vec3 beakEnd = beakStart + forward * (beakLength * 0.5f);
+		// Start the beak fully outside the cylinder
+		Vec3 eyePos = m_position + Vec3(0.f, 0.f, eyeHeight);
+		Vec3 beakStart = eyePos + forward * bodyRadius;
+		Vec3 beakEnd = beakStart + forward * (beakLength * 0.5f);
 
-	AddVertsForBeak3D(solidVerts, beakStart, beakEnd, beakRadius, m_debugActorColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
-	AddVertsForBeak3D(wireVerts, beakStart, beakEnd, beakRadius, wireColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
+		AddVertsForBeak3D(solidVerts, beakStart, beakEnd, beakRadius, m_debugActorColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
+		AddVertsForBeak3D(wireVerts, beakStart, beakEnd, beakRadius, wireColor, AABB2::ZERO_TO_ONE, numSlices, angularOffsetDegrees);
+	}
 
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 	g_engine->m_renderer->SetBindings(nullptr, nullptr);
@@ -480,10 +502,16 @@ float Actor::getPhysicsHeight() const
 	return m_actorDefinition->m_physicsHeight;
 }
 
+//-------------------------------------------------------------------------
 void Actor::OnCollide(Actor* collidedActor)
 {
 	float const MAX_DAMAGE = 999999.f;
 
+	if (m_owner == collidedActor)
+	{
+		return;
+
+	}
 	if (collidedActor == nullptr || !m_isAlive || m_actorDefinition == nullptr)
 	{
 		return;
@@ -492,15 +520,22 @@ void Actor::OnCollide(Actor* collidedActor)
 	if (m_actorDefinition->m_canDieOnCollision)
 	{
 		TakeDamage(collidedActor, MAX_DAMAGE);
+		DebugAddMessage(Stringf("%s collided with %s",
+			m_actorDefinition ? m_actorDefinition->m_name.c_str() : "Unknown",
+			collidedActor && collidedActor->m_actorDefinition ? collidedActor->m_actorDefinition->m_name.c_str() : "Unknown"),
+			1.f, Rgba8::RED, Rgba8::RED);
 	}
 
+	// Take damage
 	if (m_actorDefinition->m_damageOnCollision.m_max > 0.f)
 	{
 		FloatRange randomDamageAmount = m_actorDefinition->m_damageOnCollision;
 		float damage = g_rng->RollRandomFloatInRange(randomDamageAmount.m_min, randomDamageAmount.m_max);
-		collidedActor->TakeDamage(this, damage);
+		Actor* damageSource = (m_owner != nullptr) ? m_owner : this;
+		collidedActor->TakeDamage(damageSource, damage);
 	}
 
+	// Add impulse
 	if (m_actorDefinition->m_impulseOnCollision > 0.f)
 	{
 		Vec3 forward = m_orientation.GetForwardDir_IFwd_JLeft_KUp();
@@ -526,11 +561,8 @@ void Actor::OnUnpossessed()
 		return;
 	}
 
-	if (m_aiController != nullptr)
+	if (m_aiController != nullptr && m_controller == nullptr)
 	{
-		Player* playerController = dynamic_cast<Player*>(m_controller);
-		UNUSED(playerController);
-
 		if (m_controller == nullptr)
 		{
 			m_aiController->m_map = m_map;
@@ -574,7 +606,20 @@ void Actor::TurnInDirection(Vec3 direction, float turnSpeed)
 	m_orientation.m_yawDegrees += clampedDistanceToGoalYawDegrees;
 }
 
+//-------------------------------------------------------------------------
+int Actor::GetActiveWeaponIndex() const
+{
+	for (int i = 0; i < (int)m_weapons.size(); i++)
+	{
+		if (m_weapons[i] == m_activeWeapon)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
 
+//-------------------------------------------------------------------------
 void Actor::EquipWeapon(Weapon* weapon)
 {
 	if (weapon == nullptr)	return;
@@ -589,6 +634,7 @@ void Actor::EquipWeapon(Weapon* weapon)
 	}
 }
 
+//-------------------------------------------------------------------------
 void Actor::EquipWeapon(int weaponIndex)
 {
 	if (weaponIndex < 0 || weaponIndex >= (int)m_weapons.size())
@@ -597,4 +643,47 @@ void Actor::EquipWeapon(int weaponIndex)
 	}
 
 	m_activeWeapon = m_weapons[weaponIndex];
+}
+
+//-------------------------------------------------------------------------
+void Actor::EquipNextWeapon()
+{
+	if (m_weapons.empty())
+	{
+		return;
+	}
+
+	int currentIndex = GetActiveWeaponIndex();
+	if (currentIndex < 0)
+	{
+		m_activeWeapon = m_weapons[0];
+		return;
+	}
+
+	int nextIndex = (currentIndex + 1) % (int)m_weapons.size();
+	m_activeWeapon = m_weapons[nextIndex];
+}
+
+//-------------------------------------------------------------------------
+void Actor::EquipPreviousWeapon()
+{
+	if (m_weapons.empty())
+	{
+		return;
+	}
+
+	int currentIndex = GetActiveWeaponIndex();
+	if (currentIndex < 0)
+	{
+		m_activeWeapon = m_weapons[0];
+		return;
+	}
+
+	int prevIndex = currentIndex - 1;
+	if (prevIndex < 0)
+	{
+		prevIndex = (int)m_weapons.size() - 1;
+	}
+
+	m_activeWeapon = m_weapons[prevIndex];
 }

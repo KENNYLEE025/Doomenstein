@@ -90,6 +90,23 @@ void Player::UpdateInput(float deltaSeconds)
 		SwitchPlayerMode();
 	}
 
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFTARROW))
+	{
+		Actor* actor = GetActor();
+		if (actor != nullptr)
+		{
+			actor->EquipPreviousWeapon();
+		}
+	}
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHTARROW))
+	{
+		Actor* actor = GetActor();
+		if (actor != nullptr)
+		{
+			actor->EquipNextWeapon();
+		}
+	}
+
 	if (m_playerMode == PLAYER_MODE_CAMERA)
 	{
 		UpdateCameraInput(deltaSeconds);
@@ -141,20 +158,24 @@ void Player::UpdateCamera()
 	Vec3 actorPosition = actor->GetPosition();
 	EulerAngles actorOrientation = actor->GetOrientation();
 
-	// TODO: FIX Simple death camera drop:
-	// for now, when dead, place camera halfway down toward the ground.
-	if (!actor->m_isDestroyed)
+	float cameraZ = actorPosition.z + eyeHeight;
+	if (!actor->m_isAlive)
 	{
-		eyeHeight *= 0.75f;
+		float deathDropDuration = 1.f;
+		float t = GetClamped(actor->m_corpseTimer / deathDropDuration, 0.f, 1.f);
+
+		float startZ = actorPosition.z + eyeHeight;
+		float endZ = actorPosition.z;
+
+		cameraZ = Interpolate(startZ, endZ, t);
 	}
 
-	Vec3 eyePosition = actorPosition + Vec3(0.f, 0.f, eyeHeight);
+	Vec3 cameraPosition(actorPosition.x, actorPosition.y, cameraZ);
 
 	m_camera.SetPerspectiveView(clientAspect, fovDegrees, 0.1f, 100.f);
-	m_camera.SetPositionAndOrientation(eyePosition, actorOrientation);
+	m_camera.SetPositionAndOrientation(cameraPosition, actorOrientation);
 
-	// Keep these synced so UI/debug code that still reads m_cameraPosition/orientation stays correct.
-	m_cameraPosition = eyePosition;
+	m_cameraPosition = cameraPosition;
 	m_cameraOrientation = actorOrientation;
 }
 
