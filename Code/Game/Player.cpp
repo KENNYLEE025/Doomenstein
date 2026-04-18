@@ -232,7 +232,6 @@ void Player::UpdateDebugRaycasts()
 		Vec3 rayForward = GetCameraForward();
 		float rayLength = 10.f;
 
-		Actor* actorToIgnore = GetActor();
 		RaycastResult3D result = m_map->RaycastAll(rayStart, rayForward, rayLength, nullptr);
 		m_map->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
 	}
@@ -243,7 +242,6 @@ void Player::UpdateDebugRaycasts()
 		Vec3 rayForward = GetCameraForward();
 		float rayLength = 0.25f;
 
-		Actor* actorToIgnore = GetActor();
 		RaycastResult3D result = m_map->RaycastAll(rayStart, rayForward, rayLength, nullptr);
 		m_map->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
 	}
