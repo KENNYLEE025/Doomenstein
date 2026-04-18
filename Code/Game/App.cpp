@@ -49,29 +49,33 @@ void App::AddTextToDevConsole()
 {
 	Rgba8 headerColor = g_engine->m_console->COLOR_INFO_MINOR;
 	Rgba8 commandLineColor = g_engine->m_console->COLOR_INFO_MAJOR;
-	g_engine->m_console->AddLine("Game Controls", headerColor);
-	g_engine->m_console->AddLine("Mouse x - axis: Right stick x-axis:	Yaw", commandLineColor);
-	g_engine->m_console->AddLine("Mouse y - axis: Right stick y-axis:	Pitch", commandLineColor);
-	g_engine->m_console->AddLine("Q / E	/ Left trigger / right trigger: 	Roll", commandLineColor);
-	g_engine->m_console->AddLine("A / D	/ Left stick x - axis: Move left or right, relative to player orientation", commandLineColor);
-	g_engine->m_console->AddLine("W / S	/ Left stick y - axis: Move forward or back, relative to player orientation", commandLineColor);
-	g_engine->m_console->AddLine("Z / C	/ Left shoulder / right shoulder: Move down or up, relative to the world", commandLineColor);
+	g_engine->m_console->AddLine("Actor Mode Controls", headerColor);
+	g_engine->m_console->AddLine("Mouse              - Move Player", commandLineColor);
+	g_engine->m_console->AddLine("W/S                - Move forwards/backwards", commandLineColor);
+	g_engine->m_console->AddLine("A/D                - Strafe left/right", commandLineColor);
+	g_engine->m_console->AddLine("Shift              - Hold to sprint", commandLineColor);
+	g_engine->m_console->AddLine("1	                 - Switch weapon to pistol", commandLineColor);
+	g_engine->m_console->AddLine("2                  - Switch weapon to plasma rifle", commandLineColor);
+	g_engine->m_console->AddLine("Camera Mode Controls", headerColor);
+	g_engine->m_console->AddLine("Z/C                - Move up/down", commandLineColor);
+	g_engine->m_console->AddLine("Q/E                - Roll", commandLineColor);
 	g_engine->m_console->AddLine("Debug Controls", headerColor);
-	g_engine->m_console->AddLine("H	/ Start button: Reset position and orientation to zero", commandLineColor);
-	g_engine->m_console->AddLine("Shift	/ A button: Increase speed by a factor of 15 while held", commandLineColor);
-	g_engine->m_console->AddLine("Left Mouse Button: Cast ray line with length 10", commandLineColor);
-	g_engine->m_console->AddLine("Right Mouse Button: Cast ray line with length 0.25", commandLineColor);
-	g_engine->m_console->AddLine("F1: Toggle Projectile/Camera controls", commandLineColor);
-	g_engine->m_console->AddLine("F2/F3: Move Sun Direction", commandLineColor);
-	g_engine->m_console->AddLine("F4/F5: Increase/Decrease Sun Intensity", commandLineColor);
-	g_engine->m_console->AddLine("F6/F7: Increase/Decrease Ambient Intensity", commandLineColor);
+	g_engine->m_console->AddLine("F                  - Toggle actor/camera mode", commandLineColor);
+	g_engine->m_console->AddLine("H                  - Reset position and orientation to zero", commandLineColor);
+	g_engine->m_console->AddLine("N	                 - Possess next actor", commandLineColor);
+	g_engine->m_console->AddLine("Left Mouse Button  - Cast ray line with length 10", commandLineColor);
+	g_engine->m_console->AddLine("Right Mouse Button - Cast ray line with length 0.25", commandLineColor);
+	g_engine->m_console->AddLine("F2/F3	             - Move Sun Direction", commandLineColor);
+	g_engine->m_console->AddLine("F4/F5	             - Increase/Decrease Sun Intensity", commandLineColor);
+	g_engine->m_console->AddLine("F6/F7	             - Increase/Decrease Ambient Intensity", commandLineColor);
+	g_engine->m_console->AddLine("TILDE	             - Open Dev Console", commandLineColor);
+	g_engine->m_console->AddLine("Space	             - Start Game", commandLineColor);
+	g_engine->m_console->AddLine("Escape             - Exit Game / Quit Game", commandLineColor);
 
 	EventArgs args;
 	g_engine->m_console->AddLine("Type help for a list of commands", headerColor);
 	g_engine->m_events->FireEvent("help", args);
 	g_engine->m_console->AddLine("Debug Renderer Commands", headerColor);
-	g_engine->m_console->AddLine("DebugRenderClear - clears debug objects", commandLineColor);
-	g_engine->m_console->AddLine("DebugRenderToggle - toggles debug objects", commandLineColor);
 }
 
 //-------------------------------------------------------------------------
