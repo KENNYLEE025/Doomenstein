@@ -69,7 +69,6 @@ void AI::Update(float deltaSeconds)
 	float maxTurnThisFrame = self->m_actorDefinition->m_turnSpeed * deltaSeconds;
 	self->TurnInDirection(desiredDir, maxTurnThisFrame);
 
-	// Move using current facing direction, not desiredDir
 	Vec3 forwardDir = self->GetOrientation().GetForwardDir_IFwd_JLeft_KUp();
 	forwardDir.z = 0.f;
 

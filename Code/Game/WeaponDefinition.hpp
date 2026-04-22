@@ -1,7 +1,11 @@
 #pragma once
 
+#include "Engine/Audio/AudioSystem.hpp"
 #include "Engine/Core/XmlUtils.hpp"
 #include "Engine/Math/FloatRange.hpp"
+#include "Engine/Renderer/Texture.hpp"
+#include "Engine/Renderer/Shader.hpp"
+#include "Engine/Renderer/SpriteSheet.hpp"
 
 #include <string>
 #include <vector>
@@ -54,6 +58,27 @@ public:
 	float m_meleeArc = 0.f;								// Arc in which melee attacks occur, in degrees.
 	FloatRange  m_meleeDamage = FloatRange::ZERO;		// Minimum and maximum damage expressed as a float range. Each melee attack should do a random amount of damage in this range.
 	float m_meleeImpulse = 0.f;							// The amount of impulse to impart to any actor hit by a melee attack. Impulse should be in the forward direction of the firing actor.
+
+	// ------------------------------------------------------------------------------------------------------------------------------
+	// HUD Weapon 
+	Shader* m_hudShader = nullptr;
+	Texture* m_baseTexture = nullptr;
+	Texture* m_recticleTexture = nullptr;
+	Vec2 m_recticleSize = Vec2(1.f, 1.f);
+	Vec2 m_spriteSize = Vec2(1.f, 1.f);
+	Vec2 m_spritePivot = Vec2(0.5f, 0.f);
+
+	// ------------------------------------------------------------------------------------------------------------------------------
+	// Animation
+	Shader* m_animationShader = nullptr;
+	SpriteSheet* m_spriteSheet = nullptr;
+	Vec2 m_cellCount = Vec2(1.f, 1.f);
+	float m_secondsPerFrame = 1.f;
+	int m_startFrame = 0;
+	int m_endFrame = 0;
+
+	SoundID m_soundID;
+	SoundID m_soundName;
 
 public:
 	static std::vector<WeaponDefinition*> s_definitions;

@@ -1,9 +1,8 @@
 #pragma once
 
-#include "Game/Tile.hpp"
-
 #include "Game/TileDefinition.hpp"
 #include "Engine/Math/IntVec2.hpp"
+
 //-------------------------------------------------------------------------
 class Tile
 {

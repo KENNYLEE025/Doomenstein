@@ -1,4 +1,3 @@
-
 #include "Game/Actor.hpp"
 #include "Game/Player.hpp"
 #include "Engine/Core/Engine.hpp"
@@ -10,17 +9,6 @@
 
 #include <Vector>
 #include "Game/App.hpp"
-
-Actor::Actor()
-{
-
-}
-
-//-------------------------------------------------------------------------
-Actor::Actor(Map* owner)
-	: m_map(owner)
-{
-}
 
 //-------------------------------------------------------------------------
 Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
@@ -222,6 +210,8 @@ void Actor::Render() const
 
     Player* playerController = dynamic_cast<Player*>(m_controller);
     if (playerController != nullptr && playerController->m_playerMode == PLAYER_MODE_ACTOR) return;
+	// Get model matrix
+
 	RenderDebugActor();
 	
 }
@@ -250,12 +240,6 @@ void Actor::SetOrientation(EulerAngles orientation)
 void Actor::SetColor(Rgba8 color)
 {
 	m_debugActorColor = color;
-}
-
-//-------------------------------------------------------------------------
-void Actor::SetIsStatic(bool isStatic)
-{
-	m_isStatic = isStatic;
 }
 
 //-------------------------------------------------------------------------
@@ -484,9 +468,8 @@ Rgba8 Actor::GetColor() const
 	return m_debugActorColor;
 }
 
-//-------------------------------------------------------------------------
 bool Actor::IsStatic() const
-{ 
+{
 	return m_isStatic;
 }
 

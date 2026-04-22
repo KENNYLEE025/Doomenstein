@@ -1,8 +1,13 @@
 #pragma once
 
 #include "Game/WeaponDefinition.hpp"
+#include "Engine/Audio/AudioSystem.hpp"
 #include "Engine/Core/XmlUtils.hpp"
 #include "Engine/Math/FloatRange.hpp"
+#include "Engine/Math/MathUtils.hpp"
+#include "Engine/Math/Vec3.hpp"
+#include "Engine/Renderer/Shader.hpp"
+#include "Engine/Renderer/SpriteAnimDefinition.hpp"
 
 #include <string>
 #include <vector>
@@ -17,6 +22,49 @@ enum Faction
 };
 
 // ------------------------------------------------------------------------------------------------------------------------------
+enum ActorState
+{
+	WALK,
+	ATTACK,
+	HURT,
+	DEATH,
+	IDLE,
+	NUM_ACTOR_STATES
+};
+
+// ------------------------------------------------------------------------------------------------------------------------------
+struct ActorAnimationDirection
+{
+	// Direction
+	Vec3 m_facingVector = Vec3(1.f, 0.f, 0.f);
+
+	// 
+	// Animation
+	int m_startFrame = 0;
+	int m_endFrame = 0;
+};
+
+// ------------------------------------------------------------------------------------------------------------------------------
+struct ActorAnimationGroup
+{
+	// Animation Group
+	ActorState m_actorState = ActorState::IDLE;
+	bool m_canScaleBySpeed = false;
+	float m_secondsPerFrame = 1.f;
+	SpriteAnimPlaybackType m_playbackType = SpriteAnimPlaybackType::ONCE;
+	std::vector<ActorAnimationDirection> m_directions;
+};
+
+// ------------------------------------------------------------------------------------------------------------------------------
+struct ActorSoundDefinition
+{
+	std::string m_soundName;   // e.g. "Hurt"
+	std::string m_soundPath;   // e.g. "Data/Audio/DemonHurt.wav"
+
+	SoundID m_soundID = MISSING_SOUND_ID; // optional runtime-loaded
+};
+
+// ------------------------------------------------------------------------------------------------------------------------------
 class ActorDefinition
 {
 public:
@@ -27,12 +75,24 @@ public:
 
 	Faction AssignFaction(XmlElement const& element);
 
+	void ParseActorDefinitionAttributes(XmlElement const& element);
 	void ParseCollision(XmlElement const& element);
 	void ParsePhysics(XmlElement const& element);
 	void ParseCamera(XmlElement const& element);
 	void ParseAI(XmlElement const& element);
 	void ParseInventory(XmlElement const& element);
+	
+	void ParseVisuals(XmlElement const& element);
+	void ParseAnimationGroups(XmlElement const& element);
+	void ParseEachAnimationGroup(XmlElement const& element);
+	ActorAnimationDirection ParseDirection(XmlElement const& directionElement);
+	void ParseActorSounds(XmlElement const& element);
 
+private:
+	SpriteAnimPlaybackType GetPlaybackTypeFromString(std::string playbackMode) const;
+	BillboardType GetBillboardTypeByString(std::string billboardType) const;
+	ActorState GetActorStateFromString(std::string actorState) const;
+	
 public:
 	static void InitializeDefinitions(char const* xmlFilePath);
 	static ActorDefinition* GetByName(const std::string& name);
@@ -46,6 +106,8 @@ public:
 	float m_corpseLifetime = 0.f;						// Time that the actor should linger after death, in seconds. For purposes of playing death animations and effects.
 	Faction m_faction = NEUTRAL;						// Faction for the actor. Determines which actors are enemies for purposes of AI target selection.
 	bool m_canBePossessed = false;						// Determines whether this actor can be possessed, by either the player or an AI.
+
+	bool m_canDieOnSpawn = false;						// If true, this actor should die immediately upon spawning. Used to play hit effects by triggering their death animation.
 
 	// ---------------------------------------------------------------------------------------------------------------------------------------
 	// Collision										
@@ -81,6 +143,20 @@ public:
 	// Weapon
 	std::vector<WeaponDefinition*> m_weaponName;			// Definition name of the weapon to add to this actor when it is spawned.
 	std::vector<std::string> m_weaponNames;
+
+	// ---------------------------------------------------------------------------------------------------------------------------------------
+	// Visuals
+	IntVec2 m_actorSize = IntVec2(1, 1);
+	Vec2 m_actorPivot = Vec2(0.5f, 0.5f);
+	BillboardType m_billboardType = BillboardType::NONE;
+	bool m_canRenderLit = false;
+	bool m_canRenderRounded = false;
+	Shader* m_actorShader = nullptr;
+	SpriteSheet* m_actorSpriteSheet = nullptr;
+	IntVec2 m_cellCount = IntVec2(1, 1);
+
+	std::vector<ActorAnimationGroup> m_animationGroups;
+	std::vector<ActorSoundDefinition> m_sounds;
 
 public:
 	static std::vector<ActorDefinition*> s_definitions;

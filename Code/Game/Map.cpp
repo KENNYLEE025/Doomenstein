@@ -140,11 +140,8 @@ void Map::CreateGeometry()
 			if (tile->IsSolid())
 			{
 				AABB2 wallUVs = GetUVsForSpriteCoords(tileDef->m_wallCoords);
-
-				AddNorthWall(tileBounds, wallUVs);
-				AddSouthWall(tileBounds, wallUVs);
-				AddEastWall(tileBounds, wallUVs);
-				AddWestWall(tileBounds, wallUVs);
+				AddGeometryForWall(tileBounds, wallUVs);
+				
 			}
 			else
 			{
@@ -156,6 +153,15 @@ void Map::CreateGeometry()
 			}
 		}
 	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::AddGeometryForWall(const AABB3& bounds, const AABB2& UVs)
+{
+	AddNorthWall(bounds, UVs);
+	AddSouthWall(bounds, UVs);
+	AddEastWall(bounds, UVs);
+	AddWestWall(bounds, UVs);
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -746,7 +752,7 @@ void Map::AddQuadToBuffers(Vec3 const& p0, Vec3 const& p1, Vec3 const& p2, Vec3 
 //--------------------------------------------------------------------------------------------------------------
 void Map::AddNorthWall(AABB3 const& bounds, AABB2 const& UVs)
 {
-	Vec3 p0(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 p0(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);	
 	Vec3 p1(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
 	Vec3 p2(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
 	Vec3 p3(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_maxs.z);
@@ -923,12 +929,12 @@ RaycastResult3D Map::RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayF
 	}
 
 	// Top / bottom caps
-	RaycastResult3D capsResult = RaycastVsActorCaps(rayStart, fwd, rayLength, actorCenterXY, actorRadius, actorMinZ, actorMaxZ);
+	/*RaycastResult3D capsResult = RaycastVsActorCaps(rayStart, fwd, rayLength, actorCenterXY, actorRadius, actorMinZ, actorMaxZ);
 	if (capsResult.m_didImpact && capsResult.m_impactDist < closestDist)
 	{
 		closestResult = capsResult;
 		closestDist = capsResult.m_impactDist;
-	}
+	}*/
 
 	return closestResult;
 }

@@ -17,13 +17,13 @@
 
 class Controller;
 class Weapon;
+
 //-------------------------------------------------------------------------
 class Actor
 {
 public:
-	Actor();	// Create all weapons in our actor definition, add them to our inventory, and set our equipped weapon to be the first one in the list. Create an AI controller if we are AI enabled. Create geometry if we are visible.
-	Actor(Map* owner);
-	Actor(Map* owner, const SpawnInfo& spawnInfo);
+	Actor() = default;
+	Actor(Map* owner, const SpawnInfo& spawnInfo);				// Create all weapons in our actor definition, add them to our inventory, and set our equipped weapon to be the first one in the list. Create an AI controller if we are AI enabled. Create geometry if we are visible.
 	~Actor();
 	
 	void AssignActorDebugColor();
@@ -56,7 +56,6 @@ public:
 	void SetPosition(Vec3 position);
 	void SetOrientation(EulerAngles orientation);
 	void SetColor(Rgba8 color);
-	void SetIsStatic(bool isStatic);
 
 	void RenderDebugActor() const;
 	void AddVertsForHitbox3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
@@ -98,7 +97,6 @@ public:
 
 	int						m_health = 1;						// Current health.
 
-private:	// TODO: Delete as these may be unused
 	Rgba8					m_debugActorColor			= Rgba8::WHITE;
-	bool					m_isStatic				= false;
+	bool					m_isStatic = false;
 };

@@ -59,6 +59,7 @@ public:
 	void CreateTiles();
 	void CreateEachTile(Image const& mapImage, int x, int y);
 	void CreateGeometry();
+	void AddGeometryForWall(const AABB3& bounds, const AABB2& UVs);
 	void AddGeometryForFloor(const AABB3& bounds, const AABB2& UVs);
 	void AddGeometryForCeiling(const AABB3& bounds, const AABB2& UVs);
 	

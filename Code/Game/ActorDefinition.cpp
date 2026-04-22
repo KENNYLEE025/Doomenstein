@@ -1,6 +1,10 @@
 #include "Game/ActorDefinition.hpp"
 
 #include "Engine/Core/ErrorWarningAssert.hpp"
+#include "Engine/Core/Engine.hpp"
+#include "Engine/Core/FileUtils.hpp"
+
+#include <string>
 
 std::vector<ActorDefinition*> ActorDefinition::s_definitions;
 
@@ -14,18 +18,27 @@ ActorDefinition::ActorDefinition(XmlElement const& element)
 {
 	// ---------------------------------------------------------------------------------------------------------------------------------------
 	// Base stats
-	m_name = ParseXmlAttribute(element, "name", "");	
+	
+	ParseActorDefinitionAttributes(element);
+	ParseCollision(element);
+	ParsePhysics(element);
+	ParseCamera(element);
+	ParseAI(element);
+	ParseVisuals(element);
+	ParseActorSounds(element);
+	ParseInventory(element);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void ActorDefinition::ParseActorDefinitionAttributes(XmlElement const& element)
+{
+	m_name = ParseXmlAttribute(element, "name", "");
 	m_isVisible = ParseXmlAttribute(element, "visible", false);
 	m_health = ParseXmlAttribute(element, "health", 1);
 	m_corpseLifetime = ParseXmlAttribute(element, "corpseLifetime", 0.f);
 	m_faction = AssignFaction(element);
 	m_canBePossessed = ParseXmlAttribute(element, "canBePossessed", false);
-
-	ParseCollision(element);
-	ParsePhysics(element);
-	ParseCamera(element);
-	ParseAI(element);
-	ParseInventory(element);
+	m_canDieOnSpawn = ParseXmlAttribute(element, "dieOnSpawn", false);
 }
 
 //------------------------------------------------------------------------------------------------------------------------------
@@ -39,7 +52,6 @@ Faction ActorDefinition::AssignFaction(XmlElement const& element)
 
 	if (faction == "MARINE")		return MARINE;
 	if (faction == "DEMON")			return DEMON;
-	if (faction == "NEUTRAL")		return NEUTRAL;
 	
 	return NEUTRAL;
 }
@@ -139,6 +151,129 @@ void ActorDefinition::ParseInventory(XmlElement const& element)
 	}
 }
 
+//--------------------------------------------------------------------------------------------------------------
+void ActorDefinition::ParseVisuals(XmlElement const& element)
+{
+	XmlElement const* visualElement = element.FirstChildElement("Visuals");
+	if (visualElement == nullptr)
+	{
+		return;
+	}
+	
+	m_actorSize = ParseXmlAttribute(*visualElement, "size", m_actorSize);
+	m_actorPivot = ParseXmlAttribute(*visualElement, "pivot", m_actorPivot);
+	
+	std::string billboardTypeString = ParseXmlAttribute(*visualElement, "billboardType", "");
+	m_billboardType = GetBillboardTypeByString(billboardTypeString);
+
+	m_canRenderLit = ParseXmlAttribute(*visualElement, "renderLit", m_canRenderLit);
+	m_canRenderRounded = ParseXmlAttribute(*visualElement, "renderRounded", m_canRenderRounded);
+
+	std::string shaderPath = ParseXmlAttribute(*visualElement, "shader", "");
+	if (shaderPath.empty() || shaderPath == "Default")
+	{
+		m_actorShader = nullptr;
+	}
+	else
+	{
+		std::string shaderSource;
+		std::string shaderPathExtension = shaderPath + ".hlsl";
+
+		int numBytesRead = FileUtils::FileReadToString(shaderSource, shaderPathExtension);
+		GUARANTEE_OR_DIE(numBytesRead > 0, ("Failed to read shader source from [" + shaderPath + "]").c_str());
+
+		m_actorShader = g_engine->m_renderer->CreateShader(shaderPath.c_str(), shaderSource.c_str(), Vertex_PCUTBN);
+		GUARANTEE_OR_DIE(m_actorShader != nullptr, ("Failed to create shader [" + shaderPath + "]").c_str());
+	}
+
+	std::string spriteSheetPath = ParseXmlAttribute(*visualElement, "spriteSheet", "");
+	GUARANTEE_OR_DIE(!spriteSheetPath.empty(), "MapDefinition sprite sheet texture path was empty");
+	m_cellCount = ParseXmlAttribute(*visualElement, "cellCount", m_cellCount);
+	Texture* spriteTexture = g_engine->m_renderer->CreateOrGetTextureFromFile(spriteSheetPath.c_str());
+	m_actorSpriteSheet = new SpriteSheet(*spriteTexture, m_cellCount);
+
+	ParseAnimationGroups(*visualElement);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void ActorDefinition::ParseAnimationGroups(XmlElement const& element)
+{
+	XmlElement const* animationGroupElement = element.FirstChildElement("AnimationGroup");
+
+	while (animationGroupElement != nullptr)
+	{
+		ParseEachAnimationGroup(*animationGroupElement);
+		animationGroupElement = animationGroupElement->NextSiblingElement("AnimationGroup");
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void ActorDefinition::ParseEachAnimationGroup(XmlElement const& element)
+{
+	ActorAnimationGroup animationGroup;
+
+	std::string animationName = ParseXmlAttribute(element, "name", "");
+	animationGroup.m_actorState = GetActorStateFromString(animationName);
+	animationGroup.m_canScaleBySpeed = ParseXmlAttribute(element, "scaleBySpeed", false);
+	animationGroup.m_secondsPerFrame = ParseXmlAttribute(element, "secondsPerFrame", 0.1f);
+
+	std::string playbackModeString = ParseXmlAttribute(element, "playbackMode", "Once");
+	animationGroup.m_playbackType = GetPlaybackTypeFromString(playbackModeString);
+
+	XmlElement const* directionElement = element.FirstChildElement("Direction");
+	while (directionElement != nullptr)
+	{
+		
+		animationGroup.m_directions.push_back(ParseDirection(*directionElement));
+		directionElement = directionElement->NextSiblingElement("Direction");
+	}
+
+	m_animationGroups.push_back(animationGroup);
+}
+
+//------------------------------------------------------------------------------------------------------------------------------
+ActorAnimationDirection ActorDefinition::ParseDirection(XmlElement const& directionElement)
+{
+	ActorAnimationDirection direction;
+
+	direction.m_facingVector = ParseXmlAttribute(directionElement, "vector", Vec3::ZERO);
+
+	XmlElement const* animationElement = directionElement.FirstChildElement("Animation");
+	if (animationElement != nullptr)
+	{
+		direction.m_startFrame = ParseXmlAttribute(*animationElement, "startFrame", 0);
+		direction.m_endFrame = ParseXmlAttribute(*animationElement, "endFrame", 0);
+	}
+
+	return direction;
+}
+
+//------------------------------------------------------------------------------------------------------------------------------
+void ActorDefinition::ParseActorSounds(XmlElement const& element)
+{
+	XmlElement const* soundsElement = element.FirstChildElement("Sounds");
+	if (soundsElement == nullptr)
+	{
+		return;
+	}
+
+	XmlElement const* soundElement = soundsElement->FirstChildElement("Sound");
+	while (soundElement != nullptr)
+	{
+		ActorSoundDefinition soundDef;
+
+		soundDef.m_soundName = ParseXmlAttribute(*soundElement, "sound", "");
+		soundDef.m_soundPath = ParseXmlAttribute(*soundElement, "name", "");
+
+		if (!soundDef.m_soundName.empty() && !soundDef.m_soundPath.empty())
+		{
+			m_sounds.push_back(soundDef);
+		}
+
+		soundElement = soundElement->NextSiblingElement("Sound");
+	}
+}
+
 
 //------------------------------------------------------------------------------------------------------------------------------
 void ActorDefinition::InitializeDefinitions(char const* xmlFilePath)
@@ -169,4 +304,37 @@ ActorDefinition* ActorDefinition::GetByName(const std::string& name)
 		}
 	}
 	return nullptr;
+}
+
+//------------------------------------------------------------------------------------------------------------------------------
+BillboardType ActorDefinition::GetBillboardTypeByString(std::string billboardType) const
+{
+	if (billboardType == "WorldUpFacing")	return BillboardType::WORLD_UP_FACING;
+	if (billboardType == "WorldUpOpposing") return BillboardType::WORLD_UP_OPPOSING;
+	if (billboardType == "FullFacing")		return BillboardType::FULL_FACING;
+	if (billboardType == "FullOpposing")	return BillboardType::FULL_OPPOSING;
+
+	return BillboardType::NONE;
+}
+
+//------------------------------------------------------------------------------------------------------------------------------
+ActorState ActorDefinition::GetActorStateFromString(std::string actorState) const
+{
+	if (actorState == "Walk")	return ActorState::WALK;
+	if (actorState == "Attack")	return ActorState::ATTACK;
+	if (actorState == "Hurt")	return ActorState::HURT;
+	if (actorState == "Death")	return ActorState::DEATH;
+	if (actorState == "Idle")	return ActorState::IDLE;
+	
+	return ActorState::IDLE;
+}
+
+//------------------------------------------------------------------------------------------------------------------------------
+SpriteAnimPlaybackType ActorDefinition::GetPlaybackTypeFromString(std::string playbackMode) const
+{
+	if (playbackMode == "Loop")		return SpriteAnimPlaybackType::LOOP;
+	if (playbackMode == "Once")		return SpriteAnimPlaybackType::ONCE;
+	if (playbackMode == "PingPong")	return SpriteAnimPlaybackType::PINGPONG;
+
+	return SpriteAnimPlaybackType::ONCE;
 }
