@@ -68,13 +68,14 @@ void Game::SetLightObjects()
 	m_lightConstantObject.m_sunIntensity = 0.85f;
 	m_lightConstantObject.m_ambientIntensity = 0.35f;
 }
+
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::StartGame()
 {
 	CreateMap();
 
 	AddPlayerToScene(-1);
-	// AddPlayerToScene(0);
+	AddPlayerToScene(0);
 
 	g_engine->m_audio->StopSound(m_musicPlayer);
 	m_musicPlayer = g_engine->m_audio->StartSound(m_ingameBGM, true, m_ingameBGMVolume);
@@ -135,7 +136,6 @@ void Game::LoadGameConfigXML(char const* xmlFilePath)
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::AddPlayerToScene(int controllerIndex)
 {
-	
 	Player* newPlayer = new Player(this);
 	newPlayer->m_playerIndex = (int)m_player.size();
 	newPlayer->m_controllerIndex = controllerIndex;
@@ -290,10 +290,15 @@ void Game::UpdatePlayerViewports()
 		if (m_player[0] != nullptr)
 		{
 			m_player[0]->SetViewport(topHalf);
+			m_player[0]->UpdateCamera();
+			m_player[0]->UpdateScreenCamera();
+
 		}
 		if (m_player[1] != nullptr)
 		{
 			m_player[1]->SetViewport(bottomHalf);
+			m_player[1]->UpdateCamera();
+			m_player[1]->UpdateScreenCamera();
 		}
 	}
 	else
@@ -415,25 +420,27 @@ void Game::Render() const
 	else if (m_gameState == GAME)
 	{
 		RenderGameState();
-
-		g_engine->m_renderer->BeginCamera(m_player[0]->GetScreenCamera());
-		RenderWeaponHUD();
-		RenderScreenUI();
-		RenderDebugScreens();
-		g_engine->m_renderer->EndCamera(m_player[0]->GetScreenCamera());
+		for (Player* player : m_player)
+		{
+			g_engine->m_renderer->BeginCamera(player->GetScreenCamera());
+			RenderWeaponHUD(player);
+			RenderScreenUI(player);
+			RenderDebugScreens();
+			g_engine->m_renderer->EndCamera(player->GetScreenCamera());
+		}
+		
 	}
 
 	g_engine->m_renderer->BeginCamera(*m_screenCamera);
 	RenderConsole();
-	g_engine->m_renderer->EndCamera(*m_screenCamera);	
+	g_engine->m_renderer->EndCamera(*m_screenCamera);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::RenderWeaponHUD() const
+void Game::RenderWeaponHUD(Player const* player) const
 {
-	if (m_gameState != GAME || m_player.empty() || m_player[0] == nullptr) return;
-
-	Player const* player = m_player[0];
+	if (m_gameState != GAME || m_player.empty()) return;
+	
 	Actor* actor = player->GetActor();
 	if (actor == nullptr)	return;
 
@@ -446,7 +453,7 @@ void Game::RenderWeaponHUD() const
 	Vec2 screenMins = screenCamera.GetOrthoBottomLeft();
 	Vec2 screenMaxs = screenCamera.GetOrthoTopRight();
 	Vec2 screenCenter = (screenMins + screenMaxs) * 0.5f;
-	
+
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
@@ -455,12 +462,12 @@ void Game::RenderWeaponHUD() const
 	if (weaponDefinition->m_baseTexture != nullptr)
 	{
 		std::vector<Vertex> verts;
-		
+
 		float hudHeight = weaponDefinition->m_spriteSize.y;
 		AABB2 hudBox(Vec2(screenMins.x, screenMins.y), Vec2(screenMaxs.x, screenMins.y + (hudHeight * 0.5f)));
 
 		AddVertsForAABB2D(verts, hudBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
-		
+
 		g_engine->m_renderer->SetBindings(weaponDefinition->m_baseTexture, nullptr);
 		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 	}
@@ -486,9 +493,11 @@ void Game::RenderWeaponHUD() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderGameState() const
 {
-	if (m_player[0])
+	for (Player* player : m_player)
 	{
-		g_engine->m_renderer->BeginCamera(m_player[0]->GetCamera());
+		if (player == nullptr) continue;
+
+		g_engine->m_renderer->BeginCamera(player->GetCamera());
 
 		g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
 		g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
@@ -503,7 +512,7 @@ void Game::RenderGameState() const
 		}
 
 		RenderBasisLabels();
-		g_engine->m_renderer->EndCamera(m_player[0]->GetCamera());
+		g_engine->m_renderer->EndCamera(player->GetCamera());
 	}
 }
 
@@ -523,11 +532,10 @@ void Game::RenderPlayer() const
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::RenderScreenUI() const
+void Game::RenderScreenUI(Player const* player) const
 {
-	if (m_gameState != GAME || m_player.empty() || m_player[0] == nullptr) return;
+	if (m_gameState != GAME || m_player.empty()) return;
 
-	Player const* player = m_player[0];
 	Actor* actor = player->GetActor();
 	if (actor == nullptr) return;
 
@@ -571,7 +579,7 @@ void Game::RenderScreenUI() const
 	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
 
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
-
+	
 	g_engine->m_renderer->SetBindings(nullptr, nullptr);
 }
 
