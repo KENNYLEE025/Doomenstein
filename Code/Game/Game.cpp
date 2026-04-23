@@ -418,7 +418,7 @@ void Game::Render() const
 
 		g_engine->m_renderer->BeginCamera(m_player[0]->GetScreenCamera());
 		RenderWeaponHUD();
-		RenderUI();
+		RenderScreenUI();
 		RenderDebugScreens();
 		g_engine->m_renderer->EndCamera(m_player[0]->GetScreenCamera());
 	}
@@ -431,89 +431,58 @@ void Game::Render() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderWeaponHUD() const
 {
-	if (m_gameState != GAME)
-	{
-		return;
-	}
+	if (m_gameState != GAME || m_player.empty() || m_player[0] == nullptr) return;
 
-	if (m_player[0] == nullptr)
-	{
-		return;
-	}
-
-	Actor* actor = m_player[0]->GetActor();
-	if (actor == nullptr)
-	{
-		return;
-	}
+	Player const* player = m_player[0];
+	Actor* actor = player->GetActor();
+	if (actor == nullptr)	return;
 
 	Weapon* weapon = actor->m_activeWeapon;
-	if (weapon == nullptr || weapon->m_weaponDefinition == nullptr)
+	if (weapon == nullptr || weapon->m_weaponDefinition == nullptr)	return;
+
+	WeaponDefinition const* weaponDefinition = weapon->m_weaponDefinition;
+	Camera const& screenCamera = player->GetScreenCamera();
+
+	Vec2 screenMins = screenCamera.GetOrthoBottomLeft();
+	Vec2 screenMaxs = screenCamera.GetOrthoTopRight();
+	Vec2 screenCenter = (screenMins + screenMaxs) * 0.5f;
+	
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+
+	if (weaponDefinition->m_baseTexture != nullptr)
 	{
-		return;
-	}
-
-	WeaponDefinition const* weaponDef = weapon->m_weaponDefinition;
-
-	std::vector<Vertex> verts;
-	if (weaponDef->m_baseTexture != nullptr)
-	{
-		Vec2 screenMins = m_screenCamera->GetOrthoBottomLeft();
-		Vec2 screenMaxs = m_screenCamera->GetOrthoTopRight();
-		Vec2 screenCenter = (screenMins + screenMaxs) * 0.5f;
-
-		float spriteSizeX = screenMaxs.x;
-		float spriteSizeY = weaponDef->m_spriteSize.y - 100.f;
+		std::vector<Vertex> verts;
 		
-		Vec2 spriteSize = Vec2(spriteSizeX, spriteSizeY);
-		Vec2 pivot = weaponDef->m_spritePivot;
+		float hudHeight = weaponDefinition->m_spriteSize.y;
+		AABB2 hudBox(Vec2(screenMins.x, screenMins.y), Vec2(screenMaxs.x, screenMins.y + (hudHeight * 0.5f)));
 
-		Vec2 spriteOrigin;
-		spriteOrigin.x = screenCenter.x - (spriteSize.x * pivot.x);
-		spriteOrigin.y = 0.f;
+		AddVertsForAABB2D(verts, hudBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
 		
-		AABB2 weaponBox(spriteOrigin, spriteOrigin + spriteSize);
-
-		AddVertsForAABB2D(verts, weaponBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
-
-		g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
-		g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
-		g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
-		g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
-		g_engine->m_renderer->SetBindings(weaponDef->m_baseTexture, nullptr);
+		g_engine->m_renderer->SetBindings(weaponDefinition->m_baseTexture, nullptr);
 		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 	}
 
 	// ---------------------------------------------------------------------------------
 	// Render reticle in the center of the screen
-	if (weaponDef->m_reticleTexture != nullptr)
+	if (weaponDefinition->m_reticleTexture != nullptr)
 	{
-		verts.clear();
+		std::vector<Vertex> verts;
 
-		Vec2 screenMins = m_screenCamera->GetOrthoBottomLeft();
-		Vec2 screenMaxs = m_screenCamera->GetOrthoTopRight();
-		Vec2 screenCenter = (screenMins + screenMaxs) * 0.5f;
-
-		Vec2 reticleHalfSize = weaponDef->m_reticleSize * 0.5f;
-
+		Vec2 reticleHalfSize = weaponDefinition->m_reticleSize * 0.5f;
 		AABB2 reticleBox(screenCenter - reticleHalfSize, screenCenter + reticleHalfSize);
 
 		AddVertsForAABB2D(verts, reticleBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
 
-		g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
-		g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
-		g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
-		g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
-		g_engine->m_renderer->SetBindings(weaponDef->m_reticleTexture, nullptr);
+		g_engine->m_renderer->SetBindings(weaponDefinition->m_reticleTexture, nullptr);
 		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 	}
 
-	// Restore to safe defaults for later UI/debug draws
-	g_engine->m_renderer ->SetBindings(nullptr, nullptr);
-	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
-	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
-	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
 }
+
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderGameState() const
 {
@@ -554,7 +523,60 @@ void Game::RenderPlayer() const
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::RenderUI() const
+void Game::RenderScreenUI() const
+{
+	if (m_gameState != GAME || m_player.empty() || m_player[0] == nullptr) return;
+
+	Player const* player = m_player[0];
+	Actor* actor = player->GetActor();
+	if (actor == nullptr) return;
+
+	Weapon* weapon = actor->m_activeWeapon;
+	if (weapon == nullptr || weapon->m_weaponDefinition == nullptr) return;
+
+	WeaponDefinition const* weaponDefinition = weapon->m_weaponDefinition;
+	Camera const& screenCamera = player->GetScreenCamera();
+
+	Vec2 screenMins = screenCamera.GetOrthoBottomLeft();
+	Vec2 screenMaxs = screenCamera.GetOrthoTopRight();
+
+	float hudHeight = weaponDefinition->m_spriteSize.y * 0.5f;
+	if (hudHeight <= 0.f)
+	{
+		hudHeight = (screenMaxs.y - screenMins.y) * 0.2f;
+	}
+
+	AABB2 hudBox(Vec2(screenMins.x, screenMins.y), Vec2(screenMaxs.x, screenMins.y + hudHeight));
+
+	float hudWidth = hudBox.GetDimensions().x;
+	float textHeight = hudHeight * 0.45f;
+
+	float valueBottomY = hudBox.m_mins.y + hudHeight * 0.45f;
+	float valueTopY = hudBox.m_mins.y + hudHeight * 0.95f;
+
+	AABB2 killsBox = AABB2(Vec2(hudBox.m_mins.x + hudWidth * 0.03f, valueBottomY), Vec2(hudBox.m_mins.x + hudWidth * 0.16f, valueTopY));
+	AABB2 healthBox(Vec2(hudBox.m_mins.x + hudWidth * 0.23f, valueBottomY), Vec2(hudBox.m_mins.x + hudWidth * 0.39f, valueTopY));
+	AABB2 deathsBox(Vec2(hudBox.m_mins.x + hudWidth * 0.84f, valueBottomY), Vec2(hudBox.m_mins.x + hudWidth * 0.97f, valueTopY));
+
+	std::vector<Vertex> verts;
+
+	m_bitmapFont->AddVertsForTextInBox2D(verts, Stringf("%i", player->m_numKills), killsBox, textHeight);
+	m_bitmapFont->AddVertsForTextInBox2D(verts, Stringf("%i", actor->m_health), healthBox, textHeight);
+	m_bitmapFont->AddVertsForTextInBox2D(verts, Stringf("%i", player->m_numDeaths), deathsBox, textHeight);
+
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
+
+	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderScreenUI_Old() const
 {
 	if (m_gameState == GAME && m_player[0] != nullptr)
 	{

@@ -110,9 +110,11 @@ protected:
 	void			UpdatePlayerOnLeave();
 	void			UpdateOnBack();
 
-	void			RenderUI() const;
+	void			RenderPlayerUI() const;
 	void			RenderDebugScreens() const;
 	void			RenderPlayer() const;
+	void			RenderScreenUI() const;
+	void			RenderScreenUI_Old() const;
 	void			RenderConsole() const;
 	void			RenderAttractMode() const;
 
