@@ -84,12 +84,12 @@ void Map::Update(float deltaSeconds)
 	DeleteDestroyedActors();
 
 
-	if (m_game != nullptr && m_game->m_player != nullptr)
+	if (m_game != nullptr && m_game->m_player[0] != nullptr)
 	{
-		if (m_game->m_player->GetActor() == nullptr)
+		if (m_game->m_player[0]->GetActor() == nullptr)
 		{
-			SpawnPlayer(*m_game->m_player);
-			m_game->m_player->SetPlayerMode(PLAYER_MODE_ACTOR);
+			SpawnPlayer(*m_game->m_player[0]);
+			m_game->m_player[0]->SetPlayerMode(PLAYER_MODE_ACTOR);
 		}
 	}
 }

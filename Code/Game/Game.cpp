@@ -39,6 +39,7 @@ void Game::Startup()
 	StartupCameras();
 	ImportDataFromXML();
 	SetLightObjects();
+	m_musicPlayer = g_engine->m_audio->StartSound(m_lobbyBGM);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -72,13 +73,16 @@ void Game::StartGame()
 {
 	CreateMap();
 	AddPlayerToScene();
-	ToggleMusic(m_lobbyBGM, m_ingameBGM);
+	g_engine->m_audio->StopSound(m_musicPlayer);
+	m_musicPlayer = g_engine->m_audio->StartSound(m_ingameBGM, true, m_ingameBGMVolume);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::ShutdownGame()
 {
 	DeletePlayerFromScene();
+	g_engine->m_audio->StopSound(m_musicPlayer);
+	m_musicPlayer = g_engine->m_audio->StartSound(m_lobbyBGM, true, m_ingameBGMVolume);
 	DeleteMap();
 }
 
@@ -165,13 +169,6 @@ void Game::ShutdownCameras()
 {
 	delete m_screenCamera;
 	m_screenCamera = nullptr;
-}
-
-//--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::ToggleMusic(SoundID currentMusic, SoundID newMusic)
-{
-	g_engine->m_audio->StopSound(currentMusic);
-	g_engine->m_audio->StartSound(newMusic, true, m_ingameBGMVolume);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -303,6 +300,7 @@ void Game::UpdateGameStateFromKeyboard()
 		if (g_engine->m_input->wasKeyJustPressed(' '))
 		{
 			g_engine->m_input->HandleKeyReleased(' ');
+			g_engine->m_audio->StartSound(m_buttonClickSFX);
 			m_gameState = GAME;
 			StartGame();
 			return;
@@ -313,6 +311,7 @@ void Game::UpdateGameStateFromKeyboard()
 		if (g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC))
 		{
 			g_engine->m_input->HandleKeyReleased(KEYCODE_ESC);
+			g_engine->m_audio->StartSound(m_buttonClickSFX);
 			ShutdownGame();
 			m_gameState = ATTRACT;
 		}

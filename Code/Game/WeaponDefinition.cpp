@@ -1,8 +1,9 @@
 #include "Game/WeaponDefinition.hpp"
 #include "Game/ActorDefinition.hpp"
 
+#include "Engine/Core/Engine.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
-#include "Engine/Core/NamedStrings.hpp"
+#include "Engine/Renderer/Shader.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Math/FloatRange.hpp"
 
@@ -16,6 +17,8 @@ WeaponDefinition::WeaponDefinition(XmlElement const& element)
 	ParseRayGun(element);
 	ParseProjectile(element);
 	ParseMelee(element);
+	ParseHUD(element);
+	ParseSounds(element);
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -73,6 +76,102 @@ void WeaponDefinition::ParseMelee(XmlElement const& element)
 
 	m_meleeDamage = FloatRange(minDamage, maxDamage);
 	m_meleeImpulse = ParseXmlAttribute(element, "meleeImpulse", 0.f);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void WeaponDefinition::ParseSounds(XmlElement const& element)
+{
+	XmlElement const* soundsElement = element.FirstChildElement("Sounds");
+	if (soundsElement == nullptr)
+	{
+		return;
+	}
+
+	XmlElement const* soundElement = soundsElement->FirstChildElement("Sound");
+	while (soundElement != nullptr)
+	{
+		std::string soundType = ParseXmlAttribute(*soundElement, "sound", "");
+		std::string soundPath = ParseXmlAttribute(*soundElement, "name", "");
+
+		if (soundType == "Fire")
+		{
+			m_fireSound = g_engine->m_audio->CreateOrGetSound(soundPath);
+		}
+
+		soundElement = soundElement->NextSiblingElement("Sound");
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void WeaponDefinition::ParseHUD(XmlElement const& element)
+{
+	XmlElement const* hudElement = element.FirstChildElement("HUD");
+	if (hudElement == nullptr)
+	{
+		return;
+	}
+
+	// Shader loading can be added later once you decide file-path format.
+	m_hudShader = nullptr;
+
+	std::string baseTexturePath = ParseXmlAttribute(*hudElement, "baseTexture", "");
+	if (!baseTexturePath.empty())
+	{
+		m_baseTexture = g_engine->m_renderer->CreateOrGetTextureFromFile(baseTexturePath.c_str());
+	}
+
+	std::string reticleTexturePath = ParseXmlAttribute(*hudElement, "reticleTexture", "");
+	if (!reticleTexturePath.empty())
+	{
+		m_reticleTexture = g_engine->m_renderer->CreateOrGetTextureFromFile(reticleTexturePath.c_str());
+	}
+
+	m_reticleSize = ParseXmlAttribute(*hudElement, "reticleSize", Vec2(16.f, 16.f));
+	m_spriteSize = ParseXmlAttribute(*hudElement, "spriteSize", Vec2(256.f, 256.f));
+	m_spritePivot = ParseXmlAttribute(*hudElement, "spritePivot", Vec2(0.5f, 0.f));
+
+	XmlElement const* animElement = hudElement->FirstChildElement("Animation");
+	while (animElement != nullptr)
+	{
+		WeaponAnimationData anim;
+
+		std::string animName = ParseXmlAttribute(*animElement, "name", "Idle");
+		anim.m_state = (animName == "Attack") ? WEAPON_ATTACK : WEAPON_IDLE;
+
+		// Leave shader null for now unless you implement shader file loading.
+		anim.m_shader = nullptr;
+
+		std::string spriteSheetPath = ParseXmlAttribute(*animElement, "spriteSheet", "");
+		if (!spriteSheetPath.empty())
+		{
+			anim.m_texture = g_engine->m_renderer->CreateOrGetTextureFromFile(spriteSheetPath.c_str());
+		}
+
+		anim.m_cellCount = ParseXmlAttribute(*animElement, "cellCount", IntVec2(1, 1));
+		anim.m_secondsPerFrame = ParseXmlAttribute(*animElement, "secondsPerFrame", 0.1f);
+		anim.m_startFrame = ParseXmlAttribute(*animElement, "startFrame", 0);
+		anim.m_endFrame = ParseXmlAttribute(*animElement, "endFrame", 0);
+
+		if (anim.m_texture != nullptr)
+		{
+			anim.m_spriteSheet = new SpriteSheet(*anim.m_texture, anim.m_cellCount);
+
+			SpriteAnimPlaybackType playbackType = (anim.m_state == WEAPON_IDLE)
+				? SpriteAnimPlaybackType::LOOP
+				: SpriteAnimPlaybackType::ONCE;
+
+			anim.m_animationDefinition = new SpriteAnimDefinition(
+				*anim.m_spriteSheet,
+				anim.m_startFrame,
+				anim.m_endFrame,
+				anim.m_secondsPerFrame,
+				playbackType
+			);
+		}
+
+		m_animations.push_back(anim);
+		animElement = animElement->NextSiblingElement("Animation");
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------

@@ -67,7 +67,7 @@ void Player::Update(float deltaSeconds)
 	}
 
 	UpdateInput(deltaSeconds);
-	UpdateCamera();
+	UpdateCamera();		//TODO: ONLY DO SO IF ONLY ONE PLAYER IS IN THE GAME
 	UpdateDebugRaycasts();
 }
 
@@ -327,6 +327,219 @@ void Player::UpdateCameraInput(float deltaSeconds)
 }
 
 //-------------------------------------------------------------------------
+void Player::UpdateCameraInput_Keyboard(float deltaSeconds)
+{
+	// Reset position
+	if (g_engine->m_input->wasKeyJustPressed('H'))
+	{
+		m_cameraPosition = Vec3(2.5f, 8.5f, 0.5f);
+		m_cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
+	}
+
+	// Speed factor
+	bool isSpeedFactorActivated = g_engine->m_input->isKeyDown(KEYCODE_LSHIFT);
+	float currentSpeedFactor = MOVE_SPEED;
+	if (isSpeedFactorActivated)
+	{
+		currentSpeedFactor *= SPEED_FACTOR;
+	}
+
+	// Mouse camera orientation
+	Vec2 mouseDelta = g_engine->m_input->GetCursorClientDelta();
+	m_cameraOrientation.m_yawDegrees -= mouseDelta.x * MOUSE_DEGREES_PER_DELTA;
+	m_cameraOrientation.m_pitchDegrees += mouseDelta.y * MOUSE_DEGREES_PER_DELTA;
+	
+	float rollInput = 0.f;
+	if (g_engine->m_input->isKeyDown('Q')) rollInput -= 1.f;
+	if (g_engine->m_input->isKeyDown('E')) rollInput += 1.f;
+	m_cameraOrientation.m_rollDegrees += rollInput * ROLL_DEGREES_PER_SECOND * deltaSeconds;
+	m_cameraOrientation.m_rollDegrees = GetClamped(m_cameraOrientation.m_rollDegrees, MIN_ROLL, MAX_ROLL);
+
+	// Movement XY
+	float moveForward = 0.f;
+	float moveRight = 0.f;
+
+	if (g_engine->m_input->isKeyDown('W')) moveForward += 1.f;
+	if (g_engine->m_input->isKeyDown('S')) moveForward -= 1.f;
+	if (g_engine->m_input->isKeyDown('D')) moveRight += 1.f;
+	if (g_engine->m_input->isKeyDown('A')) moveRight -= 1.f;
+
+	// Movement Z
+	float moveUpWorld = 0.f;
+	if (g_engine->m_input->isKeyDown('Z')) moveUpWorld += 1.f;
+	if (g_engine->m_input->isKeyDown('C')) moveUpWorld -= 1.f;
+
+	Mat44 orientation = m_cameraOrientation.GetAsMatrix_IFwd_JLeft_KUp();
+	Vec3 forward = orientation.GetIBasis3D();
+	Vec3 left = orientation.GetJBasis3D();
+	Vec3 right = -left;
+
+	Vec3 velocity = (forward * moveForward + right * moveRight) * currentSpeedFactor;
+	velocity += Vec3(0.f, 0.f, 1.f) * (moveUpWorld * currentSpeedFactor);
+
+	m_cameraPosition += velocity * deltaSeconds;
+
+	if (m_cameraOrientation.m_yawDegrees >= 360.f)
+	{
+		m_cameraOrientation.m_yawDegrees -= 360.f;
+	}
+	if (m_cameraOrientation.m_yawDegrees <= -360.f)
+	{
+		m_cameraOrientation.m_yawDegrees += 360.f;
+	}
+}
+
+//-------------------------------------------------------------------------
+void Player::UpdateCameraInput_Controller(float deltaSeconds)
+{
+	XBoxController const& controller = g_engine->m_input->GetController(0);
+
+	// Reset camera transform
+	if (controller.GetButton(XBOX_BUTTON_START).m_isPressed)
+	{
+		m_cameraPosition = Vec3(2.5f, 8.5f, 0.5f);
+		m_cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
+	}
+
+	// Speed boost
+	bool isSpeedFactorActivated = controller.GetButton(XBOX_BUTTON_A).m_isPressed;
+	float currentSpeedFactor = MOVE_SPEED;
+	if (isSpeedFactorActivated)
+	{
+		currentSpeedFactor *= SPEED_FACTOR;
+	}
+
+	// Mouse / right-stick rotation
+	Vec2 rightStick = controller.GetRightJoystick().GetPosition();
+	m_cameraOrientation.m_yawDegrees -= rightStick.x * CONTROLLER_TURN_SPEED * deltaSeconds;
+	m_cameraOrientation.m_pitchDegrees -= rightStick.y * CONTROLLER_TURN_SPEED * deltaSeconds;
+	m_cameraOrientation.m_pitchDegrees = GetClamped(m_cameraOrientation.m_pitchDegrees, MIN_PITCH, MAX_PITCH);
+
+	// Roll
+	float rollInput = 0.f;
+	rollInput -= controller.GetLeftTrigger();
+	rollInput += controller.GetRightTrigger();
+
+	m_cameraOrientation.m_rollDegrees += rollInput * ROLL_DEGREES_PER_SECOND * deltaSeconds;
+	m_cameraOrientation.m_rollDegrees = GetClamped(m_cameraOrientation.m_rollDegrees, MIN_ROLL, MAX_ROLL);
+
+	// Movement
+	float moveForward = 0.f;
+	float moveRight = 0.f;
+
+	Vec2 leftStick = controller.GetLeftJoystick().GetPosition();
+	moveRight += leftStick.x;
+	moveForward += leftStick.y;
+
+	float moveUpWorld = 0.f;
+	moveUpWorld -= controller.GetButton(XBOX_BUTTON_LB).m_isPressed ? 1.f : 0.f;
+	moveUpWorld += controller.GetButton(XBOX_BUTTON_RB).m_isPressed ? 1.f : 0.f;
+
+	Mat44 orientation = m_cameraOrientation.GetAsMatrix_IFwd_JLeft_KUp();
+	Vec3 forward = orientation.GetIBasis3D();
+	Vec3 left = orientation.GetJBasis3D();
+	Vec3 right = -left;
+
+	Vec3 velocity = (forward * moveForward + right * moveRight) * currentSpeedFactor;
+	velocity += Vec3(0.f, 0.f, 1.f) * (moveUpWorld * currentSpeedFactor);
+
+	m_cameraPosition += velocity * deltaSeconds;
+
+	if (m_cameraOrientation.m_yawDegrees >= 360.f)
+	{
+		m_cameraOrientation.m_yawDegrees -= 360.f;
+	}
+	if (m_cameraOrientation.m_yawDegrees <= -360.f)
+	{
+		m_cameraOrientation.m_yawDegrees += 360.f;
+	}
+}
+
+//-------------------------------------------------------------------------
+void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
+{
+	deltaSeconds;
+
+	// Reset actor transform (temporary debug convenience)
+	if (g_engine->m_input->wasKeyJustPressed('H'))
+	{
+		actor->SetPosition(Vec3(2.5f, 8.5f, 0.f));
+		actor->SetOrientation(EulerAngles(0.f, 0.f, 0.f));
+	}
+
+	// ---------------- Rotation / aiming ----------------
+	// Mouse aims directly.
+	EulerAngles actorOrientation = actor->GetOrientation();
+
+	Vec2 mouseDelta = g_engine->m_input->GetCursorClientDelta();
+	actorOrientation.m_yawDegrees -= mouseDelta.x * MOUSE_DEGREES_PER_DELTA;
+	actorOrientation.m_pitchDegrees += mouseDelta.y * MOUSE_DEGREES_PER_DELTA;
+
+	actorOrientation.m_pitchDegrees = GetClamped(actorOrientation.m_pitchDegrees, MIN_PITCH, MAX_PITCH);
+	actorOrientation.m_rollDegrees = 0.f;
+
+	if (actorOrientation.m_yawDegrees >= 360.f)
+	{
+		actorOrientation.m_yawDegrees -= 360.f;
+	}
+	if (actorOrientation.m_yawDegrees <= -360.f)
+	{
+		actorOrientation.m_yawDegrees += 360.f;
+	}
+	actor->SetOrientation(actorOrientation);
+
+	// ---------------- Movement ----------------
+	float moveForward = 0.f;
+	float moveRight = 0.f;
+
+	if (g_engine->m_input->isKeyDown('W')) moveForward += 1.f;
+	if (g_engine->m_input->isKeyDown('S')) moveForward -= 1.f;
+	if (g_engine->m_input->isKeyDown('D')) moveRight += 1.f;
+	if (g_engine->m_input->isKeyDown('A')) moveRight -= 1.f;
+
+	// Sprint uses runSpeed, otherwise walkSpeed.
+	bool isSprinting = g_engine->m_input->isKeyDown(KEYCODE_LSHIFT);
+	float moveSpeed = isSprinting ? actor->m_actorDefinition->m_runSpeed : actor->m_actorDefinition->m_walkSpeed;
+
+	// XY movement (ignore z)
+	float yawDegrees = actor->m_orientation.m_yawDegrees;
+	Vec3 forwardXY = Vec3(CosDegrees(yawDegrees), SinDegrees(yawDegrees), 0.f);
+	Vec3 leftXY = Vec3(-SinDegrees(yawDegrees), CosDegrees(yawDegrees), 0.f);
+	Vec3 rightXY = -leftXY;
+
+	Vec3 moveDirection = (forwardXY * moveForward) + (rightXY * moveRight);
+	if (moveDirection.GetLengthSquared() > 1.f)
+	{
+		moveDirection = moveDirection.GetNormalized();
+	}
+
+	if (moveDirection.GetLengthSquared() > 0.f)
+	{
+		actor->MoveInDirection(moveDirection, moveSpeed);
+	}
+
+	if (g_engine->m_input->isKeyDown(KEYCODE_LEFT_MOUSE_BUTTON))
+	{
+		actor->Attack();
+	}
+
+	// ---------------- Weapon selection ----------------
+	// Minimal direct selection using your current public data layout.
+	if (g_engine->m_input->wasKeyJustPressed('1') && !actor->m_weapons.empty())
+	{
+		actor->EquipWeapon(0);
+	}
+	if (g_engine->m_input->wasKeyJustPressed('2') && actor->m_weapons.size() > 1)
+	{
+		actor->EquipWeapon(1);
+	}
+	if (g_engine->m_input->wasKeyJustPressed('3') && actor->m_weapons.size() > 2)
+	{
+		actor->EquipWeapon(2);
+	}
+}
+
+//-------------------------------------------------------------------------
 void Player::UpdatePossessedActorInput(float deltaSeconds)
 {
 	Actor* actor = GetActor();
@@ -337,12 +550,7 @@ void Player::UpdatePossessedActorInput(float deltaSeconds)
 	}
 
 	// Do not let the player move/aim/fire a dead actor.
-	if (!actor->m_isAlive)
-	{
-		return;
-	}
-
-	if (m_game == nullptr || m_game->m_gameState == ATTRACT)
+	if (!actor->m_isAlive || m_game == nullptr || m_game->m_gameState == ATTRACT)
 	{
 		return;
 	}

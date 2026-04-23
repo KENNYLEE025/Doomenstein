@@ -40,8 +40,16 @@ public:
 	Vec3			m_cameraPosition;		// Our camera. Used as the world camera when rendering.
 	EulerAngles		m_cameraOrientation;	// 3D position, separate from our actor so that we have a transform for the free-fly camera, as a Vec3, in world units.
 
+	int				m_playerIndex = -1;
+
+	int				m_numKills = 0;
+	int				m_numDeaths = 0;
+
 private:
 	void			UpdateCameraInput(float deltaSeconds);
+	void UpdateCameraInput_Keyboard(float deltaSeconds);
+	void UpdateCameraInput_Controller(float deltaSeconds);
+	void UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds);
 	void			UpdatePossessedActorInput(float deltaSeconds);
 	
 	void			DebugPossessNextActor();

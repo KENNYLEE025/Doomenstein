@@ -7,15 +7,18 @@
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/BitmapFont.hpp"
 
+#include <vector>
+
 //-----------------------------------------------------------------------------------------------
 enum GameStates
 {
 	ATTRACT,
+	LOBBY,
 	GAME,
 	NUM_STATES
 };
 
-
+//-----------------------------------------------------------------------------------------------
 struct LightConstantsObject
 {
 	Vec3 m_sunDirection;
@@ -48,34 +51,58 @@ public:
 	void			ShutdownGame();
 
 	void			ImportDataFromXML();
+	void			LoadGameConfigXML(char const* xmlFilePath);
 
 	void			AddPlayerToScene();
 	void			DeletePlayerFromScene();
 	void			DeleteMap();
 
 	void			Update();
+	void			UpdateCursorFromDevConsole();
+	void			Update_AttractState(float deltaSeconds);
+	void			Update_LobbyState(float deltaSeconds);
+	void			Update_GameState(float deltaSeconds);
 	void			Render() const;
+
+	void RenderWeaponHUD() const;
+
+	void RenderGameState() const;
 
 	GameStates		GetGameState() const;
 
 public:
-	GameStates		m_gameState = ATTRACT;
+	GameStates				m_gameState = ATTRACT;
 	
-	Camera*			m_playerViewCamera									= nullptr;
-	Camera*			m_screenCamera										= nullptr;
+	Camera*					m_playerViewCamera									= nullptr;
+	Camera*					m_screenCamera										= nullptr;
 
-	Game*			m_game												= nullptr;
+	Game*					m_game												= nullptr;
 
-	bool			m_tempPauseInput									= false;
-	Clock			m_gameClock;
+	// Game clock and time variagbles
+	bool					m_tempPauseInput = false;
+	Clock					m_gameClock;
 
-	Map*			m_currentMap = nullptr;
-	Player*			m_player	= nullptr;
-	Actor*			m_projectileActor = nullptr;
+	// Map and Player main variables
+	Map*					m_currentMap = nullptr;
+	std::vector<Player*>	m_player;
+	Actor*					m_projectileActor = nullptr;
+
+	// Audio variables
+	SoundPlaybackID m_musicPlayer = MISSING_SOUND_ID;
+
+	SoundID			m_ingameBGM = MISSING_SOUND_ID;
+	SoundID			m_lobbyBGM = MISSING_SOUND_ID;
+	SoundID			m_buttonClickSFX = MISSING_SOUND_ID;
+	
+	float			m_ingameBGMVolume = 0.f;
+	float			m_windowAspect = 2.f;
 
 protected:
 	void			UpdateDebugFromKeyboard(float deltaSeconds);
 	void			UpdateGameStateFromKeyboard();
+	void			UpdateNewPlayerOnJoin();
+	void			UpdatePlayerOnLeave();
+	void			UpdateOnBack();
 
 	void			RenderUI() const;
 	void			RenderDebugScreens() const;
@@ -100,4 +127,5 @@ private:
 private:
 	void			StartupCameras();
 	void			ShutdownCameras();
+	void			ToggleMusic(SoundID currentMusic, SoundID newMusic);
 };

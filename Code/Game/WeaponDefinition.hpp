@@ -5,6 +5,7 @@
 #include "Engine/Math/FloatRange.hpp"
 #include "Engine/Renderer/Texture.hpp"
 #include "Engine/Renderer/Shader.hpp"
+#include "Engine/Renderer/SpriteAnimDefinition.hpp"
 #include "Engine/Renderer/SpriteSheet.hpp"
 
 #include <string>
@@ -12,6 +13,28 @@
 
 // ------------------------------------------------------------------------------------------------------------------------------
 class ActorDefinition;
+
+// ------------------------------------------------------------------------------------------------------------------------------
+enum WeaponAnimationStates
+{
+	WEAPON_IDLE,
+	WEAPON_ATTACK,
+	NUM_WEAPON_ANIMATION_STATES
+};
+
+// ------------------------------------------------------------------------------------------------------------------------------
+struct WeaponAnimationData
+{
+	WeaponAnimationStates m_state = WEAPON_IDLE;
+	Shader* m_shader = nullptr;
+	Texture* m_texture = nullptr;
+	SpriteSheet* m_spriteSheet = nullptr;
+	IntVec2 m_cellCount = IntVec2(1, 1);
+	float m_secondsPerFrame = 0.f;
+	int m_startFrame = 0;
+	int m_endFrame = 0;
+	SpriteAnimDefinition* m_animationDefinition = nullptr;
+};
 
 // ------------------------------------------------------------------------------------------------------------------------------
 class WeaponDefinition
@@ -25,6 +48,8 @@ public:
 	void ParseRayGun(XmlElement const& element);
 	void ParseProjectile(XmlElement const& element);
 	void ParseMelee(XmlElement const& element);
+	void ParseSounds(XmlElement const& element);
+	void ParseHUD(XmlElement const& element);
 
 public:
 	static void InitializeDefinitions(char const* xmlFilePath);
@@ -63,22 +88,19 @@ public:
 	// HUD Weapon 
 	Shader* m_hudShader = nullptr;
 	Texture* m_baseTexture = nullptr;
-	Texture* m_recticleTexture = nullptr;
-	Vec2 m_recticleSize = Vec2(1.f, 1.f);
+	Texture* m_reticleTexture = nullptr;
+	Vec2 m_reticleSize = Vec2(1.f, 1.f);
 	Vec2 m_spriteSize = Vec2(1.f, 1.f);
 	Vec2 m_spritePivot = Vec2(0.5f, 0.f);
 
 	// ------------------------------------------------------------------------------------------------------------------------------
 	// Animation
-	Shader* m_animationShader = nullptr;
-	SpriteSheet* m_spriteSheet = nullptr;
-	Vec2 m_cellCount = Vec2(1.f, 1.f);
-	float m_secondsPerFrame = 1.f;
-	int m_startFrame = 0;
-	int m_endFrame = 0;
+	std::vector<WeaponAnimationData> m_animations;
 
-	SoundID m_soundID;
-	SoundID m_soundName;
+	// ------------------------------------------------------------------------------------------------------------------------------
+	// Sounds
+	SoundID m_fireSound = MISSING_SOUND_ID;
+
 
 public:
 	static std::vector<WeaponDefinition*> s_definitions;
