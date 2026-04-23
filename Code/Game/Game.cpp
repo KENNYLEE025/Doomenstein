@@ -7,6 +7,7 @@
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
+#include "Engine/Core/FileUtils.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Input/InputSystem.hpp"
@@ -71,6 +72,7 @@ void Game::StartGame()
 {
 	CreateMap();
 	AddPlayerToScene();
+	ToggleMusic(m_lobbyBGM, m_ingameBGM);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -83,6 +85,7 @@ void Game::ShutdownGame()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::ImportDataFromXML()
 {
+	LoadGameConfigXML("Data/GameConfig.xml");
 	TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");
 
 	ActorDefinition::InitializeDefinitions("Data/Definitions/ProjectileActorDefinitions.xml");
@@ -97,20 +100,50 @@ void Game::ImportDataFromXML()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::LoadGameConfigXML(char const* xmlFilePath)
+{
+	XmlDocument doc;
+	doc.LoadFile(xmlFilePath);
+
+	XmlElement const* root = doc.RootElement();
+
+	GUARANTEE_OR_DIE(root != nullptr, "Unable to load GameConfig.xml");
+	m_ingameBGMVolume = ParseXmlAttribute(*root, "musicVolume", m_ingameBGMVolume);
+
+	std::string inGameMusicFilePath = ParseXmlAttribute(*root, "gameMusic", "");
+	m_ingameBGM = g_engine->m_audio->CreateOrGetSound(inGameMusicFilePath);
+	GUARANTEE_RECOVERABLE(m_ingameBGM != MISSING_SOUND_ID, "No ingame music file path exists" + inGameMusicFilePath);
+
+	std::string lobbyMusicFilePath = ParseXmlAttribute(*root, "mainMenuMusic", "");
+	m_lobbyBGM = g_engine->m_audio->CreateOrGetSound(lobbyMusicFilePath);
+	GUARANTEE_RECOVERABLE(m_lobbyBGM != MISSING_SOUND_ID, "No lobby music file path exists: " + lobbyMusicFilePath);
+
+	std::string buttonClickFilePath = ParseXmlAttribute(*root, "buttonClickSound", "");
+	m_buttonClickSFX = g_engine->m_audio->CreateOrGetSound(buttonClickFilePath);
+	GUARANTEE_RECOVERABLE(m_buttonClickSFX!= MISSING_SOUND_ID, "No button click file path exists: " + buttonClickFilePath);
+
+	m_windowAspect = ParseXmlAttribute(*root, "windowAspect", m_windowAspect);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::AddPlayerToScene()
 {
 	GUARANTEE_OR_DIE(m_currentMap != nullptr, "Current map was null");
 	
-	m_player = new Player(this);
-	m_currentMap->SpawnPlayer(*m_player);
-	m_player->SetPlayerMode(PLAYER_MODE_ACTOR);
+	m_player.push_back(new Player(this));
+	m_currentMap->SpawnPlayer(*m_player[0]);
+	m_player[0]->SetPlayerMode(PLAYER_MODE_ACTOR);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::DeletePlayerFromScene()
 {
-	delete m_player;
-	m_player = nullptr;
+	for (Player* player : m_player)
+	{
+		delete player;
+		player = nullptr;
+	}
+	m_player.clear();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -135,24 +168,42 @@ void Game::ShutdownCameras()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::ToggleMusic(SoundID currentMusic, SoundID newMusic)
+{
+	g_engine->m_audio->StopSound(currentMusic);
+	g_engine->m_audio->StartSound(newMusic, true, m_ingameBGMVolume);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update()
 {
 	float deltaSeconds = (float)m_gameClock.GetDeltaSeconds();
 	UpdateGameStateFromKeyboard();
 	if (m_gameState == GAME)
 	{
-		if (m_player)
-		{
-			m_player->Update(deltaSeconds);
-			UpdateDebugFromKeyboard(deltaSeconds);
-		}
-
-		if (m_currentMap)
-		{
-			m_currentMap->Update(deltaSeconds);
-		}
+		Update_GameState(deltaSeconds);
+	}
+	else if (m_gameState == LOBBY)
+	{
+		Update_LobbyState(deltaSeconds);
+	}
+	else if (m_gameState == ATTRACT)
+	{
+		Update_AttractState(deltaSeconds);
 	}
 
+	UpdateCursorFromDevConsole();
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_AttractState([[maybe_unused]] float deltaSeconds)
+{
+
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::UpdateCursorFromDevConsole()
+{
 	if (g_engine->m_console->GetMode() == OPEN_FULL)
 	{
 		g_engine->m_input->m_cursorState.m_cursorMode = CursorMode::POINTER;
@@ -163,6 +214,28 @@ void Game::Update()
 	}
 }
 
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
+{
+	UpdateNewPlayerOnJoin();
+	UpdatePlayerOnLeave();
+	UpdateOnBack();
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_GameState(float deltaSeconds)
+{
+	if (m_player[0])
+	{
+		m_player[0]->Update(deltaSeconds);
+		UpdateDebugFromKeyboard(deltaSeconds);
+	}
+
+	if (m_currentMap)
+	{
+		m_currentMap->Update(deltaSeconds);
+	}
+}
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::UpdateDebugFromKeyboard([[maybe_unused]] float deltaSeconds)
@@ -247,6 +320,22 @@ void Game::UpdateGameStateFromKeyboard()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::UpdateNewPlayerOnJoin()
+{
+	
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::UpdatePlayerOnLeave()
+{
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::UpdateOnBack()
+{
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Render() const
 {
 	if (m_gameState == ATTRACT)
@@ -258,37 +347,127 @@ void Game::Render() const
 
 	else if (m_gameState == GAME)
 	{
-		if (m_player)
-		{
-			g_engine->m_renderer->BeginCamera(m_player->GetCamera());
-			
-			g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
-			g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
-			g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
-
-			g_engine->m_renderer->SetLightConstants(
-				m_lightConstantObject.m_sunDirection,
-				m_lightConstantObject.m_sunIntensity,
-				m_lightConstantObject.m_ambientIntensity
-			);
-			g_engine->m_renderer->BindConstantBuffer(1, g_engine->m_renderer->m_lightCBO);
-
-			if (m_currentMap)
-			{
-				m_currentMap->Render();
-			}
-		
-			RenderBasisLabels();
-			g_engine->m_renderer->EndCamera(m_player->GetCamera());
-		}
+		RenderGameState();
 	}
 
 	RenderDebugScreens();
 
 	g_engine->m_renderer->BeginCamera(*m_screenCamera);
+	RenderWeaponHUD();
 	RenderUI();
 	RenderConsole();
 	g_engine->m_renderer->EndCamera(*m_screenCamera);	
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderWeaponHUD() const
+{
+
+	if (m_gameState != GAME)
+	{
+		return;
+	}
+
+	if (m_player[0] == nullptr)
+	{
+		return;
+	}
+
+	Actor* actor = m_player[0]->GetActor();
+	if (actor == nullptr)
+	{
+		return;
+	}
+
+	Weapon* weapon = actor->m_activeWeapon;
+	if (weapon == nullptr || weapon->m_weaponDefinition == nullptr)
+	{
+		return;
+	}
+
+	WeaponDefinition const* weaponDef = weapon->m_weaponDefinition;
+
+	std::vector<Vertex> verts;
+	if (weaponDef->m_baseTexture != nullptr)
+	{
+		Vec2 screenMins = m_screenCamera->GetOrthoBottomLeft();
+		Vec2 screenMaxs = m_screenCamera->GetOrthoTopRight();
+		Vec2 screenCenter = (screenMins + screenMaxs) * 0.5f;
+
+		float spriteSizeX = screenMaxs.x;
+		float spriteSizeY = weaponDef->m_spriteSize.y - 100.f;
+		
+		Vec2 spriteSize = Vec2(spriteSizeX, spriteSizeY);
+		Vec2 pivot = weaponDef->m_spritePivot;
+
+		Vec2 spriteOrigin;
+		spriteOrigin.x = screenCenter.x - (spriteSize.x * pivot.x);
+		spriteOrigin.y = 0.f;
+		
+		AABB2 weaponBox(spriteOrigin, spriteOrigin + spriteSize);
+
+		AddVertsForAABB2D(verts, weaponBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
+
+		g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+		g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+		g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+		g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+		g_engine->m_renderer->SetBindings(weaponDef->m_baseTexture, nullptr);
+		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+	}
+
+	// ---------------------------------------------------------------------------------
+	// Render reticle in the center of the screen
+	if (weaponDef->m_reticleTexture != nullptr)
+	{
+		verts.clear();
+
+		Vec2 screenMins = m_screenCamera->GetOrthoBottomLeft();
+		Vec2 screenMaxs = m_screenCamera->GetOrthoTopRight();
+		Vec2 screenCenter = (screenMins + screenMaxs) * 0.5f;
+
+		Vec2 reticleHalfSize = weaponDef->m_reticleSize * 0.5f;
+
+		AABB2 reticleBox(screenCenter - reticleHalfSize, screenCenter + reticleHalfSize);
+
+		AddVertsForAABB2D(verts, reticleBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
+
+		g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+		g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+		g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+		g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+		g_engine->m_renderer->SetBindings(weaponDef->m_reticleTexture, nullptr);
+		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+	}
+
+	// Restore to safe defaults for later UI/debug draws
+	g_engine->m_renderer ->SetBindings(nullptr, nullptr);
+	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
+	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
+}
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderGameState() const
+{
+	if (m_player[0])
+	{
+		g_engine->m_renderer->BeginCamera(m_player[0]->GetCamera());
+
+		g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
+		g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
+		g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+
+		g_engine->m_renderer->SetLightConstants(m_lightConstantObject.m_sunDirection, m_lightConstantObject.m_sunIntensity, m_lightConstantObject.m_ambientIntensity);
+		g_engine->m_renderer->BindConstantBuffer(1, g_engine->m_renderer->m_lightCBO);
+
+		if (m_currentMap)
+		{
+			m_currentMap->Render();
+		}
+
+		RenderBasisLabels();
+		g_engine->m_renderer->EndCamera(m_player[0]->GetCamera());
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -300,22 +479,22 @@ GameStates Game::GetGameState() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderPlayer() const
 {
-	if (m_player)
+	if (m_player[0])
 	{
-		m_player->Render();
+		m_player[0]->Render();
 	}
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderUI() const
 {
-	if (m_player && m_gameState == GAME)
+	if (m_gameState == GAME && m_player[0] != nullptr)
 	{
 		// ============================== Player Info -- Bottom Left ==============================
 		std::vector<Vertex> cameraPositionVerts;
 		std::vector<Vertex> cameraOrientationVerts;
-		std::string cameraPosition = "Camera Position: " + Stringf("%.2f", m_player->m_cameraPosition.x) + ", " + Stringf("%.2f", m_player->m_cameraPosition.y) + ", " + Stringf("%.3f", m_player->m_cameraPosition.z);
-		std::string cameraOrientation = "Camera Orientation: " + Stringf("%.2f", m_player->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player->m_cameraOrientation.m_rollDegrees);
+		std::string cameraPosition = "Camera Position: " + Stringf("%.2f", m_player[0]->m_cameraPosition.x) + ", " + Stringf("%.2f", m_player[0]->m_cameraPosition.y) + ", " + Stringf("%.3f", m_player[0]->m_cameraPosition.z);
+		std::string cameraOrientation = "Camera Orientation: " + Stringf("%.2f", m_player[0]->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player[0]->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player[0]->m_cameraOrientation.m_rollDegrees);
 		AABB2 cameraCoordsBox = AABB2(Vec2(210.f, 10.f), Vec2(700.f, 70.f));
 		AABB2 cameraOrientationBox = AABB2(Vec2(800.f, 10.f), Vec2(1400.f, 70.f));
 		float textHeight = 20.f;
@@ -349,11 +528,11 @@ void Game::RenderUI() const
 
 		std::vector<Vertex> controlModeVerts;
 		std::string controlModeText = "[F] Control Target: ";
-		controlModeText += (m_player->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "ACTOR";
+		controlModeText += (m_player[0]->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "ACTOR";
 
 		AABB2 controlModeBox = AABB2(Vec2(500.f, 80.f), Vec2(1000.f, 110.f));
 
-		Rgba8 color = (m_player->GetPlayerMode() == PLAYER_MODE_CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
+		Rgba8 color = (m_player[0]->GetPlayerMode() == PLAYER_MODE_CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
 		m_bitmapFont->AddVertsForTextInBox2D(controlModeVerts, controlModeText, controlModeBox, textHeight, color);
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 		g_engine->m_renderer->DrawVertexArray((int)controlModeVerts.size(), controlModeVerts.data());
@@ -365,9 +544,9 @@ void Game::RenderUI() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderDebugScreens() const
 {
-	if (m_gameState == GAME && m_player)
+	if (m_gameState == GAME && m_player[0])
 	{
-		DebugRenderWorld(m_player->GetCamera());
+		DebugRenderWorld(m_player[0]->GetCamera());
 		DebugRenderScreen(*m_screenCamera);
 	}
 
