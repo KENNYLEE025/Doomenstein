@@ -72,7 +72,10 @@ void Game::SetLightObjects()
 void Game::StartGame()
 {
 	CreateMap();
-	AddPlayerToScene();
+
+	AddPlayerToScene(-1);
+	// AddPlayerToScene(0);
+
 	g_engine->m_audio->StopSound(m_musicPlayer);
 	m_musicPlayer = g_engine->m_audio->StartSound(m_ingameBGM, true, m_ingameBGMVolume);
 }
@@ -130,13 +133,40 @@ void Game::LoadGameConfigXML(char const* xmlFilePath)
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::AddPlayerToScene()
+void Game::AddPlayerToScene(int controllerIndex)
+{
+	
+	Player* newPlayer = new Player(this);
+	newPlayer->m_playerIndex = (int)m_player.size();
+	newPlayer->m_controllerIndex = controllerIndex;
+
+	m_player.push_back(newPlayer);
+	UpdatePlayerViewports();
+
+	m_currentMap->SpawnPlayer(*newPlayer);
+	newPlayer->SetPlayerMode(PLAYER_MODE_ACTOR);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+Player* Game::CreatePlayer(int controllerIndex)
+{
+	Player* newPlayer = new Player(this);
+	newPlayer->m_playerIndex = (int)m_player.size();
+	newPlayer->m_controllerIndex = controllerIndex;
+	
+	m_player.push_back(newPlayer);
+	UpdatePlayerViewports();
+
+	return newPlayer;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::SpawnPlayerIntoCurrentMap(Player& player)
 {
 	GUARANTEE_OR_DIE(m_currentMap != nullptr, "Current map was null");
-	
-	m_player.push_back(new Player(this));
-	m_currentMap->SpawnPlayer(*m_player[0]);
-	m_player[0]->SetPlayerMode(PLAYER_MODE_ACTOR);
+	m_currentMap->SpawnPlayer(player);
+	player.UpdateCamera();
+	player.UpdateScreenCamera();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -161,6 +191,7 @@ void Game::DeleteMap()
 void Game::StartupCameras()
 {
 	m_screenCamera = new Camera();
+	m_screenCamera->SetViewport(AABB2(Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
 	m_screenCamera->SetOrthoView(Vec2(0.f, 0.f), Vec2(SCREEN_SIZE_X, SCREEN_SIZE_Y));
 }
 
@@ -231,6 +262,43 @@ void Game::Update_GameState(float deltaSeconds)
 	if (m_currentMap)
 	{
 		m_currentMap->Update(deltaSeconds);
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::UpdatePlayerViewports()
+{
+	int playerCount = (int)m_player.size();
+	if (playerCount < 1)
+	{
+		return;
+	}
+	if (playerCount == 1)
+	{
+		if (m_player[0] != nullptr)
+		{
+			AABB2 fullscreenBox = AABB2(Vec2(0.f, 0.f), Vec2(1.f, 1.f));
+			m_player[0]->SetViewport(fullscreenBox);
+		}
+		return;
+	}
+	if (playerCount == 2)
+	{
+		AABB2 topHalf = AABB2(Vec2(0.f, 0.5f), Vec2(1.f, 1.f));
+		AABB2 bottomHalf = AABB2(Vec2(0.f, 0.f), Vec2(1.f, 0.5f));
+
+		if (m_player[0] != nullptr)
+		{
+			m_player[0]->SetViewport(topHalf);
+		}
+		if (m_player[1] != nullptr)
+		{
+			m_player[1]->SetViewport(bottomHalf);
+		}
+	}
+	else
+	{
+		ERROR_AND_DIE("Player count can only be 1 or 2! playerCount = " + playerCount);
 	}
 }
 
@@ -347,13 +415,15 @@ void Game::Render() const
 	else if (m_gameState == GAME)
 	{
 		RenderGameState();
+
+		g_engine->m_renderer->BeginCamera(m_player[0]->GetScreenCamera());
+		RenderWeaponHUD();
+		RenderUI();
+		RenderDebugScreens();
+		g_engine->m_renderer->EndCamera(m_player[0]->GetScreenCamera());
 	}
 
-	RenderDebugScreens();
-
 	g_engine->m_renderer->BeginCamera(*m_screenCamera);
-	RenderWeaponHUD();
-	RenderUI();
 	RenderConsole();
 	g_engine->m_renderer->EndCamera(*m_screenCamera);	
 }
@@ -361,7 +431,6 @@ void Game::Render() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderWeaponHUD() const
 {
-
 	if (m_gameState != GAME)
 	{
 		return;

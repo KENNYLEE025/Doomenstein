@@ -21,18 +21,22 @@ public:
 	void				Render() const;
 
 	void				UpdateInput(float deltaSeconds);	// Perform input processing for controlling actors and free-fly camera mode.
-	void				SwitchPlayerMode();
+	void				UpdateDebugRaycasts();
 	void				UpdateCamera();					// Update our camera settings, taking in to account actor eye height and field of vision.
+	void				UpdateScreenCamera();
+	void				SwitchPlayerMode();
 
 	Camera&				GetCamera();
 	Camera const&		GetCamera() const;
+
+	Camera&				GetScreenCamera();
+	Camera const&		GetScreenCamera() const;
 
 	Vec3				GetCameraForward() const;
 
 	void				SetPlayerMode(PlayerMode playerMode);
 	PlayerMode			GetPlayerMode() const;	
-
-	void UpdateDebugRaycasts();
+	void				SetViewport(AABB2 const& viewport);
 
 public:
 	PlayerMode m_playerMode = PLAYER_MODE_CAMERA;	//TODO: Change ACTOR to PLAYER
@@ -41,9 +45,12 @@ public:
 	EulerAngles		m_cameraOrientation;	// 3D position, separate from our actor so that we have a transform for the free-fly camera, as a Vec3, in world units.
 
 	int				m_playerIndex = -1;
+	int				m_controllerIndex = 1;
 
 	int				m_numKills = 0;
 	int				m_numDeaths = 0;
+
+	AABB2			m_viewport;
 
 private:
 	void			UpdateCameraInput(float deltaSeconds);
@@ -55,5 +62,6 @@ private:
 	void			DebugPossessNextActor();
 private:
 	Camera m_camera;
+	Camera m_screenCamera;
 	Game* m_game;
 };

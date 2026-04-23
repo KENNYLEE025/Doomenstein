@@ -53,7 +53,12 @@ public:
 	void			ImportDataFromXML();
 	void			LoadGameConfigXML(char const* xmlFilePath);
 
-	void			AddPlayerToScene();
+	void			AddPlayerToScene(int controllerIndex);
+	Player*			CreatePlayer(int controllerIndex);
+	void			SpawnPlayerIntoCurrentMap(Player& player);
+	void			UpdatePlayerViewports();
+
+
 	void			DeletePlayerFromScene();
 	void			DeleteMap();
 
@@ -62,6 +67,7 @@ public:
 	void			Update_AttractState(float deltaSeconds);
 	void			Update_LobbyState(float deltaSeconds);
 	void			Update_GameState(float deltaSeconds);
+
 	void			Render() const;
 
 	void RenderWeaponHUD() const;

@@ -68,6 +68,7 @@ void Player::Update(float deltaSeconds)
 
 	UpdateInput(deltaSeconds);
 	UpdateCamera();		//TODO: ONLY DO SO IF ONLY ONE PLAYER IS IN THE GAME
+	UpdateScreenCamera();
 	UpdateDebugRaycasts();
 }
 
@@ -132,13 +133,15 @@ void Player::SwitchPlayerMode()
 //-------------------------------------------------------------------------
 void Player::UpdateCamera()
 {
-	float clientX = (float)g_engine->m_window->GetClientDimensions().x;
-	float clientY = (float)g_engine->m_window->GetClientDimensions().y;
-	float clientAspect = clientX / clientY;
+	IntVec2 clientSide = g_engine->m_window->GetClientDimensions();
+	float viewportWidth = (m_viewport.m_maxs.x - m_viewport.m_mins.x) * (float)clientSide.x;
+	float viewportHeight = (m_viewport.m_maxs.y - m_viewport.m_mins.y) * (float)clientSide.y;
+	float viewportAspect = viewportWidth / viewportHeight;
+
 
 	if (m_playerMode == PLAYER_MODE_CAMERA)
 	{
-		m_camera.SetPerspectiveView(clientAspect, 60.f, 0.1f, 100.f);
+		m_camera.SetPerspectiveView(viewportAspect, 60.f, 0.1f, 100.f);
 		m_camera.SetPositionAndOrientation(m_cameraPosition, m_cameraOrientation);
 		return;
 	}
@@ -146,7 +149,10 @@ void Player::UpdateCamera()
 	Actor* actor = GetActor();
 	if (actor == nullptr || actor->m_actorDefinition == nullptr)
 	{
-		m_camera.SetPerspectiveView(clientAspect, 60.f, 0.1f, 100.f);
+		float fov = 60.f;
+		float zNear = 0.1f;
+		float zFar = 100.f;
+		m_camera.SetPerspectiveView(viewportAspect, fov, zNear, zFar);
 		m_camera.SetPositionAndOrientation(m_cameraPosition, m_cameraOrientation);
 		return;
 	}
@@ -171,11 +177,19 @@ void Player::UpdateCamera()
 
 	Vec3 cameraPosition(actorPosition.x, actorPosition.y, cameraZ);
 
-	m_camera.SetPerspectiveView(clientAspect, fovDegrees, 0.1f, 100.f);
+	m_camera.SetPerspectiveView(viewportAspect, fovDegrees, 0.1f, 100.f);
 	m_camera.SetPositionAndOrientation(cameraPosition, actorOrientation);
 
 	m_cameraPosition = cameraPosition;
 	m_cameraOrientation = actorOrientation;
+}
+
+//-------------------------------------------------------------------------
+void Player::UpdateScreenCamera()
+{
+	m_screenCamera.SetViewport(m_viewport);
+
+	m_screenCamera.SetOrthoView(Vec2(0.f, 0.f), Vec2(SCREEN_SIZE_X, SCREEN_SIZE_Y));
 }
 
 //-------------------------------------------------------------------------
@@ -188,6 +202,18 @@ Camera& Player::GetCamera()
 Camera const& Player::GetCamera() const
 {
 	return m_camera;
+}
+
+//-------------------------------------------------------------------------
+Camera& Player::GetScreenCamera()
+{
+	return m_screenCamera;
+}
+
+//-------------------------------------------------------------------------
+Camera const& Player::GetScreenCamera() const
+{
+	return m_screenCamera;
 }
 
 //-------------------------------------------------------------------------
@@ -215,6 +241,14 @@ void Player::SetPlayerMode(PlayerMode playerMode)
 PlayerMode Player::GetPlayerMode() const
 {
 	return m_playerMode;
+}
+
+//-------------------------------------------------------------------------
+void Player::SetViewport(AABB2 const& viewport)
+{
+	m_viewport = viewport;
+	m_camera.SetViewport(viewport);
+	m_screenCamera.SetViewport(viewport);
 }
 
 //-------------------------------------------------------------------------
