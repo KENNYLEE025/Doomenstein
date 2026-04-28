@@ -84,12 +84,12 @@ void Map::Update(float deltaSeconds)
 	DeleteDestroyedActors();
 
 
-	if (m_game != nullptr && m_game->m_player[0] != nullptr)
+	if (m_game != nullptr && m_game->m_players[0] != nullptr)
 	{
-		if (m_game->m_player[0]->GetActor() == nullptr)
+		if (m_game->m_players[0]->GetActor() == nullptr)
 		{
-			SpawnPlayer(*m_game->m_player[0]);
-			m_game->m_player[0]->SetPlayerMode(PLAYER_MODE_ACTOR);
+			SpawnPlayer(*m_game->m_players[0]);
+			m_game->m_players[0]->SetPlayerMode(PLAYER_MODE_ACTOR);
 		}
 	}
 }
@@ -849,15 +849,6 @@ void Map::RenderPlayerUI() const
 			break;
 		}
 	}
-
-	if (playerIndex == -1)	return;
-	
-	float fontSize = 20.f;
-	Vec2 healthUIPos = Vec2(100.f, 100.f);
-	AddVertsForTextTriangles2D(verts, Stringf("Health: %i", m_actors[playerIndex]->m_health), healthUIPos, fontSize, Rgba8::WHITE);
-	g_engine->m_renderer->SetBindings(nullptr, nullptr);
-	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
-
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -927,14 +918,6 @@ RaycastResult3D Map::RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayF
 		closestResult = sideResult;
 		closestDist = sideResult.m_impactDist;
 	}
-
-	// Top / bottom caps
-	/*RaycastResult3D capsResult = RaycastVsActorCaps(rayStart, fwd, rayLength, actorCenterXY, actorRadius, actorMinZ, actorMaxZ);
-	if (capsResult.m_didImpact && capsResult.m_impactDist < closestDist)
-	{
-		closestResult = capsResult;
-		closestDist = capsResult.m_impactDist;
-	}*/
 
 	return closestResult;
 }

@@ -67,7 +67,7 @@ void Player::Update(float deltaSeconds)
 	}
 
 	UpdateInput(deltaSeconds);
-	UpdateCamera();		//TODO: ONLY DO SO IF ONLY ONE PLAYER IS IN THE GAME
+	UpdateCamera();		
 	UpdateScreenCamera();
 	UpdateDebugRaycasts();
 }
@@ -75,19 +75,44 @@ void Player::Update(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Player::Render() const
 {
-	
 }
 
 //-------------------------------------------------------------------------
 void Player::UpdateInput(float deltaSeconds)
 {
-	if (g_engine->m_input->wasKeyJustPressed('N'))
+	// Disable Free-Fly Mode and  if 2P mode is set
+	if (m_game != nullptr && m_game->m_players.size() > 1)
 	{
-		DebugPossessNextActor();
+		m_playerMode = PLAYER_MODE_ACTOR;
 	}
-	if (g_engine->m_input->wasKeyJustPressed('F'))
+	else
 	{
-		SwitchPlayerMode();
+		UpdateActorInput_Debug();
+	}
+	
+
+	bool isKeyboardPlayer = (m_controllerIndex == -1);
+	if (m_playerMode == PLAYER_MODE_CAMERA)
+	{
+		if (isKeyboardPlayer)
+		{
+			UpdateCameraInput_Keyboard(deltaSeconds);
+		}
+		else
+		{
+			UpdateCameraInput_Controller(deltaSeconds);
+		}
+	}
+	else
+	{
+		if (isKeyboardPlayer)
+		{
+			UpdateActorInput_Keyboard(GetActor(), deltaSeconds);
+		}
+		else
+		{
+			UpdateActorInput_Controller(GetActor(), deltaSeconds);
+		}
 	}
 
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFTARROW))
@@ -106,14 +131,18 @@ void Player::UpdateInput(float deltaSeconds)
 			actor->EquipNextWeapon();
 		}
 	}
+}
 
-	if (m_playerMode == PLAYER_MODE_CAMERA)
+//-------------------------------------------------------------------------
+void Player::UpdateActorInput_Debug()
+{
+	if (g_engine->m_input->wasKeyJustPressed('N'))
 	{
-		UpdateCameraInput(deltaSeconds);
+		DebugPossessNextActor();
 	}
-	else
+	if (g_engine->m_input->wasKeyJustPressed('F'))
 	{
-		UpdatePossessedActorInput(deltaSeconds);
+		SwitchPlayerMode();
 	}
 }
 
@@ -258,7 +287,6 @@ void Player::UpdateDebugRaycasts()
 	{
 		return;
 	}
-
 	
 	if (m_playerMode == PLAYER_MODE_CAMERA && g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
 	{
@@ -426,7 +454,7 @@ void Player::UpdateCameraInput_Keyboard(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Player::UpdateCameraInput_Controller(float deltaSeconds)
 {
-	XBoxController const& controller = g_engine->m_input->GetController(0);
+	XBoxController const& controller = g_engine->m_input->GetController(m_controllerIndex);
 
 	// Reset camera transform
 	if (controller.GetButton(XBOX_BUTTON_START).m_isPressed)
@@ -554,7 +582,7 @@ void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 
 	if (g_engine->m_input->isKeyDown(KEYCODE_LEFT_MOUSE_BUTTON))
 	{
-		actor->Attack();
+		actor->Attack(deltaSeconds);
 	}
 
 	// ---------------- Weapon selection ----------------
@@ -574,39 +602,30 @@ void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 }
 
 //-------------------------------------------------------------------------
-void Player::UpdatePossessedActorInput(float deltaSeconds)
+void Player::UpdateActorInput_Controller(Actor* actor, float deltaSeconds)
 {
-	Actor* actor = GetActor();
 	if (actor == nullptr)
 	{
-		UpdateCameraInput(deltaSeconds);
+		UpdateCameraInput_Controller(deltaSeconds);
 		return;
 	}
 
-	// Do not let the player move/aim/fire a dead actor.
 	if (!actor->m_isAlive || m_game == nullptr || m_game->m_gameState == ATTRACT)
 	{
 		return;
 	}
 
-	XBoxController const& controller = g_engine->m_input->GetController(0);
+	XBoxController const& controller =
+		g_engine->m_input->GetController(m_controllerIndex);
 
-	// Reset actor transform (temporary debug convenience)
-	if (g_engine->m_input->wasKeyJustPressed('H') || controller.GetButton(XBOX_BUTTON_START).m_isPressed)
+	if (controller.GetButton(XBOX_BUTTON_START).m_isPressed)
 	{
 		actor->SetPosition(Vec3(2.5f, 8.5f, 0.f));
 		actor->SetOrientation(EulerAngles(0.f, 0.f, 0.f));
 	}
 
-	// ---------------- Rotation / aiming ----------------
-	// Mouse aims directly.
 	EulerAngles actorOrientation = actor->GetOrientation();
 
-	Vec2 mouseDelta = g_engine->m_input->GetCursorClientDelta();
-	actorOrientation.m_yawDegrees -= mouseDelta.x * MOUSE_DEGREES_PER_DELTA;
-	actorOrientation.m_pitchDegrees += mouseDelta.y * MOUSE_DEGREES_PER_DELTA;
-
-	// Right stick uses turn rate.
 	Vec2 rightStick = controller.GetRightJoystick().GetPosition();
 	actorOrientation.m_yawDegrees -= rightStick.x * CONTROLLER_TURN_SPEED * deltaSeconds;
 	actorOrientation.m_pitchDegrees -= rightStick.y * CONTROLLER_TURN_SPEED * deltaSeconds;
@@ -614,37 +633,24 @@ void Player::UpdatePossessedActorInput(float deltaSeconds)
 	actorOrientation.m_pitchDegrees = GetClamped(actorOrientation.m_pitchDegrees, MIN_PITCH, MAX_PITCH);
 	actorOrientation.m_rollDegrees = 0.f;
 
-	if (actorOrientation.m_yawDegrees >= 360.f)
-	{
-		actorOrientation.m_yawDegrees -= 360.f;
-	}
-	if (actorOrientation.m_yawDegrees <= -360.f)
-	{
-		actorOrientation.m_yawDegrees += 360.f;
-	}
+	if (actorOrientation.m_yawDegrees >= 360.f) actorOrientation.m_yawDegrees -= 360.f;
+	if (actorOrientation.m_yawDegrees <= -360.f) actorOrientation.m_yawDegrees += 360.f;
+
 	actor->SetOrientation(actorOrientation);
 
-	// ---------------- Movement ----------------
-	float moveForward = 0.f;
-	float moveRight = 0.f;
-
-	if (g_engine->m_input->isKeyDown('W')) moveForward += 1.f;
-	if (g_engine->m_input->isKeyDown('S')) moveForward -= 1.f;
-	if (g_engine->m_input->isKeyDown('D')) moveRight += 1.f;
-	if (g_engine->m_input->isKeyDown('A')) moveRight -= 1.f;
-
 	Vec2 leftStick = controller.GetLeftJoystick().GetPosition();
-	moveRight += leftStick.x;
-	moveForward += leftStick.y;
 
-	// Sprint uses runSpeed, otherwise walkSpeed.
-	bool isSprinting = g_engine->m_input->isKeyDown(KEYCODE_LSHIFT) || controller.GetButton(XBOX_BUTTON_A).m_isPressed;
-	float moveSpeed = isSprinting ? actor->m_actorDefinition->m_runSpeed : actor->m_actorDefinition->m_walkSpeed;
+	float moveForward = leftStick.y;
+	float moveRight = leftStick.x;
 
-	// XY movement (ignore z)
+	bool isSprinting = controller.GetButton(XBOX_BUTTON_A).m_isPressed;
+	float moveSpeed = isSprinting
+		? actor->m_actorDefinition->m_runSpeed
+		: actor->m_actorDefinition->m_walkSpeed;
+
 	float yawDegrees = actor->m_orientation.m_yawDegrees;
-	Vec3 forwardXY = Vec3(CosDegrees(yawDegrees), SinDegrees(yawDegrees), 0.f);
-	Vec3 leftXY = Vec3(-SinDegrees(yawDegrees), CosDegrees(yawDegrees), 0.f);
+	Vec3 forwardXY(CosDegrees(yawDegrees), SinDegrees(yawDegrees), 0.f);
+	Vec3 leftXY(-SinDegrees(yawDegrees), CosDegrees(yawDegrees), 0.f);
 	Vec3 rightXY = -leftXY;
 
 	Vec3 moveDirection = (forwardXY * moveForward) + (rightXY * moveRight);
@@ -658,24 +664,19 @@ void Player::UpdatePossessedActorInput(float deltaSeconds)
 		actor->MoveInDirection(moveDirection, moveSpeed);
 	}
 
-	if (g_engine->m_input->isKeyDown(KEYCODE_LEFT_MOUSE_BUTTON) || controller.GetRightTrigger() > 0.1f)
+	if (controller.GetRightTrigger() > 0.1f)
 	{
-		actor->Attack();
+		actor->Attack(deltaSeconds);
 	}
 
-	// ---------------- Weapon selection ----------------
-	// Minimal direct selection using your current public data layout.
-	if (g_engine->m_input->wasKeyJustPressed('1') && !actor->m_weapons.empty())
+	if (controller.GetButton(XBOX_BUTTON_LEFT).m_isPressed)
 	{
-		actor->EquipWeapon(0);
+		actor->EquipPreviousWeapon();
 	}
-	if (g_engine->m_input->wasKeyJustPressed('2') && actor->m_weapons.size() > 1)
+
+	if (controller.GetButton(XBOX_BUTTON_RIGHT).m_isPressed)
 	{
-		actor->EquipWeapon(1);
-	}
-	if (g_engine->m_input->wasKeyJustPressed('3') && actor->m_weapons.size() > 2)
-	{
-		actor->EquipWeapon(2);
+		actor->EquipNextWeapon();
 	}
 }
 

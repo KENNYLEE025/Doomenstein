@@ -137,11 +137,11 @@ void Game::LoadGameConfigXML(char const* xmlFilePath)
 void Game::AddPlayerToScene(int controllerIndex)
 {
 	Player* newPlayer = new Player(this);
-	newPlayer->m_playerIndex = (int)m_player.size();
+	newPlayer->m_playerIndex = (int)m_players.size();
 	newPlayer->m_controllerIndex = controllerIndex;
 
-	m_player.push_back(newPlayer);
-	UpdatePlayerViewports();
+	m_players.push_back(newPlayer);
+	Update_PlayerViewports();
 
 	m_currentMap->SpawnPlayer(*newPlayer);
 	newPlayer->SetPlayerMode(PLAYER_MODE_ACTOR);
@@ -151,11 +151,11 @@ void Game::AddPlayerToScene(int controllerIndex)
 Player* Game::CreatePlayer(int controllerIndex)
 {
 	Player* newPlayer = new Player(this);
-	newPlayer->m_playerIndex = (int)m_player.size();
+	newPlayer->m_playerIndex = (int)m_players.size();
 	newPlayer->m_controllerIndex = controllerIndex;
 	
-	m_player.push_back(newPlayer);
-	UpdatePlayerViewports();
+	m_players.push_back(newPlayer);
+	Update_PlayerViewports();
 
 	return newPlayer;
 }
@@ -172,12 +172,12 @@ void Game::SpawnPlayerIntoCurrentMap(Player& player)
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::DeletePlayerFromScene()
 {
-	for (Player* player : m_player)
+	for (Player* player : m_players)
 	{
 		delete player;
 		player = nullptr;
 	}
-	m_player.clear();
+	m_players.clear();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -220,7 +220,7 @@ void Game::Update()
 		Update_AttractState(deltaSeconds);
 	}
 
-	UpdateCursorFromDevConsole();
+	Update_DevConsole();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -230,7 +230,7 @@ void Game::Update_AttractState([[maybe_unused]] float deltaSeconds)
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::UpdateCursorFromDevConsole()
+void Game::Update_DevConsole()
 {
 	if (g_engine->m_console->GetMode() == OPEN_FULL)
 	{
@@ -253,11 +253,15 @@ void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update_GameState(float deltaSeconds)
 {
-	if (m_player[0])
+	for (Player* player : m_players)
 	{
-		m_player[0]->Update(deltaSeconds);
-		UpdateDebugFromKeyboard(deltaSeconds);
+		if (player != nullptr)
+		{
+			player->Update(deltaSeconds);
+		}
 	}
+
+	Update_DebugWorld(deltaSeconds);
 
 	if (m_currentMap)
 	{
@@ -266,19 +270,19 @@ void Game::Update_GameState(float deltaSeconds)
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::UpdatePlayerViewports()
+void Game::Update_PlayerViewports()
 {
-	int playerCount = (int)m_player.size();
+	int playerCount = (int)m_players.size();
 	if (playerCount < 1)
 	{
 		return;
 	}
 	if (playerCount == 1)
 	{
-		if (m_player[0] != nullptr)
+		if (m_players[0] != nullptr)
 		{
 			AABB2 fullscreenBox = AABB2(Vec2(0.f, 0.f), Vec2(1.f, 1.f));
-			m_player[0]->SetViewport(fullscreenBox);
+			m_players[0]->SetViewport(fullscreenBox);
 		}
 		return;
 	}
@@ -287,18 +291,18 @@ void Game::UpdatePlayerViewports()
 		AABB2 topHalf = AABB2(Vec2(0.f, 0.5f), Vec2(1.f, 1.f));
 		AABB2 bottomHalf = AABB2(Vec2(0.f, 0.f), Vec2(1.f, 0.5f));
 
-		if (m_player[0] != nullptr)
+		if (m_players[0] != nullptr)
 		{
-			m_player[0]->SetViewport(topHalf);
-			m_player[0]->UpdateCamera();
-			m_player[0]->UpdateScreenCamera();
+			m_players[0]->SetViewport(topHalf);
+			m_players[0]->UpdateCamera();
+			m_players[0]->UpdateScreenCamera();
 
 		}
-		if (m_player[1] != nullptr)
+		if (m_players[1] != nullptr)
 		{
-			m_player[1]->SetViewport(bottomHalf);
-			m_player[1]->UpdateCamera();
-			m_player[1]->UpdateScreenCamera();
+			m_players[1]->SetViewport(bottomHalf);
+			m_players[1]->UpdateCamera();
+			m_players[1]->UpdateScreenCamera();
 		}
 	}
 	else
@@ -308,7 +312,7 @@ void Game::UpdatePlayerViewports()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::UpdateDebugFromKeyboard([[maybe_unused]] float deltaSeconds)
+void Game::Update_DebugWorld([[maybe_unused]] float deltaSeconds)
 {
 	float debugDuration = 2.f;
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F2))
@@ -420,15 +424,15 @@ void Game::Render() const
 	else if (m_gameState == GAME)
 	{
 		RenderGameState();
-		for (Player* player : m_player)
+		for (Player* player : m_players)
 		{
 			g_engine->m_renderer->BeginCamera(player->GetScreenCamera());
 			RenderWeaponHUD(player);
 			RenderScreenUI(player);
+			RenderScreenUI_Old();
 			RenderDebugScreens();
 			g_engine->m_renderer->EndCamera(player->GetScreenCamera());
 		}
-		
 	}
 
 	g_engine->m_renderer->BeginCamera(*m_screenCamera);
@@ -439,7 +443,7 @@ void Game::Render() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderWeaponHUD(Player const* player) const
 {
-	if (m_gameState != GAME || m_player.empty()) return;
+	if (m_gameState != GAME || m_players.empty()) return;
 	
 	Actor* actor = player->GetActor();
 	if (actor == nullptr)	return;
@@ -448,11 +452,11 @@ void Game::RenderWeaponHUD(Player const* player) const
 	if (weapon == nullptr || weapon->m_weaponDefinition == nullptr)	return;
 
 	WeaponDefinition const* weaponDefinition = weapon->m_weaponDefinition;
+	float hudHeight = weaponDefinition->m_spriteSize.y;
 	Camera const& screenCamera = player->GetScreenCamera();
 
 	Vec2 screenMins = screenCamera.GetOrthoBottomLeft();
 	Vec2 screenMaxs = screenCamera.GetOrthoTopRight();
-	Vec2 screenCenter = (screenMins + screenMaxs) * 0.5f;
 
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
@@ -463,7 +467,6 @@ void Game::RenderWeaponHUD(Player const* player) const
 	{
 		std::vector<Vertex> verts;
 
-		float hudHeight = weaponDefinition->m_spriteSize.y;
 		AABB2 hudBox(Vec2(screenMins.x, screenMins.y), Vec2(screenMaxs.x, screenMins.y + (hudHeight * 0.5f)));
 
 		AddVertsForAABB2D(verts, hudBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
@@ -474,6 +477,7 @@ void Game::RenderWeaponHUD(Player const* player) const
 
 	// ---------------------------------------------------------------------------------
 	// Render reticle in the center of the screen
+	Vec2 screenCenter = (screenMins + screenMaxs) * 0.5f;
 	if (weaponDefinition->m_reticleTexture != nullptr)
 	{
 		std::vector<Vertex> verts;
@@ -487,16 +491,42 @@ void Game::RenderWeaponHUD(Player const* player) const
 		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 	}
 
+	WeaponAnimationData const* animation = weapon->GetAnimationByState(WEAPON_IDLE);
+
+	if (animation != nullptr && animation->m_spriteSheet != nullptr)
+	{
+		std::vector<Vertex> verts;
+
+		float activeWeaponInHandHeight = weaponDefinition->m_spriteSize.y * 0.5f;
+
+		Vec2 spriteSize = weaponDefinition->m_spriteSize;
+		Vec2 pivot = weaponDefinition->m_spritePivot;
+
+		Vec2 weaponPos = Vec2(screenCenter.x, screenMins.y + activeWeaponInHandHeight);
+
+		Vec2 minPosition = weaponPos - Vec2(spriteSize.x * pivot.x, spriteSize.y * pivot.y);
+		Vec2 maxPosition = minPosition + spriteSize;
+
+		AABB2 weaponBox = AABB2(Vec2(minPosition), Vec2(maxPosition));
+		AABB2 uv = weapon->GetSpriteUVsForCurrentAnimation();
+
+		AddVertsForAABB2D(verts, weaponBox, Rgba8::WHITE, uv);
+
+		g_engine->m_renderer->SetBindings(&animation->m_spriteSheet->GetTexture(), animation->m_shader);
+		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+	}
+
 	g_engine->m_renderer->SetBindings(nullptr, nullptr);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderGameState() const
 {
-	for (Player* player : m_player)
+	for (Player* player : m_players)
 	{
 		if (player == nullptr) continue;
 
+		m_renderingPlayer = player;
 		g_engine->m_renderer->BeginCamera(player->GetCamera());
 
 		g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
@@ -508,10 +538,11 @@ void Game::RenderGameState() const
 
 		if (m_currentMap)
 		{
-			m_currentMap->Render();
+			m_currentMap->Render();	// Render all non-player actors
 		}
 
 		RenderBasisLabels();
+		RenderPlayer();
 		g_engine->m_renderer->EndCamera(player->GetCamera());
 	}
 }
@@ -525,16 +556,14 @@ GameStates Game::GetGameState() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderPlayer() const
 {
-	if (m_player[0])
-	{
-		m_player[0]->Render();
-	}
+	if (m_players.empty())	return;
+	if (m_players.size() == 1)	m_players[0]->Render();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderScreenUI(Player const* player) const
 {
-	if (m_gameState != GAME || m_player.empty()) return;
+	if (m_gameState != GAME || m_players.empty()) return;
 
 	Actor* actor = player->GetActor();
 	if (actor == nullptr) return;
@@ -586,13 +615,13 @@ void Game::RenderScreenUI(Player const* player) const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderScreenUI_Old() const
 {
-	if (m_gameState == GAME && m_player[0] != nullptr)
+	if (m_gameState == GAME && m_players[0] != nullptr)
 	{
 		// ============================== Player Info -- Bottom Left ==============================
 		std::vector<Vertex> cameraPositionVerts;
 		std::vector<Vertex> cameraOrientationVerts;
-		std::string cameraPosition = "Camera Position: " + Stringf("%.2f", m_player[0]->m_cameraPosition.x) + ", " + Stringf("%.2f", m_player[0]->m_cameraPosition.y) + ", " + Stringf("%.3f", m_player[0]->m_cameraPosition.z);
-		std::string cameraOrientation = "Camera Orientation: " + Stringf("%.2f", m_player[0]->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_player[0]->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_player[0]->m_cameraOrientation.m_rollDegrees);
+		std::string cameraPosition = "Camera Position: " + Stringf("%.2f", m_players[0]->m_cameraPosition.x) + ", " + Stringf("%.2f", m_players[0]->m_cameraPosition.y) + ", " + Stringf("%.3f", m_players[0]->m_cameraPosition.z);
+		std::string cameraOrientation = "Camera Orientation: " + Stringf("%.2f", m_players[0]->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_players[0]->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_players[0]->m_cameraOrientation.m_rollDegrees);
 		AABB2 cameraCoordsBox = AABB2(Vec2(210.f, 10.f), Vec2(700.f, 70.f));
 		AABB2 cameraOrientationBox = AABB2(Vec2(800.f, 10.f), Vec2(1400.f, 70.f));
 		float textHeight = 20.f;
@@ -626,11 +655,11 @@ void Game::RenderScreenUI_Old() const
 
 		std::vector<Vertex> controlModeVerts;
 		std::string controlModeText = "[F] Control Target: ";
-		controlModeText += (m_player[0]->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "ACTOR";
+		controlModeText += (m_players[0]->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "ACTOR";
 
 		AABB2 controlModeBox = AABB2(Vec2(500.f, 80.f), Vec2(1000.f, 110.f));
 
-		Rgba8 color = (m_player[0]->GetPlayerMode() == PLAYER_MODE_CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
+		Rgba8 color = (m_players[0]->GetPlayerMode() == PLAYER_MODE_CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
 		m_bitmapFont->AddVertsForTextInBox2D(controlModeVerts, controlModeText, controlModeBox, textHeight, color);
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 		g_engine->m_renderer->DrawVertexArray((int)controlModeVerts.size(), controlModeVerts.data());
@@ -642,9 +671,9 @@ void Game::RenderScreenUI_Old() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderDebugScreens() const
 {
-	if (m_gameState == GAME && m_player[0])
+	if (m_gameState == GAME && m_players[0])
 	{
-		DebugRenderWorld(m_player[0]->GetCamera());
+		DebugRenderWorld(m_players[0]->GetCamera());
 		DebugRenderScreen(*m_screenCamera);
 	}
 

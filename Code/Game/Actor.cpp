@@ -161,10 +161,17 @@ void Actor::UpdatePhysics(float deltaSeconds)
 }
 
 //-------------------------------------------------------------------------
-void Actor::Attack()
+void Actor::Attack([[maybe_unused]] float deltaSeconds)
 {
 	if (!m_isAlive || m_activeWeapon == nullptr)	return;
+	Vec3 soundPos = m_position;
+	if (m_actorDefinition != nullptr)
+	{
+		soundPos.z += m_actorDefinition->m_eyeHeight * 0.85f;
+	}
+		
 	m_activeWeapon->FireWeapon();
+
 }
 
 //-------------------------------------------------------------------------
@@ -206,14 +213,15 @@ void Actor::AddImpulse(Vec3 const& impulse)
 //-------------------------------------------------------------------------
 void Actor::Render() const
 {
-	if (!m_actorDefinition->m_isVisible) return;
+	if (m_actorDefinition == nullptr)			return;
+	if (!m_actorDefinition->m_isVisible)		return;
 
-    Player* playerController = dynamic_cast<Player*>(m_controller);
-    if (playerController != nullptr && playerController->m_playerMode == PLAYER_MODE_ACTOR) return;
-	// Get model matrix
+	Player const* renderingPlayer = g_app->m_game->m_renderingPlayer;
+	if (renderingPlayer == nullptr)				return;
+	if (renderingPlayer->GetActor() == this)	return;
 
-	RenderDebugActor();
-	
+    Render_ActorBillboard();
+	// RenderDebugActor();
 }
 
 //-------------------------------------------------------------------------
@@ -315,6 +323,76 @@ void Actor::RenderDebugActor() const
 
 	g_engine->m_renderer->DrawVertexArray((int)wireVerts.size(), wireVerts.data());
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
+}
+
+//-------------------------------------------------------------------------
+void Actor::Render_ActorBillboard() const
+{
+	if (!m_actorDefinition->m_isVisible) return;
+
+	Player const* player = g_app->m_game->m_renderingPlayer;
+	Camera const& camera = player->GetCamera();
+	
+	Mat44 model = GetModelMatrix();
+
+	Vec2 actorSize = m_actorDefinition->m_actorSize;
+	Vec2 actorPivot = m_actorDefinition->m_actorPivot;
+	AABB2 animationUVs = AABB2(Vec2::ZERO, actorSize);
+
+	std::vector<Vertex> verts;
+	AABB2 uvs = GetSpriteUVsForCurrentAnimation();
+	AddVertsForBillboardQuad3D(verts, actorSize, actorPivot, uvs, Rgba8::WHITE);
+
+	Texture& texture = m_actorDefinition->m_actorSpriteSheet->GetTexture();
+	Shader* actorShader = m_actorDefinition->m_actorShader;
+	g_engine->m_renderer->SetBindings(&texture, actorShader);
+	g_engine->m_renderer->SetModelConstants(model, Rgba8::WHITE);
+	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+}
+
+//-------------------------------------------------------------------------
+AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
+{
+	if (m_actorDefinition == nullptr)
+	{
+		return AABB2::ZERO_TO_ONE;
+	}
+
+	// Default: Walk
+	ActorAnimationGroup const* animationGroup = nullptr;
+	for (ActorAnimationGroup const& group : m_actorDefinition->m_animationGroups)
+	{
+		if (group.m_actorState == WALK)
+		{
+			animationGroup = &group;
+			break;
+		}
+	}
+
+	if (animationGroup == nullptr || animationGroup->m_directions.empty())
+	{
+		return AABB2::ZERO_TO_ONE;
+	}
+
+	ActorAnimationDirection const& direction = animationGroup->m_directions[0];
+	int startFrame = direction.m_startFrame;
+	int endFrame = direction.m_endFrame;
+
+	int frameCount = (endFrame - startFrame + 1);
+	if (frameCount <= 0)
+	{
+		return AABB2::ZERO_TO_ONE;
+	}
+	float time = m_map->m_game->m_gameClock.GetTotalSeconds();
+	
+	float secondsPerFrame = animationGroup->m_secondsPerFrame;
+	int frameIndex = (int)(time / secondsPerFrame) % frameCount;
+	int spriteIndex = startFrame + frameIndex;
+
+	AABB2 spriteUVs = m_actorDefinition->m_actorSpriteSheet->GetUVsForSprite(spriteIndex);
+	return spriteUVs;
 }
 
 //-------------------------------------------------------------------------
@@ -468,6 +546,7 @@ Rgba8 Actor::GetColor() const
 	return m_debugActorColor;
 }
 
+//-------------------------------------------------------------------------
 bool Actor::IsStatic() const
 {
 	return m_isStatic;
@@ -553,7 +632,6 @@ void Actor::OnUnpossessed()
 //-------------------------------------------------------------------------
 void Actor::MoveInDirection(Vec3 direction, float moveSpeed)
 {
-
 	if (!m_isAlive || m_actorDefinition == nullptr)	return;
 	if (direction.GetLengthSquared() <= 0.f)	return;
 	

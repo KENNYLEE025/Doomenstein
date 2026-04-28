@@ -3,10 +3,11 @@
 #include "Game/App.hpp"
 #include "Game/Actor.hpp"
 #include "Game/WeaponDefinition.hpp"
+#include "Engine/Core/Engine.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/RaycastUtils.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
-#include "Engine/Core/ErrorWarningAssert.hpp"
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Weapon::Weapon()
@@ -42,8 +43,6 @@ void Weapon::FireWeapon()
 		return;
 	}
 
-	m_fireCooldown = currentTime + m_weaponDefinition->m_refireRate;
-
 	Map* map = m_owner->m_map;
 
 	Vec3 ownerPosition = m_owner->GetPosition();
@@ -55,6 +54,12 @@ void Weapon::FireWeapon()
 
 	Vec3 forward = m_owner->GetOrientation().GetForwardDir_IFwd_JLeft_KUp().GetNormalized();
 	Vec3 fireStart = ownerPosition + Vec3(0.f, 0.f, eyeHeight * 0.85f);
+
+	m_fireCooldown = currentTime + m_weaponDefinition->m_refireRate;
+	if (m_weaponDefinition->m_fireSound != MISSING_SOUND_ID)
+	{
+		g_engine->m_audio->StartSoundAt(m_weaponDefinition->m_fireSound, fireStart);
+	}
 
 	FireRays(map, fireStart);
 	FireProjectiles(map, fireStart);
@@ -158,6 +163,7 @@ void Weapon::FireProjectiles(Map* map, Vec3 const& fireStart)
 		spawnInfo.m_orientation = EulerAngles(yawDegrees, pitchDegrees, 0.f);
 		spawnInfo.m_velocity = projectileDir * m_weaponDefinition->m_projectileSpeed;
 		spawnInfo.m_owner = m_owner;
+		
 
 		Actor* projectile = map->SpawnActor(spawnInfo);
 		GUARANTEE_OR_DIE(projectile == nullptr || projectile->m_owner == m_owner, "Projectile owner was not propagated through SpawnInfo");
@@ -253,4 +259,44 @@ Actor* Weapon::FindRayHitActor(Map* map, Vec3 const& fireStart, Vec3 const& rayD
 	}
 
 	return hitActor;
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+WeaponAnimationData const* Weapon::GetAnimationByState(WeaponAnimationStates state) const
+{
+    if (m_weaponDefinition == nullptr)
+    {
+        return nullptr;
+    }
+
+    for (WeaponAnimationData const& anim : m_weaponDefinition->m_animations)
+    {
+        if (anim.m_state == state)
+        {
+            return &anim;
+        }
+    }
+
+    return nullptr;
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+AABB2 Weapon::GetSpriteUVsForCurrentAnimation() const
+{
+	WeaponAnimationData const* anim = GetAnimationByState(WEAPON_IDLE);
+
+	if (anim == nullptr || anim->m_spriteSheet == nullptr)
+	{
+		return AABB2::ZERO_TO_ONE;
+	}
+
+	float time = 0.f;
+	if (m_owner != nullptr && m_owner->m_map != nullptr && m_owner->m_map->m_game != nullptr)
+	{
+		time = (float)m_owner->m_map->m_game->m_gameClock.GetTotalSeconds();
+	}
+
+	SpriteDefinition spriteDefinition = anim->m_animationDefinition->GetSpriteDefAtTime(time);
+
+	return spriteDefinition.GetUVs();
 }
