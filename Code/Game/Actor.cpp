@@ -329,9 +329,6 @@ void Actor::RenderDebugActor() const
 void Actor::Render_ActorBillboard() const
 {
 	if (!m_actorDefinition->m_isVisible) return;
-
-	Player const* player = g_app->m_game->m_renderingPlayer;
-	Camera const& camera = player->GetCamera();
 	
 	Mat44 model = GetModelMatrix();
 
@@ -385,7 +382,7 @@ AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 	{
 		return AABB2::ZERO_TO_ONE;
 	}
-	float time = m_map->m_game->m_gameClock.GetTotalSeconds();
+	float time = (float)m_map->m_game->m_gameClock.GetTotalSeconds();
 	
 	float secondsPerFrame = animationGroup->m_secondsPerFrame;
 	int frameIndex = (int)(time / secondsPerFrame) % frameCount;
