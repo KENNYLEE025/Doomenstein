@@ -88,7 +88,7 @@ void AI::Update(float deltaSeconds)
 
 		if (distanceToTarget <= attackRange)
 		{
-			self->Attack();
+			self->Attack(deltaSeconds);
 			m_movementCooldownTimer = 1.f;
 			return;
 		}

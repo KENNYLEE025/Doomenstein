@@ -16,8 +16,6 @@ ActorDefinition::~ActorDefinition()
 //------------------------------------------------------------------------------------------------------------------------------
 ActorDefinition::ActorDefinition(XmlElement const& element)
 {
-	// ---------------------------------------------------------------------------------------------------------------------------------------
-	// Base stats
 	
 	ParseActorDefinitionAttributes(element);
 	ParseCollision(element);

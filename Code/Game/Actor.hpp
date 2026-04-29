@@ -32,7 +32,7 @@ public:
 	void OnActorDeath(float deltaSeconds);
 	void UpdatePhysics(float deltaSeconds);						// Perform physics processing if the actor is simulated. Set velocity Z-components to zero for non-flying actors. Add a drag force equal to our drag times our negative current velocity. Integrate acceleration, velocity, and position then clear out acceleration for next frame.
 
-	void Attack();												// Fire our currently equipped weapon.
+	void Attack(float deltaSeconds);							// Fire our currently equipped weapon.
 	void TakeDamage(Actor* damagedBy, float amount);			// Take damage, handle dying due to health dropping below zero, and notify our controller of the source.
 	void AddForce(Vec3 const& force);							// Add a force to our acceleration to be used next frame. Must be called every frame to apply continual force over time.
 	void AddImpulse(Vec3 const& impulse);						// Add an impulse force by changing our current velocity by the specified amount.
@@ -58,6 +58,8 @@ public:
 	void SetColor(Rgba8 color);
 
 	void RenderDebugActor() const;
+	void Render_ActorBillboard() const;
+	AABB2 GetSpriteUVsForCurrentAnimation() const;
 	void AddVertsForHitbox3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
 	void AddVertsForBeak3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
 
@@ -69,8 +71,10 @@ public:
 	float getPhysicsRadius() const;
 	float getPhysicsHeight() const;
 
+	float m_animationTime = 0.f;
+
 public:
-	ActorHandle				m_handle;		// This actor's handle, assigned by the map when this actor was spawned.
+	ActorHandle				m_handle;							// This actor's handle, assigned by the map when this actor was spawned.
 	ActorDefinition*		m_actorDefinition	= nullptr;		// A reference to our actor definition.
 	Map*					m_map				= nullptr;		// Reference to the map that spawned us.
 	
@@ -92,7 +96,6 @@ public:
 	bool m_isAlive			= false;
 	bool m_isDestroyed	= false;
 
-	float m_jumpForce = 3.f;
 	Vec3 m_previousVelocity = Vec3::ZERO;
 
 	int						m_health = 1;						// Current health.

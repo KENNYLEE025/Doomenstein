@@ -808,8 +808,8 @@ void Map::Render() const
 	g_engine->m_renderer->DrawIndexedVertexBuffer(m_vertexBuffer, m_indexBuffer, (unsigned int)m_indexes.size());
 	
 	// Revert back
-	g_engine->m_renderer->BindShader(nullptr);
-	g_engine->m_renderer->BindTexture(nullptr);
+	g_engine->m_renderer->BindShader(m_shader);
+	g_engine->m_renderer->BindTexture(const_cast<Texture*>(m_texture));
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
 
 	for (Actor* actor : m_actors)

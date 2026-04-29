@@ -146,7 +146,7 @@ public:
 
 	// ---------------------------------------------------------------------------------------------------------------------------------------
 	// Visuals
-	IntVec2 m_actorSize = IntVec2(1, 1);
+	Vec2 m_actorSize = Vec2(1.f, 1.f);
 	Vec2 m_actorPivot = Vec2(0.5f, 0.5f);
 	BillboardType m_billboardType = BillboardType::NONE;
 	bool m_canRenderLit = false;

@@ -25,6 +25,7 @@ enum WeaponAnimationStates
 // ------------------------------------------------------------------------------------------------------------------------------
 struct WeaponAnimationData
 {
+	std::string m_name;
 	WeaponAnimationStates m_state = WEAPON_IDLE;
 	Shader* m_shader = nullptr;
 	Texture* m_texture = nullptr;

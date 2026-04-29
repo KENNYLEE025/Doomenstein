@@ -369,14 +369,19 @@ void Actor::Render_ActorBillboard() const
 	Vec3 topRight		= m_position + jBasis * right + kBasis * top;
 	Vec3 topLeft		= m_position + jBasis * left  + kBasis * top;
 
-	std::vector<Vertex> verts;
+	std::vector<VertexPCUTBN> verts;
 	AABB2 uvs = GetSpriteUVsForCurrentAnimation();
 
-	AddVertsForQuad3D(verts, bottomLeft, bottomRight, topRight, topLeft, Rgba8::WHITE, uvs
-	);
+	AddVertsForBillboardQuad3D(verts, bottomLeft, bottomRight, topRight, topLeft, Rgba8::WHITE, uvs);
 
 	Texture& texture = m_actorDefinition->m_actorSpriteSheet->GetTexture();
+	Shader* shader = m_actorDefinition->m_actorShader;
 
+	if (shader == nullptr)
+	{
+		// temporary fallback until you have a default PCUTBN shader
+		return;
+	}
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->SetDepthMode(DepthMode::READ_ONLY_LESS_EQUAL);
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);

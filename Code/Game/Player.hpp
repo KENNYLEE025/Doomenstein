@@ -21,6 +21,7 @@ public:
 	void				Render() const;
 
 	void				UpdateInput(float deltaSeconds);	// Perform input processing for controlling actors and free-fly camera mode.
+	void				UpdateActorInput_Debug();
 	void				UpdateDebugRaycasts();
 	void				UpdateCamera();					// Update our camera settings, taking in to account actor eye height and field of vision.
 	void				UpdateScreenCamera();
@@ -54,10 +55,10 @@ public:
 
 private:
 	void			UpdateCameraInput(float deltaSeconds);
-	void UpdateCameraInput_Keyboard(float deltaSeconds);
-	void UpdateCameraInput_Controller(float deltaSeconds);
-	void UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds);
-	void			UpdatePossessedActorInput(float deltaSeconds);
+	void			UpdateCameraInput_Keyboard(float deltaSeconds);
+	void			UpdateCameraInput_Controller(float deltaSeconds);
+	void			UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds);
+	void			UpdateActorInput_Controller (Actor* actor, float deltaSeconds);
 	
 	void			DebugPossessNextActor();
 private:

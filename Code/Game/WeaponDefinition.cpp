@@ -95,7 +95,7 @@ void WeaponDefinition::ParseSounds(XmlElement const& element)
 
 		if (soundType == "Fire")
 		{
-			m_fireSound = g_engine->m_audio->CreateOrGetSound(soundPath);
+			m_fireSound = g_engine->m_audio->CreateOrGetSound(soundPath, THREE_DIMENSIONAL);
 		}
 
 		soundElement = soundElement->NextSiblingElement("Sound");
