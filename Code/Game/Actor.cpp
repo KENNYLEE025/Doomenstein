@@ -372,21 +372,25 @@ void Actor::Render_ActorBillboard() const
 	std::vector<VertexPCUTBN> verts;
 	AABB2 uvs = GetSpriteUVsForCurrentAnimation();
 
-	AddVertsForBillboardQuad3D(verts, bottomLeft, bottomRight, topRight, topLeft, Rgba8::WHITE, uvs);
+	AddVertsForBillboardQuad3D(
+		verts,
+		bottomLeft,
+		bottomRight,
+		topRight,
+		topLeft,
+		Rgba8::WHITE,
+		uvs
+	);
 
 	Texture& texture = m_actorDefinition->m_actorSpriteSheet->GetTexture();
+	//Texture* texture = g_engine->m_renderer->CreateOrGetTextureFromFile("Data/Images/Terrain_8x8.png");
+
 	Shader* shader = m_actorDefinition->m_actorShader;
 
-	if (shader == nullptr)
-	{
-		// temporary fallback until you have a default PCUTBN shader
-		return;
-	}
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->SetDepthMode(DepthMode::READ_ONLY_LESS_EQUAL);
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
-
-	g_engine->m_renderer->SetBindings(&texture, nullptr);
+	g_engine->m_renderer->SetBindings(&texture, shader);
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 
