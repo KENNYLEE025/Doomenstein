@@ -114,7 +114,20 @@ void Actor::Update([[maybe_unused]] float deltaSeconds)
 			aiController->Update(deltaSeconds);
 		}
 	}
+
 	UpdatePhysics(deltaSeconds);
+
+	float deltaMovement = 0.001f;
+	if (m_velocity.GetLengthSquared() > deltaMovement)
+	{
+		float timeScale = 1.f;
+		if (m_actorDefinition->m_runSpeed > 0.f)
+		{
+			timeScale = m_velocity.GetLength() / m_actorDefinition->m_runSpeed;
+		}
+
+		m_animationTime += deltaSeconds * timeScale;
+	}
 }
 
 //-------------------------------------------------------------------------
@@ -325,47 +338,89 @@ void Actor::RenderDebugActor() const
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
 }
 
-//-------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Actor::Render_ActorBillboard() const
 {
+	if (m_actorDefinition == nullptr) return;
 	if (!m_actorDefinition->m_isVisible) return;
-	
-	Mat44 model = GetModelMatrix();
+	if (m_actorDefinition->m_actorSpriteSheet == nullptr) return;
 
-	Vec2 actorSize = m_actorDefinition->m_actorSize;
-	Vec2 actorPivot = m_actorDefinition->m_actorPivot;
-	AABB2 animationUVs = AABB2(Vec2::ZERO, actorSize);
+	Player const* player = g_app->m_game->m_renderingPlayer;
+	if (player == nullptr) return;
+
+	Mat44 cameraTransform = player->GetCamera().GetCameraToWorldTransform();
+
+	Mat44 billboardTransform = GetBillboardTransform(m_actorDefinition->m_billboardType, cameraTransform, m_position, Vec2(1.f, 1.f));
+
+	Vec3 iBasis = billboardTransform.GetIBasis3D();
+	Vec3 jBasis = billboardTransform.GetJBasis3D();
+	Vec3 kBasis = billboardTransform.GetKBasis3D();
+
+	Vec2 size = m_actorDefinition->m_actorSize;
+	Vec2 pivot = m_actorDefinition->m_actorPivot;
+
+	float left = -pivot.x * size.x;
+	float right = left + size.x;
+	float bottom = -pivot.y * size.y;
+	float top = bottom + size.y;
+
+	Vec3 bottomLeft		= m_position + jBasis * left  + kBasis * bottom;
+	Vec3 bottomRight	= m_position + jBasis * right + kBasis * bottom;
+	Vec3 topRight		= m_position + jBasis * right + kBasis * top;
+	Vec3 topLeft		= m_position + jBasis * left  + kBasis * top;
 
 	std::vector<Vertex> verts;
 	AABB2 uvs = GetSpriteUVsForCurrentAnimation();
-	AddVertsForBillboardQuad3D(verts, actorSize, actorPivot, uvs, Rgba8::WHITE);
+
+	AddVertsForQuad3D(verts, bottomLeft, bottomRight, topRight, topLeft, Rgba8::WHITE, uvs
+	);
 
 	Texture& texture = m_actorDefinition->m_actorSpriteSheet->GetTexture();
-	Shader* actorShader = m_actorDefinition->m_actorShader;
-	g_engine->m_renderer->SetBindings(&texture, actorShader);
-	g_engine->m_renderer->SetModelConstants(model, Rgba8::WHITE);
+
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+	g_engine->m_renderer->SetDepthMode(DepthMode::READ_ONLY_LESS_EQUAL);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+
+	g_engine->m_renderer->SetBindings(&texture, nullptr);
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 
 	g_engine->m_renderer->SetBindings(nullptr, nullptr);
 }
 
-//-------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 {
-	if (m_actorDefinition == nullptr)
+	if (m_actorDefinition == nullptr || m_actorDefinition->m_actorSpriteSheet == nullptr)
 	{
 		return AABB2::ZERO_TO_ONE;
 	}
 
-	// Default: Walk
+	ActorState desiredState = WALK;
+
+	if (!m_isAlive)
+	{
+		desiredState = DEATH;
+	}
+	else if (m_velocity.GetLengthSquared() <= 0.01f)
+	{
+		desiredState = WALK; // no Idle in Marine/Demon XML, so keep Walk frame
+	}
+
 	ActorAnimationGroup const* animationGroup = nullptr;
+
 	for (ActorAnimationGroup const& group : m_actorDefinition->m_animationGroups)
 	{
-		if (group.m_actorState == WALK)
+		if (group.m_actorState == desiredState)
 		{
 			animationGroup = &group;
 			break;
 		}
+	}
+
+	if (animationGroup == nullptr && !m_actorDefinition->m_animationGroups.empty())
+	{
+		animationGroup = &m_actorDefinition->m_animationGroups[0];
 	}
 
 	if (animationGroup == nullptr || animationGroup->m_directions.empty())
@@ -373,26 +428,92 @@ AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 		return AABB2::ZERO_TO_ONE;
 	}
 
-	ActorAnimationDirection const& direction = animationGroup->m_directions[0];
-	int startFrame = direction.m_startFrame;
-	int endFrame = direction.m_endFrame;
+	Vec3 worldViewDirection = m_position - g_app->m_game->m_renderingPlayer->GetCamera().GetPosition();
+	worldViewDirection.z = 0.f;
 
-	int frameCount = (endFrame - startFrame + 1);
+	if (worldViewDirection.GetLengthSquared() > 0.f)
+	{
+		worldViewDirection = worldViewDirection.GetNormalized();
+	}
+
+	Mat44 actorWorldToLocal = GetModelMatrix().GetOrthonormalInverse();
+	Vec3 localViewDirection = actorWorldToLocal.TransformVectorQuantity3D(worldViewDirection);
+	localViewDirection.z = 0.f;
+
+	if (localViewDirection.GetLengthSquared() > 0.f)
+	{
+		localViewDirection = localViewDirection.GetNormalized();
+	}
+
+	ActorAnimationDirection const* bestDirection = nullptr;
+	float bestDotProduct = -999.f;
+
+	for (ActorAnimationDirection const& direction : animationGroup->m_directions)
+	{
+		Vec3 facingDirection = direction.m_facingVector;
+		facingDirection.z = 0.f;
+
+		if (facingDirection.GetLengthSquared() <= 0.f)
+		{
+			continue;
+		}
+
+		facingDirection = facingDirection.GetNormalized();
+
+		float dot = DotProduct3D(localViewDirection, facingDirection);
+		if (dot > bestDotProduct)
+		{
+			bestDotProduct = dot;
+			bestDirection = &direction;
+		}
+	}
+
+	if (bestDirection == nullptr)
+	{
+		return AABB2::ZERO_TO_ONE;
+	}
+
+	int startFrame = bestDirection->m_startFrame;
+	int endFrame = bestDirection->m_endFrame;
+	int frameCount = endFrame - startFrame + 1;
+
 	if (frameCount <= 0)
 	{
 		return AABB2::ZERO_TO_ONE;
 	}
-	float time = (float)m_map->m_game->m_gameClock.GetTotalSeconds();
-	
+
+	float time = 0.f;
+	if (!m_isAlive)
+	{
+		time = m_corpseTimer;
+	}
+	else if (m_map != nullptr && m_map->m_game != nullptr)
+	{
+		time = m_animationTime;
+	}
+
 	float secondsPerFrame = animationGroup->m_secondsPerFrame;
-	int frameIndex = (int)(time / secondsPerFrame) % frameCount;
+	if (secondsPerFrame <= 0.f)
+	{
+		secondsPerFrame = 1.f;
+	}
+
+	int frameIndex = (int)(time / secondsPerFrame);
+
+	if (animationGroup->m_playbackType == SpriteAnimPlaybackType::LOOP)
+	{
+		frameIndex %= frameCount;
+	}
+	else
+	{
+		frameIndex = GetClamped(frameIndex, 0, frameCount - 1);
+	}
+
 	int spriteIndex = startFrame + frameIndex;
 
-	AABB2 spriteUVs = m_actorDefinition->m_actorSpriteSheet->GetUVsForSprite(spriteIndex);
-	return spriteUVs;
+	return m_actorDefinition->m_actorSpriteSheet->GetUVsForSprite(spriteIndex);
 }
-
-//-------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Actor::AddVertsForHitbox3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices, float angularOffsetDegrees) const
 {
 	if (numSlices < 3 || radius <= 0.f)		return;
