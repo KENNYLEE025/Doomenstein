@@ -1,3 +1,5 @@
+#pragma pack_matrix(row_major)
+
 //------------------------------------------------------------------------------------------------
 struct vs_input_t
 {
@@ -26,6 +28,7 @@ cbuffer LightConstants : register(b1)
 	float3 SunDirection;
 	float SunIntensity;
 	float AmbientIntensity;
+    float3 Padding;
 };
 
 //------------------------------------------------------------------------------------------------
@@ -52,24 +55,25 @@ SamplerState samplerState : register(s0);
 //------------------------------------------------------------------------------------------------
 v2p_t VertexMain(vs_input_t input)
 {
-	float4 modelPosition = float4(input.modelPosition, 1);
-	float4 worldPosition = mul(ModelToWorldTransform, modelPosition);
-	float4 cameraPosition = mul(WorldToCameraTransform, worldPosition);
-	float4 renderPosition = mul(CameraToRenderTransform, cameraPosition);
-	float4 clipPosition = mul(RenderToClipTransform, renderPosition);
+    float4 modelPosition = float4(input.modelPosition, 1.0f);
 
-	float4 worldTangent = mul(ModelToWorldTransform, float4(input.modelNormal, 0.0f));
-	float4 worldBitangent = mul(ModelToWorldTransform, float4(input.modelNormal, 0.0f));
-	float4 worldNormal = mul(ModelToWorldTransform, float4(input.modelNormal, 0.0f));
+    float4 worldPosition = mul(ModelToWorldTransform, modelPosition);
+    float4 cameraPosition = mul(WorldToCameraTransform, worldPosition);
+    float4 renderPosition = mul(CameraToRenderTransform, cameraPosition);
+    float4 clipPosition = mul(RenderToClipTransform, renderPosition);
 
-	v2p_t v2p;
-	v2p.clipPosition = clipPosition;
-	v2p.color = input.color;
-	v2p.uv = input.uv;
-	v2p.worldTangent = worldTangent;
-	v2p.worldBitangent = worldBitangent;
-	v2p.worldNormal = worldNormal;
-	return v2p;
+    float4 worldTangent = mul(float4(input.modelTangent, 0.0f), ModelToWorldTransform);
+    float4 worldBitangent = mul(float4(input.modelBitangent, 0.0f), ModelToWorldTransform);
+    float4 worldNormal = mul(float4(input.modelNormal, 0.0f), ModelToWorldTransform);
+
+    v2p_t v2p;
+    v2p.clipPosition = clipPosition;
+    v2p.color = input.color;
+    v2p.uv = input.uv;
+    v2p.worldTangent = worldTangent;
+    v2p.worldBitangent = worldBitangent;
+    v2p.worldNormal = worldNormal;
+    return v2p;
 }
 
 //------------------------------------------------------------------------------------------------
