@@ -84,12 +84,20 @@ void Map::Update(float deltaSeconds)
 	DeleteDestroyedActors();
 
 
-	if (m_game != nullptr && m_game->m_players[0] != nullptr)
+	if (m_game != nullptr)
 	{
-		if (m_game->m_players[0]->GetActor() == nullptr)
+		for (Player* player : m_game->m_players)
 		{
-			SpawnPlayer(*m_game->m_players[0]);
-			m_game->m_players[0]->SetPlayerMode(PLAYER_MODE_ACTOR);
+			if (player == nullptr)
+			{
+				continue;
+			}
+
+			if (player->GetActor() == nullptr)
+			{
+				SpawnPlayer(*player);
+				player->SetPlayerMode(PLAYER_MODE_ACTOR);
+			}
 		}
 	}
 }
@@ -595,13 +603,20 @@ Actor* Map::GetActorByHandle(const ActorHandle handle) const
 //--------------------------------------------------------------------------------------------------------------
 void Map::DeleteDestroyedActors()
 {
-	for (int i = 0; i < (int)m_actors.size(); i++)
+	for (Actor*& actor : m_actors)
 	{
-		Actor*& actor = m_actors[i];
-		if (actor == nullptr)	continue;
-
-		if (m_actors[i]->m_isDestroyed)
+		if (actor == nullptr)
 		{
+			continue;
+		}
+
+		if (actor->m_isDestroyed)
+		{
+			if (actor->m_controller != nullptr)
+			{
+				actor->m_controller->Possess(nullptr);
+			}
+
 			delete actor;
 			actor = nullptr;
 		}
@@ -819,10 +834,13 @@ void Map::Render() const
 			actor->Render();
 		}
 	}
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
 
-	g_engine->m_renderer->BeginCamera(*m_game->m_screenCamera);
+	/*g_engine->m_renderer->BeginCamera(*m_game->m_screenCamera);
 	RenderPlayerUI();
-	g_engine->m_renderer->EndCamera(*m_game->m_screenCamera);
+	g_engine->m_renderer->EndCamera(*m_game->m_screenCamera);*/
 }
 
 //--------------------------------------------------------------------------------------------------------------

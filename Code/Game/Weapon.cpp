@@ -20,6 +20,41 @@ Weapon::~Weapon()
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+void Weapon::Update(float deltaSeconds)
+{
+	WeaponAnimationData const* anim = GetAnimationByState(m_currentState);
+
+	if (anim == nullptr)
+	{
+		if (m_currentState == WEAPON_ATTACK)
+		{
+			m_currentState = WEAPON_IDLE;
+			m_animationTime = 0.f;
+		}
+		return;
+	}
+
+	m_animationTime += deltaSeconds;
+
+	float duration = (anim->m_endFrame - anim->m_startFrame + 1) * anim->m_secondsPerFrame;
+
+	if (duration <= 0.f)
+	{
+		duration = anim->m_secondsPerFrame;
+	}
+
+	if (m_currentState == WEAPON_ATTACK && m_animationTime >= duration)
+	{
+		m_currentState = WEAPON_IDLE;
+		m_animationTime = 0.f;
+	}
+	else if (m_currentState == WEAPON_IDLE && m_animationTime >= duration)
+	{
+		m_animationTime = 0.f;
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void Weapon::FireWeapon()
 {
 	if (m_weaponDefinition == nullptr || m_owner == nullptr)
@@ -41,6 +76,12 @@ void Weapon::FireWeapon()
 	if (currentTime < m_fireCooldown)
 	{
 		return;
+	}
+	
+	if (m_currentState != WEAPON_ATTACK)
+	{
+		m_currentState = WEAPON_ATTACK;
+		m_animationTime = 0.f;
 	}
 
 	Map* map = m_owner->m_map;
@@ -118,7 +159,7 @@ void Weapon::FireRays(Map* map, Vec3 const& fireStart)
 			rayEnd = result.m_impactPos;
 		}
 
-		DebugAddWorldCylinder(fireStart, rayEnd, 0.01f, 1.f, Rgba8::BLUE, Rgba8::BLUE, DebugRenderMode::USE_DEPTH);
+		// DebugAddWorldCylinder(fireStart, rayEnd, 0.01f, 1.f, Rgba8::BLUE, Rgba8::BLUE, DebugRenderMode::USE_DEPTH);
 
 		if (!result.m_didImpact)
 		{
@@ -154,7 +195,8 @@ void Weapon::FireProjectiles(Map* map, Vec3 const& fireStart)
 		float yawDegrees = Atan2Degrees(projectileDir.y, projectileDir.x);
 		float pitchDegrees = -Atan2Degrees(projectileDir.z, Vec2(projectileDir.x, projectileDir.y).GetLength());
 
-		float spawnForwardOffset = m_owner->getPhysicsRadius() + 0.15f;
+		float projectileRadius = m_weaponDefinition->m_projectileActor->m_physicsRadius;
+		float spawnForwardOffset = m_owner->getPhysicsRadius() + projectileRadius + 0.05f;
 
 		SpawnInfo spawnInfo;
 		spawnInfo.m_definition = m_weaponDefinition->m_projectileActor;
@@ -283,20 +325,41 @@ WeaponAnimationData const* Weapon::GetAnimationByState(WeaponAnimationStates sta
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 AABB2 Weapon::GetSpriteUVsForCurrentAnimation() const
 {
-	WeaponAnimationData const* anim = GetAnimationByState(WEAPON_IDLE);
+	WeaponAnimationData const* anim = GetAnimationByState(m_currentState);
+
+	if (anim == nullptr)
+	{
+		anim = GetAnimationByState(WEAPON_IDLE);
+	}
 
 	if (anim == nullptr || anim->m_spriteSheet == nullptr)
 	{
 		return AABB2::ZERO_TO_ONE;
 	}
 
-	float time = 0.f;
-	if (m_owner != nullptr && m_owner->m_map != nullptr && m_owner->m_map->m_game != nullptr)
+	int frameCount = anim->m_endFrame - anim->m_startFrame + 1;
+	if (frameCount <= 0)
 	{
-		time = (float)m_owner->m_map->m_game->m_gameClock.GetTotalSeconds();
+		return AABB2::ZERO_TO_ONE;
 	}
 
-	SpriteDefinition spriteDefinition = anim->m_animationDefinition->GetSpriteDefAtTime(time);
+	float secondsPerFrame = anim->m_secondsPerFrame;
+	if (secondsPerFrame <= 0.f)
+	{
+		secondsPerFrame = 1.f;
+	}
 
-	return spriteDefinition.GetUVs();
+	int frameIndex = (int)(m_animationTime / secondsPerFrame);
+
+	if (m_currentState == WEAPON_IDLE)
+	{
+		frameIndex %= frameCount;
+	}
+	else
+	{
+		frameIndex = GetClamped(frameIndex, 0, frameCount - 1);
+	}
+
+	int spriteIndex = anim->m_startFrame + frameIndex;
+	return anim->m_spriteSheet->GetUVsForSprite(spriteIndex);
 }

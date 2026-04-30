@@ -3,6 +3,7 @@
 
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
+#include "Engine/Core/FileUtils.hpp"
 #include "Engine/Renderer/Shader.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Math/FloatRange.hpp"
@@ -112,7 +113,22 @@ void WeaponDefinition::ParseHUD(XmlElement const& element)
 	}
 
 	// Shader loading can be added later once you decide file-path format.
-	m_hudShader = nullptr;
+	std::string shaderPath = ParseXmlAttribute(*hudElement, "shader", "Default");
+
+	if (shaderPath.empty() || shaderPath == "Default")
+	{
+		m_hudShader = nullptr;
+	}
+	else
+	{
+		std::string shaderSource;
+		std::string shaderPathExtension = shaderPath + ".hlsl";
+
+		int numBytesRead = FileUtils::FileReadToString(shaderSource, shaderPathExtension);
+		GUARANTEE_OR_DIE(numBytesRead > 0, ("Failed to read HUD shader: " + shaderPathExtension).c_str());
+
+		m_hudShader = g_engine->m_renderer->CreateShader(shaderPath.c_str(), shaderSource.c_str(), Vertex_PCU);
+	}
 
 	std::string baseTexturePath = ParseXmlAttribute(*hudElement, "baseTexture", "");
 	if (!baseTexturePath.empty())

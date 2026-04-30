@@ -48,6 +48,11 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 
 	m_isAlive = true;
 	m_isDestroyed = false;
+	if (m_actorDefinition->m_canDieOnSpawn)
+	{
+		m_isAlive = false;
+		m_corpseTimer = 0.f;
+	}
 
 	AssignActorDebugColor();
 
@@ -95,16 +100,18 @@ void Actor::AssignActorDebugColor()
 }
 
 //-------------------------------------------------------------------------
-void Actor::Update([[maybe_unused]] float deltaSeconds)
+void Actor::Update(float deltaSeconds)
 {
-	if (m_isDestroyed || m_actorDefinition == nullptr)	return;
-	
+	if (m_isDestroyed || m_actorDefinition == nullptr)
+	{
+		return;
+	}
+
 	if (!m_isAlive)
 	{
 		OnActorDeath(deltaSeconds);
 		return;
 	}
-
 
 	if (m_controller != nullptr)
 	{
@@ -115,19 +122,81 @@ void Actor::Update([[maybe_unused]] float deltaSeconds)
 		}
 	}
 
+	if (m_activeWeapon != nullptr)
+	{
+		m_activeWeapon->Update(deltaSeconds);
+	}
+
 	UpdatePhysics(deltaSeconds);
 
-	float deltaMovement = 0.001f;
-	if (m_velocity.GetLengthSquared() > deltaMovement)
+	ActorState previousState = m_currentState;
+	
+	bool isWeaponFiring = (m_activeWeapon != nullptr && m_activeWeapon->m_currentState == WEAPON_ATTACK);
+
+	if (isWeaponFiring)
 	{
-		float timeScale = 1.f;
-		if (m_actorDefinition->m_runSpeed > 0.f)
+		if (m_currentState != ATTACK)
 		{
-			timeScale = m_velocity.GetLength() / m_actorDefinition->m_runSpeed;
+			m_currentState = ATTACK;
+			m_animationTime = 0.f;
+		}
+	}
+	else if (m_currentState == ATTACK)
+	{
+		// Stay in ATTACK until animation completes
+		ActorAnimationGroup const* group = nullptr;
+
+		for (auto const& g : m_actorDefinition->m_animationGroups)
+		{
+			if (g.m_actorState == ATTACK)
+			{
+				group = &g;
+				break;
+			}
 		}
 
-		m_animationTime += deltaSeconds * timeScale;
+		if (group != nullptr)
+		{
+			float duration = (group->m_directions[0].m_endFrame - group->m_directions[0].m_startFrame + 1) * group->m_secondsPerFrame;
+
+			if (m_animationTime >= duration)
+			{
+				if (m_velocity.GetLengthSquared() > 0.01f)
+				{
+					m_currentState = WALK;
+				}
+				else
+				{
+					m_currentState = IDLE;
+				}
+
+				m_animationTime = 0.f;
+			}
+		}
 	}
+	else if (m_velocity.GetLengthSquared() > 0.01f)
+	{
+		m_currentState = WALK;
+	}
+	else
+	{
+		m_currentState = IDLE;
+	}
+
+
+	
+	if (m_currentState != previousState)
+	{
+		m_animationTime = 0.f;
+	}
+
+	float timeScale = 1.f;
+	if (m_currentState == WALK && m_actorDefinition->m_runSpeed > 0.f)
+	{
+		timeScale = m_velocity.GetLength() / m_actorDefinition->m_runSpeed;
+	}
+
+	m_animationTime += deltaSeconds * timeScale;
 }
 
 //-------------------------------------------------------------------------
@@ -176,14 +245,19 @@ void Actor::UpdatePhysics(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Actor::Attack([[maybe_unused]] float deltaSeconds)
 {
-	if (!m_isAlive || m_activeWeapon == nullptr)	return;
-	Vec3 soundPos = m_position;
-	if (m_actorDefinition != nullptr)
+	UNUSED(deltaSeconds);
+
+	if (!m_isAlive || m_activeWeapon == nullptr)
 	{
-		soundPos.z += m_actorDefinition->m_eyeHeight * 0.85f;
+		return;
 	}
-		
+
 	m_activeWeapon->FireWeapon();
+
+	if (m_activeWeapon->m_currentState == WEAPON_ATTACK)
+	{
+		m_currentState = ATTACK;
+	}
 
 }
 
@@ -231,7 +305,10 @@ void Actor::Render() const
 
 	Player const* renderingPlayer = g_app->m_game->m_renderingPlayer;
 	if (renderingPlayer == nullptr)				return;
-	if (renderingPlayer->GetActor() == this)	return;
+	if (renderingPlayer->GetPlayerMode() == PLAYER_MODE_ACTOR && renderingPlayer->GetActor() == this)
+	{
+		return;
+	}
 
     Render_ActorBillboard();
 	// RenderDebugActor();
@@ -341,15 +418,14 @@ void Actor::RenderDebugActor() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Actor::Render_ActorBillboard() const
 {
-	if (m_actorDefinition == nullptr) return;
-	if (!m_actorDefinition->m_isVisible) return;
+	if (m_actorDefinition == nullptr)					  return;
+	if (!m_actorDefinition->m_isVisible)				  return;
 	if (m_actorDefinition->m_actorSpriteSheet == nullptr) return;
 
 	Player const* player = g_app->m_game->m_renderingPlayer;
 	if (player == nullptr) return;
 
-	Mat44 cameraTransform = player->GetCamera().GetCameraToWorldTransform();
-
+	Mat44 cameraTransform	 = player->GetCamera().GetCameraToWorldTransform();
 	Mat44 billboardTransform = GetBillboardTransform(m_actorDefinition->m_billboardType, cameraTransform, m_position, Vec2(1.f, 1.f));
 
 	Vec3 iBasis = billboardTransform.GetIBasis3D();
@@ -359,10 +435,10 @@ void Actor::Render_ActorBillboard() const
 	Vec2 size = m_actorDefinition->m_actorSize;
 	Vec2 pivot = m_actorDefinition->m_actorPivot;
 
-	float left = -pivot.x * size.x;
-	float right = left + size.x;
-	float bottom = -pivot.y * size.y;
-	float top = bottom + size.y;
+	float left			= -pivot.x * size.x;
+	float right			= left + size.x;
+	float bottom		= -pivot.y * size.y;
+	float top			= bottom + size.y;
 
 	Vec3 bottomLeft		= m_position + jBasis * left  + kBasis * bottom;
 	Vec3 bottomRight	= m_position + jBasis * right + kBasis * bottom;
@@ -372,24 +448,14 @@ void Actor::Render_ActorBillboard() const
 	std::vector<VertexPCUTBN> verts;
 	AABB2 uvs = GetSpriteUVsForCurrentAnimation();
 
-	AddVertsForBillboardQuad3D(
-		verts,
-		bottomLeft,
-		bottomRight,
-		topRight,
-		topLeft,
-		Rgba8::WHITE,
-		uvs
-	);
+	AddVertsForBillboardQuad3D(verts, bottomLeft, bottomRight, topRight, topLeft, Rgba8::WHITE, uvs);
 
 	Texture& texture = m_actorDefinition->m_actorSpriteSheet->GetTexture();
-	//Texture* texture = g_engine->m_renderer->CreateOrGetTextureFromFile("Data/Images/Terrain_8x8.png");
-
 	Shader* shader = m_actorDefinition->m_actorShader;
 
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->SetDepthMode(DepthMode::READ_ONLY_LESS_EQUAL);
-	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
 	g_engine->m_renderer->SetBindings(&texture, shader);
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
@@ -405,15 +471,11 @@ AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 		return AABB2::ZERO_TO_ONE;
 	}
 
-	ActorState desiredState = WALK;
+	ActorState desiredState = m_currentState;
 
 	if (!m_isAlive)
 	{
 		desiredState = DEATH;
-	}
-	else if (m_velocity.GetLengthSquared() <= 0.01f)
-	{
-		desiredState = WALK; // no Idle in Marine/Demon XML, so keep Walk frame
 	}
 
 	ActorAnimationGroup const* animationGroup = nullptr;

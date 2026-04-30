@@ -74,32 +74,37 @@ public:
 	float m_animationTime = 0.f;
 
 public:
-	ActorHandle				m_handle;							// This actor's handle, assigned by the map when this actor was spawned.
-	ActorDefinition*		m_actorDefinition	= nullptr;		// A reference to our actor definition.
-	Map*					m_map				= nullptr;		// Reference to the map that spawned us.
+	ActorHandle				m_handle;								// This actor's handle, assigned by the map when this actor was spawned.
+	ActorDefinition*		m_actorDefinition			= nullptr;	// A reference to our actor definition.
+	Map*					m_map						= nullptr;	// Reference to the map that spawned us.
 	
-	Controller*				m_controller = nullptr;				// A reference to the controller currently possessing us, if any.
-	AI*						m_aiController = nullptr;			// A reference to our default AI controller, if any. Used to keep track of our AI controller if the player possesses this actor, in which case he pushes the AI out of the way until he releases possession.
+	Controller*				m_controller				= nullptr;	// A reference to the controller currently possessing us, if any.
+	AI*						m_aiController				= nullptr;	// A reference to our default AI controller, if any. Used to keep track of our AI controller if the player possesses this actor, in which case he pushes the AI out of the way until he releases possession.
 	
-	float					m_corpseTimer = 0.f;
-	float					m_fireCooldownTimer = 0.f;
+	float					m_corpseTimer				= 0.f;	
+	float					m_fireCooldownTimer			= 0.f;
 
-	Vec3					m_position;							// 3D position, as a Vec3, in world units.
-	EulerAngles				m_orientation;						// 3D orientation, as EulerAngles, in degrees.
-	Vec3					m_velocity;							// 3D velocity, as a Vec3, in world units per second.
-	Vec3					m_acceleration;						// 3D acceleration, as a Vec3, in world units per second squared.
-	std::vector<Vertex>		m_vertex;							// If visible, we will need vertexes and any other information necessary for rendering.
-	std::vector <Weapon*>	m_weapons;							// Any data needed to keep track of the current weapons in our inventory, as well as our currently selected weapon.
-	Weapon*					m_activeWeapon = nullptr;
-	Actor*					m_owner = nullptr;					// Only applies to projectile actors. Actor that fired this projectile, for purposes of collision filtering.
+#pragma region actor stats variables
+	Vec3					m_position;								// 3D position, as a Vec3, in world units.
+	EulerAngles				m_orientation;							// 3D orientation, as EulerAngles, in degrees.
+	Vec3					m_velocity;								// 3D velocity, as a Vec3, in world units per second.
+	Vec3					m_acceleration;							// 3D acceleration, as a Vec3, in world units per second squared.
+	std::vector<Vertex>		m_vertex;								// If visible, we will need vertexes and any other information necessary for rendering.
+	std::vector <Weapon*>	m_weapons;								// Any data needed to keep track of the current weapons in our inventory, as well as our currently selected weapon.
+	Weapon*					m_activeWeapon				= nullptr;	
+	Actor*					m_owner						= nullptr;	// Only applies to projectile actors. Actor that fired this projectile, for purposes of collision filtering.
 	
-	bool m_isAlive			= false;
-	bool m_isDestroyed	= false;
+	ActorState				m_currentState				= IDLE;
+	float					m_stateTimer				= 0.f;
+#pragma endregion actor stats variables
+	
+	bool					m_isAlive					= false;
+	bool					m_isDestroyed				= false;
 
 	Vec3 m_previousVelocity = Vec3::ZERO;
 
-	int						m_health = 1;						// Current health.
+	int						m_health					= 1;		// Current health.
 
 	Rgba8					m_debugActorColor			= Rgba8::WHITE;
-	bool					m_isStatic = false;
+	bool					m_isStatic					= false;
 };

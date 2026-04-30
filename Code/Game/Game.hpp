@@ -115,11 +115,13 @@ protected:
 	void			RenderDebugScreens() const;
 	void			RenderPlayer() const;
 	void			RenderScreenUI(Player const* player) const;
+	void			RenderDeathOverlay(Player const* player) const;
 	void			RenderScreenUI_Old() const;
 	void			RenderConsole() const;
 	void			RenderAttractMode() const;
 
 	void			RenderBasisLabels() const;
+
 
 protected:
 

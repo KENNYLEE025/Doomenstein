@@ -429,8 +429,9 @@ void Game::Render() const
 			g_engine->m_renderer->BeginCamera(player->GetScreenCamera());
 			RenderWeaponHUD(player);
 			RenderScreenUI(player);
-			RenderScreenUI_Old();
-			RenderDebugScreens();
+			RenderDeathOverlay(player);
+			// RenderScreenUI_Old();
+			// RenderDebugScreens();
 			g_engine->m_renderer->EndCamera(player->GetScreenCamera());
 		}
 	}
@@ -471,8 +472,14 @@ void Game::RenderWeaponHUD(Player const* player) const
 
 		AddVertsForAABB2D(verts, hudBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
 
-		g_engine->m_renderer->SetBindings(weaponDefinition->m_baseTexture, nullptr);
+		g_engine->m_renderer->SetBindings(weaponDefinition->m_baseTexture, weaponDefinition->m_hudShader);
 		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+	}
+
+	if (!actor->m_isAlive)
+	{
+		g_engine->m_renderer->SetBindings(nullptr, nullptr);
+		return;
 	}
 
 	// ---------------------------------------------------------------------------------
@@ -487,11 +494,17 @@ void Game::RenderWeaponHUD(Player const* player) const
 
 		AddVertsForAABB2D(verts, reticleBox, Rgba8::WHITE, AABB2::ZERO_TO_ONE);
 
-		g_engine->m_renderer->SetBindings(weaponDefinition->m_reticleTexture, nullptr);
+		g_engine->m_renderer->SetBindings(weaponDefinition->m_reticleTexture, weaponDefinition->m_hudShader);
 		g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 	}
 
-	WeaponAnimationData const* animation = weapon->GetAnimationByState(WEAPON_IDLE);
+
+	WeaponAnimationData const* animation = weapon->GetAnimationByState(weapon->m_currentState);
+
+	if (animation == nullptr)
+	{
+		animation = weapon->GetAnimationByState(WEAPON_IDLE);
+	}
 
 	if (animation != nullptr && animation->m_spriteSheet != nullptr)
 	{
@@ -605,11 +618,15 @@ void Game::RenderScreenUI(Player const* player) const
 	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
-	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
 
-	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
-	
-	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+	// Important after rendering actors with PCUTBN shaders
+	g_engine->m_renderer->BindShader(nullptr);
+	g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
+
+ 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+
+	g_engine->m_renderer->BindTexture(nullptr);
+	g_engine->m_renderer->BindShader(nullptr);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -753,4 +770,27 @@ void Game::RenderBasisLabels() const
 	g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 	g_engine->m_renderer->DrawVertexArray((int)textVerts.size(), textVerts.data());
 	g_engine->m_renderer->BindTexture(nullptr);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderDeathOverlay(Player const* player) const
+{
+	Actor* actor = player->GetActor();
+	if (actor == nullptr || actor->m_isAlive)
+	{
+		return;
+	}
+
+	Camera const& screenCamera = player->GetScreenCamera();
+	AABB2 screenBox(screenCamera.GetOrthoBottomLeft(), screenCamera.GetOrthoTopRight());
+
+	std::vector<Vertex> verts;
+	AddVertsForAABB2D(verts, screenBox, Rgba8(80, 80, 80, 120));
+
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 }
