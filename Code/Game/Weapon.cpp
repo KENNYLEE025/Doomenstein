@@ -159,22 +159,48 @@ void Weapon::FireRays(Map* map, Vec3 const& fireStart)
 			rayEnd = result.m_impactPos;
 		}
 
-		// DebugAddWorldCylinder(fireStart, rayEnd, 0.01f, 1.f, Rgba8::BLUE, Rgba8::BLUE, DebugRenderMode::USE_DEPTH);
-
 		if (!result.m_didImpact)
 		{
 			continue;
 		}
-
-		
 		Actor* hitActor = FindRayHitActor(map, fireStart, rayDir, rayRange, result.m_impactPos);
 		if (hitActor != nullptr)
 		{
-			FloatRange& rayDamageRange = m_weaponDefinition->m_rayDamage;
-			float damage = g_rng->RollRandomFloatInRange(rayDamageRange.m_min, rayDamageRange.m_max);
+			ActorDefinition* bloodHitDefinition = ActorDefinition::GetByName("BloodSplatter");
+			if (bloodHitDefinition != nullptr)
+			{
+				SpawnInfo spawnInfo;
+				spawnInfo.m_definition = bloodHitDefinition;
+				spawnInfo.m_actorName = bloodHitDefinition->m_name;
+				spawnInfo.m_position = result.m_impactPos;
+				spawnInfo.m_orientation = EulerAngles();
+				spawnInfo.m_velocity = Vec3::ZERO;
+				spawnInfo.m_owner = m_owner;
+
+				map->SpawnActor(spawnInfo);
+			}
+
+			FloatRange& damageRange = m_weaponDefinition->m_rayDamage;
+			float damage = g_rng->RollRandomFloatInRange(damageRange.m_min, damageRange.m_max);
 
 			hitActor->TakeDamage(m_owner, damage);
 			hitActor->AddImpulse(rayDir * m_weaponDefinition->m_rayImpulse);
+		}
+		else
+		{
+			ActorDefinition* bulletHitDef = ActorDefinition::GetByName("BulletHit");
+			if (bulletHitDef != nullptr)
+			{
+				SpawnInfo hitSpawnInfo;
+				hitSpawnInfo.m_definition = bulletHitDef;
+				hitSpawnInfo.m_actorName = bulletHitDef->m_name;
+				hitSpawnInfo.m_position = result.m_impactPos;
+				hitSpawnInfo.m_orientation = EulerAngles();
+				hitSpawnInfo.m_velocity = Vec3::ZERO;
+				hitSpawnInfo.m_owner = m_owner;
+
+				map->SpawnActor(hitSpawnInfo);
+			}
 		}
 	}
 }

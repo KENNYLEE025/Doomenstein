@@ -70,6 +70,8 @@ public:
 
 	void			Render() const;
 
+	void RenderLobbyMode() const;
+
 	void RenderWeaponHUD(Player const* player) const;
 
 	void RenderGameState() const;
@@ -102,6 +104,8 @@ public:
 	float			m_ingameBGMVolume = 0.f;
 	float			m_windowAspect = 2.f;
 	
+	Player* GetPlayerByControllerIndex(int controllerIndex) const;
+
 public:
 	mutable Player const* m_renderingPlayer = nullptr;
 

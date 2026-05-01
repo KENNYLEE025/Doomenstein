@@ -48,10 +48,21 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 
 	m_isAlive = true;
 	m_isDestroyed = false;
+
+	if (m_owner != nullptr)
+	{
+		m_currentState = WALK;
+	}
+	else
+	{
+		m_currentState = IDLE;
+	}
+
 	if (m_actorDefinition->m_canDieOnSpawn)
 	{
 		m_isAlive = false;
 		m_corpseTimer = 0.f;
+		m_currentState = DEATH;
 	}
 
 	AssignActorDebugColor();
@@ -109,10 +120,19 @@ void Actor::Update(float deltaSeconds)
 
 	if (!m_isAlive)
 	{
-		OnActorDeath(deltaSeconds);
+		UpdateActor_OnDeath(deltaSeconds);
 		return;
 	}
 
+	UpdateActor_AI(deltaSeconds);
+	UpdateActor_Weapon(deltaSeconds);
+	UpdateActor_Physics(deltaSeconds);
+	UpdateActor_Animations(deltaSeconds);
+}
+
+//-------------------------------------------------------------------------
+void Actor::UpdateActor_AI(float deltaSeconds)
+{
 	if (m_controller != nullptr)
 	{
 		AI* aiController = dynamic_cast<AI*>(m_controller);
@@ -121,16 +141,22 @@ void Actor::Update(float deltaSeconds)
 			aiController->Update(deltaSeconds);
 		}
 	}
+}
 
+//-------------------------------------------------------------------------
+void Actor::UpdateActor_Weapon(float deltaSeconds)
+{
 	if (m_activeWeapon != nullptr)
 	{
 		m_activeWeapon->Update(deltaSeconds);
 	}
+}
 
-	UpdatePhysics(deltaSeconds);
-
+//-------------------------------------------------------------------------
+void Actor::UpdateActor_Animations(float deltaSeconds)
+{
 	ActorState previousState = m_currentState;
-	
+
 	bool isWeaponFiring = (m_activeWeapon != nullptr && m_activeWeapon->m_currentState == WEAPON_ATTACK);
 
 	if (isWeaponFiring)
@@ -146,11 +172,11 @@ void Actor::Update(float deltaSeconds)
 		// Stay in ATTACK until animation completes
 		ActorAnimationGroup const* group = nullptr;
 
-		for (auto const& g : m_actorDefinition->m_animationGroups)
+		for (auto const& animationGroup : m_actorDefinition->m_animationGroups)
 		{
-			if (g.m_actorState == ATTACK)
+			if (animationGroup.m_actorState == ATTACK)
 			{
-				group = &g;
+				group = &animationGroup;
 				break;
 			}
 		}
@@ -183,8 +209,6 @@ void Actor::Update(float deltaSeconds)
 		m_currentState = IDLE;
 	}
 
-
-	
 	if (m_currentState != previousState)
 	{
 		m_animationTime = 0.f;
@@ -200,7 +224,7 @@ void Actor::Update(float deltaSeconds)
 }
 
 //-------------------------------------------------------------------------
-void Actor::OnActorDeath(float deltaSeconds)
+void Actor::UpdateActor_OnDeath(float deltaSeconds)
 {
 	m_corpseTimer += deltaSeconds;
 	m_velocity = Vec3::ZERO;
@@ -213,7 +237,7 @@ void Actor::OnActorDeath(float deltaSeconds)
 }
 
 //-------------------------------------------------------------------------
-void Actor::UpdatePhysics(float deltaSeconds)
+void Actor::UpdateActor_Physics(float deltaSeconds)
 {
 	if (m_actorDefinition == nullptr)
 	{
@@ -553,21 +577,13 @@ AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 		return AABB2::ZERO_TO_ONE;
 	}
 
-	float time = 0.f;
-	if (!m_isAlive)
-	{
-		time = m_corpseTimer;
-	}
-	else if (m_map != nullptr && m_map->m_game != nullptr)
-	{
-		time = m_animationTime;
-	}
-
 	float secondsPerFrame = animationGroup->m_secondsPerFrame;
 	if (secondsPerFrame <= 0.f)
 	{
 		secondsPerFrame = 1.f;
 	}
+
+	float time = (!m_isAlive) ? m_corpseTimer : m_animationTime;
 
 	int frameIndex = (int)(time / secondsPerFrame);
 
@@ -581,7 +597,6 @@ AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 	}
 
 	int spriteIndex = startFrame + frameIndex;
-
 	return m_actorDefinition->m_actorSpriteSheet->GetUVsForSprite(spriteIndex);
 }
 //--------------------------------------------------------------------------------------------------------------------------------------------------
