@@ -478,8 +478,8 @@ void Actor::Render_ActorBillboard() const
 	Shader* shader = m_actorDefinition->m_actorShader;
 
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
-	g_engine->m_renderer->SetDepthMode(DepthMode::READ_ONLY_LESS_EQUAL);
-	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
+	g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
 	g_engine->m_renderer->SetBindings(&texture, shader);
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
