@@ -605,10 +605,20 @@ AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 		frameIndex = GetClamped(frameIndex, 0, frameCount - 1);
 	}
 
-	int spriteIndex = startFrame + frameIndex;
+	int xmlSpriteIndex = startFrame + frameIndex;
+
+	int columns = m_actorDefinition->m_cellCount.x;
+	int rows = m_actorDefinition->m_cellCount.y;
+
+	int xmlX = xmlSpriteIndex % columns;
+	int xmlY = xmlSpriteIndex / columns;
+
+	// Convert XML/image top-to-bottom index into SpriteSheet's bottom-to-top UV convention.
+	int spriteIndex = xmlX + ((rows - 1 - xmlY) * columns);
+
 	static int frameCounter = 0;
 	frameCounter++;
-	if (m_actorDefinition->m_name != "Marine" && m_actorDefinition->m_name != "PlasmaProjectile" && m_handle.GetIndex() == 4 && frameCounter % 60 == 0)
+	if (m_actorDefinition->m_name != "Marine" && m_actorDefinition->m_name != "PlasmaProjectile" && m_handle.GetIndex() == 4 && frameCounter % 10 == 0)
 		DebuggerPrintf(
 			"[ANIM] name=%s uid=%u index=%u pos=(%.2f, %.2f, %.2f) "
 			"alive=%d state=%d desired=%d start=%d end=%d frame=%d sprite=%d "
