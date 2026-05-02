@@ -64,6 +64,7 @@ public:
 	void			Update_DevConsole();
 	void			Update_AttractState(float deltaSeconds);
 	void			Update_LobbyState(float deltaSeconds);
+	void RemovePlayerFromLobby(Player* player);
 	void			Update_GameState(float deltaSeconds);
 	void			Update_DebugWorld(float deltaSeconds);
 	void			Update_PlayerViewports();

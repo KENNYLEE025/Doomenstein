@@ -87,6 +87,7 @@ public:
 	void					ParseEachAnimationGroup(XmlElement const& element);
 	ActorAnimationDirection ParseDirection(XmlElement const& directionElement);
 	void					ParseActorSounds(XmlElement const& element);
+	SoundID					GetSoundByName(std::string const& name) const;
 
 private:
 	SpriteAnimPlaybackType	GetPlaybackTypeFromString(std::string playbackMode) const;

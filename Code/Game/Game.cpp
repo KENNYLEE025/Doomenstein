@@ -212,16 +212,19 @@ void Game::ShutdownCameras()
 void Game::Update()
 {
 	float deltaSeconds = (float)m_gameClock.GetDeltaSeconds();
+
+	GameStates gamestateBeforeInput = m_gameState;
 	UpdateGameStateFromKeyboard();
-	if (m_gameState == GAME)
+
+	if (gamestateBeforeInput == GAME)
 	{
 		Update_GameState(deltaSeconds);
 	}
-	else if (m_gameState == LOBBY)
+	else if (gamestateBeforeInput == LOBBY)
 	{
 		Update_LobbyState(deltaSeconds);
 	}
-	else if (m_gameState == ATTRACT)
+	else if (gamestateBeforeInput == ATTRACT)
 	{
 		Update_AttractState(deltaSeconds);
 	}
@@ -251,9 +254,111 @@ void Game::Update_DevConsole()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
 {
-	UpdateNewPlayerOnJoin();
-	UpdatePlayerOnLeave();
-	UpdateOnBack();
+	UNUSED(deltaSeconds);
+
+	bool keyboardStart = g_engine->m_input->wasKeyJustPressed(' ');
+	bool keyboardBack = g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC);
+
+	XBoxController const& controller = g_engine->m_input->GetController(0);
+	bool controllerStart = controller.WasButtonJustPressed(XBOX_BUTTON_START);
+	bool controllerBack = controller.WasButtonJustPressed(XBOX_BUTTON_BACK);
+
+	if (keyboardStart)
+	{
+		g_engine->m_input->HandleKeyReleased(' ');
+		g_engine->m_audio->StartSound(m_buttonClickSFX);
+
+		Player* keyboardPlayer = GetPlayerByControllerIndex(-1);
+
+		if (keyboardPlayer == nullptr && m_players.size() < 2)
+		{
+			CreatePlayer(-1);
+		}
+		else
+		{
+			m_gameState = GAME;
+			StartGame();
+		}
+
+		return;
+	}
+
+	if (controllerStart)
+	{
+		g_engine->m_audio->StartSound(m_buttonClickSFX);
+
+		Player* controllerPlayer = GetPlayerByControllerIndex(0);
+
+		if (controllerPlayer == nullptr && m_players.size() < 2)
+		{
+			CreatePlayer(0);
+		}
+		else
+		{
+			m_gameState = GAME;
+			StartGame();
+		}
+
+		return;
+	}
+
+	if (keyboardBack)
+	{
+		g_engine->m_input->HandleKeyReleased(KEYCODE_ESC);
+
+		Player* keyboardPlayer = GetPlayerByControllerIndex(-1);
+		if (keyboardPlayer != nullptr)
+		{
+			g_engine->m_audio->StartSound(m_buttonClickSFX);
+			RemovePlayerFromLobby(keyboardPlayer);
+		}
+
+		if (m_players.empty())
+		{
+			m_gameState = ATTRACT;
+		}
+
+		return;
+	}
+
+	if (controllerBack)
+	{
+		Player* controllerPlayer = GetPlayerByControllerIndex(0);
+		if (controllerPlayer != nullptr)
+		{
+			g_engine->m_audio->StartSound(m_buttonClickSFX);
+			RemovePlayerFromLobby(controllerPlayer);
+		}
+
+		if (m_players.empty())
+		{
+			m_gameState = ATTRACT;
+		}
+
+		return;
+	}
+	// UpdateNewPlayerOnJoin();
+	// UpdatePlayerOnLeave();
+	// UpdateOnBack();
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RemovePlayerFromLobby(Player* player)
+{
+	if (player == nullptr)
+	{
+		return;
+	}
+
+	m_players.erase(std::remove(m_players.begin(), m_players.end(), player), m_players.end());
+	delete player;
+
+	for (int playerIndex = 0; playerIndex < (int)m_players.size(); playerIndex++)
+	{
+		m_players[playerIndex]->m_playerIndex = playerIndex;
+	}
+
+	Update_PlayerViewports();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -267,31 +372,34 @@ void Game::Update_GameState(float deltaSeconds)
 		}
 	}
 
-	int numListeners = (int)m_players.size();
-	g_engine->m_audio->SetNumListeners(numListeners);
-
-	for (int listenerIndex = 0; listenerIndex < numListeners; ++listenerIndex)
+	int actualPlayerCount = (int)m_players.size();
+	if (actualPlayerCount > 0)
 	{
-		Player* player = m_players[listenerIndex];
-		if (player == nullptr)
+		int numListeners = GetClamped(actualPlayerCount, 1, 8);
+		g_engine->m_audio->SetNumListeners(numListeners);
+
+		for (int listenerIndex = 0; listenerIndex < actualPlayerCount; ++listenerIndex)
 		{
-			continue;
+			Player* player = m_players[listenerIndex];
+			if (player == nullptr || player->GetActor() == nullptr)
+			{
+				continue;
+			}
+
+			Camera const& camera = player->GetCamera();
+
+			Vec3 listenerPosition = camera.GetPosition();
+			Vec3 listenerForward = player->GetCameraForward().GetNormalized();
+			Vec3 listenerUp = Vec3(0.f, 0.f, 1.f);
+
+			g_engine->m_audio->UpdateListener(
+				listenerIndex,
+				listenerPosition,
+				listenerForward,
+				listenerUp
+			);
 		}
-
-		Camera const& camera = player->GetCamera();
-
-		Vec3 listenerPosition = camera.GetPosition();
-		Vec3 listenerForward = player->GetCameraForward().GetNormalized();
-		Vec3 listenerUp = Vec3(0.f, 0.f, 1.f);
-
-		g_engine->m_audio->UpdateListener(
-			listenerIndex,
-			listenerPosition,
-			listenerForward,
-			listenerUp
-		);
 	}
-
 	Update_DebugWorld(deltaSeconds);
 
 	if (m_currentMap)
@@ -576,7 +684,7 @@ void Game::Render() const
 			RenderWeaponHUD(player);
 			RenderScreenUI(player);
 			RenderDeathOverlay(player);
-			// RenderScreenUI_Old();
+			RenderScreenUI_Old();
 			// RenderDebugScreens();
 			g_engine->m_renderer->EndCamera(player->GetScreenCamera());
 		}

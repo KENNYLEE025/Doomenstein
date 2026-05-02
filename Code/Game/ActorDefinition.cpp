@@ -265,13 +265,13 @@ void ActorDefinition::ParseActorSounds(XmlElement const& element)
 
 		if (!soundDef.m_soundName.empty() && !soundDef.m_soundPath.empty())
 		{
+			soundDef.m_soundID = g_engine->m_audio->CreateOrGetSound(soundDef.m_soundPath, THREE_DIMENSIONAL);
 			m_sounds.push_back(soundDef);
 		}
 
 		soundElement = soundElement->NextSiblingElement("Sound");
 	}
 }
-
 
 //------------------------------------------------------------------------------------------------------------------------------
 void ActorDefinition::InitializeDefinitions(char const* xmlFilePath)
@@ -335,4 +335,16 @@ SpriteAnimPlaybackType ActorDefinition::GetPlaybackTypeFromString(std::string pl
 	if (playbackMode == "PingPong")	return SpriteAnimPlaybackType::PINGPONG;
 
 	return SpriteAnimPlaybackType::ONCE;
+}
+
+SoundID ActorDefinition::GetSoundByName(std::string const& name) const
+{
+	for (ActorSoundDefinition const& sound : m_sounds)
+	{
+		if (sound.m_soundName == name)
+		{
+			return sound.m_soundID;
+		}
+	}
+	return MISSING_SOUND_ID;
 }

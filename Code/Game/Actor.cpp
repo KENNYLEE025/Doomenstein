@@ -301,7 +301,7 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 	}
 
 	m_health -= (int)amount;
-
+	
 	if (m_controller != nullptr)
 	{
 		m_controller->DamagedBy(damagedBy, amount);
@@ -315,6 +315,18 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 		m_corpseTimer = 0.f;
 		m_velocity = Vec3::ZERO;
 		m_acceleration = Vec3::ZERO;
+
+		SoundID deathSound = m_actorDefinition->GetSoundByName("Death");
+		if (deathSound != MISSING_SOUND_ID)
+		{
+			g_engine->m_audio->StartSoundAt(deathSound, m_position);
+		}
+		return;
+	}
+	SoundID hurtSound = m_actorDefinition->GetSoundByName("Hurt");
+	if (hurtSound != MISSING_SOUND_ID)
+	{
+		g_engine->m_audio->StartSoundAt(hurtSound, m_position);
 	}
 }
 
