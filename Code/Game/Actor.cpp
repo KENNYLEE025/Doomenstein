@@ -55,7 +55,8 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 	}
 	else
 	{
-		m_currentState = IDLE;
+		m_currentState = WALK;
+		m_animationTime = 0.f;
 	}
 
 	if (m_actorDefinition->m_canDieOnSpawn)
@@ -169,36 +170,7 @@ void Actor::UpdateActor_Animations(float deltaSeconds)
 	}
 	else if (m_currentState == ATTACK)
 	{
-		// Stay in ATTACK until animation completes
-		ActorAnimationGroup const* group = nullptr;
-
-		for (auto const& animationGroup : m_actorDefinition->m_animationGroups)
-		{
-			if (animationGroup.m_actorState == ATTACK)
-			{
-				group = &animationGroup;
-				break;
-			}
-		}
-
-		if (group != nullptr)
-		{
-			float duration = (group->m_directions[0].m_endFrame - group->m_directions[0].m_startFrame + 1) * group->m_secondsPerFrame;
-
-			if (m_animationTime >= duration)
-			{
-				if (m_velocity.GetLengthSquared() > 0.01f)
-				{
-					m_currentState = WALK;
-				}
-				else
-				{
-					m_currentState = IDLE;
-				}
-
-				m_animationTime = 0.f;
-			}
-		}
+		UpdateActor_AttackAnimation(deltaSeconds);
 	}
 	else if (m_velocity.GetLengthSquared() > 0.01f)
 	{
@@ -206,7 +178,8 @@ void Actor::UpdateActor_Animations(float deltaSeconds)
 	}
 	else
 	{
-		m_currentState = IDLE;
+		m_currentState = WALK;
+		m_animationTime = 0.f;
 	}
 
 	if (m_currentState != previousState)
@@ -221,6 +194,40 @@ void Actor::UpdateActor_Animations(float deltaSeconds)
 	}
 
 	m_animationTime += deltaSeconds * timeScale;
+}
+
+//-------------------------------------------------------------------------
+void Actor::UpdateActor_AttackAnimation(float deltaSeconds)
+{
+	// Stay in ATTACK until animation completes
+	ActorAnimationGroup const* group = nullptr;
+
+	for (auto const& animationGroup : m_actorDefinition->m_animationGroups)
+	{
+		if (animationGroup.m_actorState == ATTACK)
+		{
+			group = &animationGroup;
+			break;
+		}
+	}
+
+	if (group == nullptr) return;
+
+	float duration = (group->m_directions[0].m_endFrame - group->m_directions[0].m_startFrame + 1) * group->m_secondsPerFrame;
+
+	if (m_animationTime >= duration)
+	{
+		if (m_velocity.GetLengthSquared() > 0.01f)
+		{
+			m_currentState = WALK;
+		}
+		else
+		{
+			m_currentState = IDLE;
+		}
+
+		m_animationTime = 0.f;
+	}
 }
 
 //-------------------------------------------------------------------------
@@ -302,7 +309,9 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 	if (m_health <= 0)
 	{
 		m_health = 0;
-		m_isAlive = false;
+		m_isAlive = false; 
+		m_currentState = DEATH;
+		m_animationTime = 0.f;
 		m_corpseTimer = 0.f;
 		m_velocity = Vec3::ZERO;
 		m_acceleration = Vec3::ZERO;
@@ -597,8 +606,32 @@ AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 	}
 
 	int spriteIndex = startFrame + frameIndex;
+	static int frameCounter = 0;
+	frameCounter++;
+	if (m_actorDefinition->m_name != "Marine" && m_actorDefinition->m_name != "PlasmaProjectile" && m_handle.GetIndex() == 4 && frameCounter % 60 == 0)
+		DebuggerPrintf(
+			"[ANIM] name=%s uid=%u index=%u pos=(%.2f, %.2f, %.2f) "
+			"alive=%d state=%d desired=%d start=%d end=%d frame=%d sprite=%d "
+			"localView=(%.2f, %.2f) dot=%.2f\n",
+			m_actorDefinition->m_name.c_str(),
+			m_handle.GetUID(),
+			m_handle.GetIndex(),
+			m_position.x, m_position.y, m_position.z,
+			m_isAlive ? 1 : 0,
+			(int)m_currentState,
+			(int)desiredState,
+			startFrame,
+			endFrame,
+			frameIndex,
+			spriteIndex,
+			localViewDirection.x,
+			localViewDirection.y,
+			bestDotProduct
+		);
+
 	return m_actorDefinition->m_actorSpriteSheet->GetUVsForSprite(spriteIndex);
 }
+
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Actor::AddVertsForHitbox3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices, float angularOffsetDegrees) const
 {

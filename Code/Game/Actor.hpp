@@ -33,6 +33,7 @@ public:
 	void UpdateActor_Weapon(float deltaSeconds);
 	void UpdateActor_Physics(float deltaSeconds);				// Perform physics processing if the actor is simulated. Set velocity Z-components to zero for non-flying actors. Add a drag force equal to our drag times our negative current velocity. Integrate acceleration, velocity, and position then clear out acceleration for next frame.				
 	void UpdateActor_Animations(float deltaSeconds);
+	void UpdateActor_AttackAnimation(float deltaSeconds);
 	void UpdateActor_OnDeath(float deltaSeconds);
 
 	void Attack(float deltaSeconds);							// Fire our currently equipped weapon.
