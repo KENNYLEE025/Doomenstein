@@ -570,7 +570,7 @@ Actor* Map::SpawnPlayer(Player& player)
 
 	GUARANTEE_OR_DIE(!spawnpoints.empty(), "No spawnpoints found in the map");
 
-	int spawnIndex = player.m_playerIndex % (int)spawnpoints.size();
+	int spawnIndex = GetClamped(player.m_playerIndex, 0, (int)spawnpoints.size() - 1);
 	SpawnInfo playerSpawn = *spawnpoints[spawnIndex];
 
 	playerSpawn.m_actorName = "Marine";

@@ -3,10 +3,11 @@
 #include "Game/Map.hpp"
 #include "Game/Game.hpp"
 #include "Engine/Core/Engine.hpp"
+#include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Core/VertexUtils.hpp"
-#include "Engine/Window//Window.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/AABB3.hpp"
+#include "Engine/Window/Window.hpp"
 
 //-------------------------------------------------------------------------
 static float const MOVE_SPEED = 1.f;
@@ -503,14 +504,7 @@ void Player::UpdateCameraInput_Controller(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 {
-	deltaSeconds;
-
-	// Reset actor transform (temporary debug convenience)
-	if (g_engine->m_input->wasKeyJustPressed('H'))
-	{
-		actor->SetPosition(Vec3(2.5f, 8.5f, 0.f));
-		actor->SetOrientation(EulerAngles(0.f, 0.f, 0.f));
-	}
+	UNUSED(deltaSeconds);
 
 	// ---------------- Rotation / aiming ----------------
 	// Mouse aims directly.
@@ -609,13 +603,6 @@ void Player::UpdateActorInput_Controller(Actor* actor, float deltaSeconds)
 	}
 
 	XBoxController controller = g_engine->m_input->GetController(m_controllerIndex);
-
-	if (controller.GetButton(XBOX_BUTTON_START).m_isPressed)
-	{
-		actor->SetPosition(Vec3(2.5f, 8.5f, 0.f));
-		actor->SetOrientation(EulerAngles(0.f, 0.f, 0.f));
-	}
-
 	EulerAngles actorOrientation = actor->GetOrientation();
 
 	Vec2 rightStick = controller.GetRightJoystick().GetPosition();

@@ -64,7 +64,7 @@ public:
 	void			Update_DevConsole();
 	void			Update_AttractState(float deltaSeconds);
 	void			Update_LobbyState(float deltaSeconds);
-	void RemovePlayerFromLobby(Player* player);
+	void			RemovePlayerFromLobby(Player* player);
 	void			Update_GameState(float deltaSeconds);
 	void			Update_DebugWorld(float deltaSeconds);
 	void			Update_PlayerViewports();
@@ -112,8 +112,7 @@ public:
 	
 	float			m_ingameBGMVolume = 0.f;
 	float			m_windowAspect = 2.f;
-	
-	Player* GetPlayerByControllerIndex(int controllerIndex) const;
+	bool			m_ignoreLobbyStartInputThisFrame = false;
 
 public:
 	mutable Player const* m_renderingPlayer = nullptr;
@@ -132,12 +131,13 @@ protected:
 	void			RenderPlayer() const;
 	void			RenderScreenUI(Player const* player) const;
 	void			RenderDeathOverlay(Player const* player) const;
-	void			RenderScreenUI_Old() const;
+	void			RenderScreenUI_Old(Player const* player) const;
 	void			RenderConsole() const;
 	void			RenderAttractMode() const;
 
 	void			RenderBasisLabels() const;
 
+	Player* GetPlayerByControllerIndex(int controllerIndex) const;
 
 protected:
 

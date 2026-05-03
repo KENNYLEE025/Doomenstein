@@ -291,6 +291,12 @@ void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
 {
 	UNUSED(deltaSeconds);
 
+	if (m_ignoreLobbyStartInputThisFrame)
+	{
+		m_ignoreLobbyStartInputThisFrame = false;
+		return;
+	}
+
 	bool keyboardStart = g_engine->m_input->wasKeyJustPressed(' ');
 	bool keyboardBack = g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC);
 
@@ -580,6 +586,7 @@ void Game::OnPlayerJoinViaInput()
 		g_engine->m_audio->StartSound(m_buttonClickSFX);
 		CreatePlayer(-1);
 		m_gameState = LOBBY;
+		m_ignoreLobbyStartInputThisFrame = true;
 		return;
 	}
 
@@ -589,6 +596,7 @@ void Game::OnPlayerJoinViaInput()
 		g_engine->m_audio->StartSound(m_buttonClickSFX);
 		CreatePlayer(0);
 		m_gameState = LOBBY;
+		m_ignoreLobbyStartInputThisFrame = true;
 		return;
 	}
 }
@@ -742,6 +750,7 @@ void Game::Render() const
 			{
 				RenderWeaponHUD(player);
 				RenderScreenUI(player);
+				// RenderScreenUI_Old(player);
 				RenderDeathOverlay(player);
 			}
 
@@ -1082,15 +1091,15 @@ void Game::RenderScreenUI(Player const* player) const
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::RenderScreenUI_Old() const
+void Game::RenderScreenUI_Old(Player const* player) const
 {
-	if (m_gameState == GAME && m_players[0] != nullptr)
+	if (m_gameState == GAME && player != nullptr)
 	{
 		// ============================== Player Info -- Bottom Left ==============================
 		std::vector<Vertex> cameraPositionVerts;
 		std::vector<Vertex> cameraOrientationVerts;
-		std::string cameraPosition = "Camera Position: " + Stringf("%.2f", m_players[0]->m_cameraPosition.x) + ", " + Stringf("%.2f", m_players[0]->m_cameraPosition.y) + ", " + Stringf("%.3f", m_players[0]->m_cameraPosition.z);
-		std::string cameraOrientation = "Camera Orientation: " + Stringf("%.2f", m_players[0]->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", m_players[0]->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", m_players[0]->m_cameraOrientation.m_rollDegrees);
+		std::string cameraPosition = "Camera Position: " + Stringf("%.2f", player->m_cameraPosition.x) + ", " + Stringf("%.2f", player->m_cameraPosition.y) + ", " + Stringf("%.3f", player->m_cameraPosition.z);
+		std::string cameraOrientation = "Camera Orientation: " + Stringf("%.2f", player->m_cameraOrientation.m_yawDegrees) + ", " + Stringf("%.2f", player->m_cameraOrientation.m_pitchDegrees) + ", " + Stringf("%.3f", player->m_cameraOrientation.m_rollDegrees);
 		AABB2 cameraCoordsBox = AABB2(Vec2(210.f, 10.f), Vec2(700.f, 70.f));
 		AABB2 cameraOrientationBox = AABB2(Vec2(800.f, 10.f), Vec2(1400.f, 70.f));
 		float textHeight = 20.f;
@@ -1124,11 +1133,11 @@ void Game::RenderScreenUI_Old() const
 
 		std::vector<Vertex> controlModeVerts;
 		std::string controlModeText = "[F] Control Target: ";
-		controlModeText += (m_players[0]->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "ACTOR";
+		controlModeText += (player->GetPlayerMode() == PLAYER_MODE_CAMERA) ? "CAMERA" : "ACTOR";
 
 		AABB2 controlModeBox = AABB2(Vec2(500.f, 80.f), Vec2(1000.f, 110.f));
 
-		Rgba8 color = (m_players[0]->GetPlayerMode() == PLAYER_MODE_CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
+		Rgba8 color = (player->GetPlayerMode() == PLAYER_MODE_CAMERA) ? Rgba8::WHITE : Rgba8::BLUE;
 		m_bitmapFont->AddVertsForTextInBox2D(controlModeVerts, controlModeText, controlModeBox, textHeight, color);
 		g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 		g_engine->m_renderer->DrawVertexArray((int)controlModeVerts.size(), controlModeVerts.data());
