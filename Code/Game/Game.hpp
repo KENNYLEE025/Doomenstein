@@ -64,11 +64,11 @@ public:
 	void			Update_DevConsole();
 	void			Update_AttractState(float deltaSeconds);
 	void			Update_LobbyState(float deltaSeconds);
-	void			RemovePlayerFromLobby(Player* player);
 	void			Update_GameState(float deltaSeconds);
 	void			Update_DebugWorld(float deltaSeconds);
 	void			Update_PlayerViewports();
 
+	void			RemovePlayerFromLobby(Player* player);
 	void			Render() const;
 
 	int GetTotalJoinedPlayer() const;
@@ -79,7 +79,7 @@ public:
 
 	Player const* GetFirstJoinedPlayer() const;
 
-	void RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, Vec2 const& titleMins) const;
+	void RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, AABB2 const& blockBox) const;
 
 	void RenderWeaponHUD(Player const* player) const;
 

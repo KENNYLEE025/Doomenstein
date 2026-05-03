@@ -833,8 +833,8 @@ void Game::RenderLobbyMode() const
 	}
 	else if (joinedCount == 2)
 	{
-		RenderLobbyPlayerBlock(verts, m_players[0], 1, Vec2(0.f, 390.f));
-		RenderLobbyPlayerBlock(verts, m_players[1], 2, Vec2(0.f, 90.f));
+		RenderLobbyPlayerBlock(verts, m_players[0], 1, AABB2(Vec2(0.f, 500.f), Vec2(SCREEN_SIZE_X, 760.f)));
+		RenderLobbyPlayerBlock(verts, m_players[1], 2, AABB2(Vec2(0.f, 120.f), Vec2(SCREEN_SIZE_X, 380.f)));
 	}
 
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
@@ -847,6 +847,7 @@ void Game::RenderLobbyMode() const
 	g_engine->m_renderer->BindTexture(nullptr);
 }
 
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 std::string Game::GetControllerText(Player const* player) const
 {
 	if (player == nullptr)
@@ -862,6 +863,7 @@ std::string Game::GetControllerText(Player const* player) const
 	return "Controller";
 }
 
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 Player const* Game::GetFirstJoinedPlayer() const
 {
 	for (Player const* player : m_players)
@@ -875,16 +877,17 @@ Player const* Game::GetFirstJoinedPlayer() const
 	return nullptr;
 }
 
-void Game::RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, Vec2 const& titleMins) const
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, AABB2 const& blockBox) const
 {
 	if (player == nullptr)
 	{
 		return;
 	}
 
-	AABB2 titleBox(titleMins, titleMins + Vec2(SCREEN_SIZE_X, 80.f));
-	AABB2 inputBox(titleMins - Vec2(0.f, 45.f), titleMins + Vec2(SCREEN_SIZE_X, 15.f));
-	AABB2 infoBox(titleMins - Vec2(0.f, 150.f), titleMins + Vec2(SCREEN_SIZE_X, -60.f));
+	AABB2 titleBox(Vec2(blockBox.m_mins.x, blockBox.m_maxs.y - 90.f), Vec2(blockBox.m_maxs.x, blockBox.m_maxs.y));
+	AABB2 inputBox(Vec2(blockBox.m_mins.x, blockBox.m_maxs.y - 145.f), Vec2(blockBox.m_maxs.x, blockBox.m_maxs.y - 90.f));
+	AABB2 infoBox(Vec2(blockBox.m_mins.x, blockBox.m_mins.y), Vec2(blockBox.m_maxs.x, blockBox.m_maxs.y - 155.f));
 
 	m_bitmapFont->AddVertsForTextInBox2D(verts, Stringf("Player %i", playerNumber), titleBox, 60.f, Rgba8::WHITE, 0.5f);
 	m_bitmapFont->AddVertsForTextInBox2D(verts, GetControllerText(player), inputBox, 32.f, Rgba8::WHITE, 0.5f);

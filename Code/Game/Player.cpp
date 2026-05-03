@@ -505,6 +505,16 @@ void Player::UpdateCameraInput_Controller(float deltaSeconds)
 void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 {
 	UNUSED(deltaSeconds);
+	
+	if (actor == nullptr)
+	{
+		return;
+	}
+
+	if (!actor->m_isAlive || m_game == nullptr || m_game->m_gameState == ATTRACT)
+	{
+		return;
+	}
 
 	// ---------------- Rotation / aiming ----------------
 	// Mouse aims directly.
