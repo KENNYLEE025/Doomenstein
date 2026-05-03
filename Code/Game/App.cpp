@@ -171,9 +171,4 @@ void App::UpdateInputFromKeyboard()
 		m_game = nullptr;
 		m_game = new Game();
 	}
-
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC) && m_game->m_gameState == ATTRACT)
-	{
-		FireEvent("quit");
-	}
 } 

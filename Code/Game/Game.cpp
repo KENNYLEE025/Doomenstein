@@ -156,10 +156,41 @@ void Game::AddPlayerToScene(int controllerIndex)
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 Player* Game::CreatePlayer(int controllerIndex)
 {
+	if (GetTotalJoinedPlayer() >= 2)
+	{
+		return nullptr;
+	}
+
+	int playerSlot = 0;
+
+	bool playerOneExists = false;
+	bool playerTwoExists = false;
+
+	for (Player* player : m_players)
+	{
+		if (player == nullptr) continue;
+
+		if (player->m_playerIndex == 0) playerOneExists = true;
+		if (player->m_playerIndex == 1) playerTwoExists = true;
+	}
+
+	if (!playerOneExists)
+	{
+		playerSlot = 0;
+	}
+	else if (!playerTwoExists)
+	{
+		playerSlot = 1;
+	}
+	else
+	{
+		return nullptr;
+	}
+
 	Player* newPlayer = new Player(this);
-	newPlayer->m_playerIndex = (int)m_players.size();
+	newPlayer->m_playerIndex = playerSlot;
 	newPlayer->m_controllerIndex = controllerIndex;
-	
+
 	m_players.push_back(newPlayer);
 	Update_PlayerViewports();
 
@@ -215,16 +246,21 @@ void Game::Update()
 
 	GameStates gamestateBeforeInput = m_gameState;
 	UpdateGameStateFromKeyboard();
+	if (m_gameState != gamestateBeforeInput)
+	{
+		Update_DevConsole();
+		return;
+	}
 
-	if (gamestateBeforeInput == GAME)
+	if (m_gameState == GAME)
 	{
 		Update_GameState(deltaSeconds);
 	}
-	else if (gamestateBeforeInput == LOBBY)
+	else if (m_gameState == LOBBY)
 	{
 		Update_LobbyState(deltaSeconds);
 	}
-	else if (gamestateBeforeInput == ATTRACT)
+	else if (m_gameState == ATTRACT)
 	{
 		Update_AttractState(deltaSeconds);
 	}
@@ -235,7 +271,6 @@ void Game::Update()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update_AttractState([[maybe_unused]] float deltaSeconds)
 {
-
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -270,11 +305,11 @@ void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
 
 		Player* keyboardPlayer = GetPlayerByControllerIndex(-1);
 
-		if (keyboardPlayer == nullptr && m_players.size() < 2)
+		if (keyboardPlayer == nullptr && GetTotalJoinedPlayer() < 2)
 		{
 			CreatePlayer(-1);
 		}
-		else
+		else if (keyboardPlayer != nullptr && GetTotalJoinedPlayer() >= 1)
 		{
 			m_gameState = GAME;
 			StartGame();
@@ -289,11 +324,11 @@ void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
 
 		Player* controllerPlayer = GetPlayerByControllerIndex(0);
 
-		if (controllerPlayer == nullptr && m_players.size() < 2)
+		if (controllerPlayer == nullptr && GetTotalJoinedPlayer() < 2)
 		{
 			CreatePlayer(0);
 		}
-		else
+		else if (controllerPlayer != nullptr && GetTotalJoinedPlayer() >= 1)
 		{
 			m_gameState = GAME;
 			StartGame();
@@ -313,7 +348,7 @@ void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
 			RemovePlayerFromLobby(keyboardPlayer);
 		}
 
-		if (m_players.empty())
+		if (GetTotalJoinedPlayer() == 0)
 		{
 			m_gameState = ATTRACT;
 		}
@@ -330,33 +365,22 @@ void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
 			RemovePlayerFromLobby(controllerPlayer);
 		}
 
-		if (m_players.empty())
+		if (GetTotalJoinedPlayer() == 0)
 		{
 			m_gameState = ATTRACT;
 		}
 
 		return;
 	}
-	// UpdateNewPlayerOnJoin();
-	// UpdatePlayerOnLeave();
-	// UpdateOnBack();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RemovePlayerFromLobby(Player* player)
 {
-	if (player == nullptr)
-	{
-		return;
-	}
+	if (!player) return;
 
 	m_players.erase(std::remove(m_players.begin(), m_players.end(), player), m_players.end());
 	delete player;
-
-	for (int playerIndex = 0; playerIndex < (int)m_players.size(); playerIndex++)
-	{
-		m_players[playerIndex]->m_playerIndex = playerIndex;
-	}
 
 	Update_PlayerViewports();
 }
@@ -392,12 +416,7 @@ void Game::Update_GameState(float deltaSeconds)
 			Vec3 listenerForward = player->GetCameraForward().GetNormalized();
 			Vec3 listenerUp = Vec3(0.f, 0.f, 1.f);
 
-			g_engine->m_audio->UpdateListener(
-				listenerIndex,
-				listenerPosition,
-				listenerForward,
-				listenerUp
-			);
+			g_engine->m_audio->UpdateListener(listenerIndex, listenerPosition, listenerForward, listenerUp);
 		}
 	}
 	Update_DebugWorld(deltaSeconds);
@@ -411,37 +430,44 @@ void Game::Update_GameState(float deltaSeconds)
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update_PlayerViewports()
 {
-	int playerCount = (int)m_players.size();
+	int playerCount = GetTotalJoinedPlayer();
 	if (playerCount < 1)
 	{
 		return;
 	}
 	if (playerCount == 1)
 	{
-		if (m_players[0] != nullptr)
+		for (Player* player : m_players)
 		{
-			AABB2 fullscreenBox = AABB2(Vec2(0.f, 0.f), Vec2(1.f, 1.f));
-			m_players[0]->SetViewport(fullscreenBox);
+			if (player)
+			{
+				player->SetViewport(AABB2::ZERO_TO_ONE);
+				player->UpdateCamera();
+				player->UpdateScreenCamera();
+				return;
+			}
 		}
-		return;
 	}
 	if (playerCount == 2)
 	{
 		AABB2 topHalf = AABB2(Vec2(0.f, 0.5f), Vec2(1.f, 1.f));
 		AABB2 bottomHalf = AABB2(Vec2(0.f, 0.f), Vec2(1.f, 0.5f));
 
-		if (m_players[0] != nullptr)
+		for (Player* player : m_players)
 		{
-			m_players[0]->SetViewport(topHalf);
-			m_players[0]->UpdateCamera();
-			m_players[0]->UpdateScreenCamera();
+			if (!player) continue;
 
-		}
-		if (m_players[1] != nullptr)
-		{
-			m_players[1]->SetViewport(bottomHalf);
-			m_players[1]->UpdateCamera();
-			m_players[1]->UpdateScreenCamera();
+			if (player->m_playerIndex == 0)
+			{
+				player->SetViewport(topHalf);
+			}
+			else if (player->m_playerIndex == 1)
+			{
+				player->SetViewport(bottomHalf);
+			}
+
+			player->UpdateCamera();
+			player->UpdateScreenCamera();
 		}
 	}
 	else
@@ -525,33 +551,59 @@ void Game::UpdateGameStateFromKeyboard()
 {
 	if (m_gameState == ATTRACT)
 	{
-		if (g_engine->m_input->wasKeyJustPressed(' '))
-		{
-			g_engine->m_input->HandleKeyReleased(' ');
-			g_engine->m_audio->StartSound(m_buttonClickSFX);
-			CreatePlayer(-1);
-			m_gameState = LOBBY;
-			return;
-		}
-
-		XBoxController const& controller = g_engine->m_input->GetController(0);
-		if (controller.WasButtonJustPressed(XBOX_BUTTON_START))
-		{
-			g_engine->m_audio->StartSound(m_buttonClickSFX);
-			CreatePlayer(0);
-			m_gameState = LOBBY;
-			return;
-		}
+		OnEventQuitViaInput();
+		OnPlayerJoinViaInput();
 	}
 	else if (m_gameState == GAME)
 	{
-		if (g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC))
-		{
-			g_engine->m_input->HandleKeyReleased(KEYCODE_ESC);
-			g_engine->m_audio->StartSound(m_buttonClickSFX);
-			ShutdownGame();
-			m_gameState = ATTRACT;
-		}
+		OnEventExitToMenuViaInput();
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnEventQuitViaInput()
+{
+	XBoxController controller = g_engine->m_input->GetController(0);
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC) || controller.WasButtonJustPressed(XBOX_BUTTON_BACK))
+	{
+		FireEvent("quit");
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnPlayerJoinViaInput()
+{
+	XBoxController controller = g_engine->m_input->GetController(0);
+	if (g_engine->m_input->wasKeyJustPressed(' '))
+	{
+		g_engine->m_input->HandleKeyReleased(' ');
+		g_engine->m_audio->StartSound(m_buttonClickSFX);
+		CreatePlayer(-1);
+		m_gameState = LOBBY;
+		return;
+	}
+
+	if (controller.WasButtonJustPressed(XBOX_BUTTON_START))
+	{
+
+		g_engine->m_audio->StartSound(m_buttonClickSFX);
+		CreatePlayer(0);
+		m_gameState = LOBBY;
+		return;
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnEventExitToMenuViaInput()
+{
+	XBoxController controller = g_engine->m_input->GetController(0);
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC) || controller.WasButtonJustPressed(XBOX_BUTTON_BACK))
+	{
+		g_engine->m_input->HandleKeyReleased(KEYCODE_ESC);
+		controller.HandleButtonPressed(XBOX_BUTTON_BACK);
+		g_engine->m_audio->StartSound(m_buttonClickSFX);
+		ShutdownGame();
+		m_gameState = ATTRACT;
 	}
 }
 
@@ -559,12 +611,15 @@ void Game::UpdateGameStateFromKeyboard()
 void Game::UpdateNewPlayerOnJoin()
 {
 	// Input detection check
+	XBoxController controller = g_engine->m_input->GetController(0);
 	bool keyboardPressedStart = g_engine->m_input->wasKeyJustPressed(' ');
-	bool controllerPressedStart = g_engine->m_input->GetController(0).WasButtonJustPressed(XBOX_BUTTON_START);
+	bool controllerPressedStart = controller.WasButtonJustPressed(XBOX_BUTTON_START);
 
 	if (keyboardPressedStart)
 	{
 		g_engine->m_input->HandleKeyReleased(' ');
+		controller.HandleButtonPressed(XBOX_BUTTON_BACK);
+
 		g_engine->m_audio->StartSound(m_buttonClickSFX);
 
 		Player* keyboardPlayer = GetPlayerByControllerIndex(-1);
@@ -680,12 +735,16 @@ void Game::Render() const
 		RenderGameState();
 		for (Player* player : m_players)
 		{
+			if (!player) continue;
 			g_engine->m_renderer->BeginCamera(player->GetScreenCamera());
-			RenderWeaponHUD(player);
-			RenderScreenUI(player);
-			RenderDeathOverlay(player);
-			RenderScreenUI_Old();
-			// RenderDebugScreens();
+
+			if (player->m_playerMode == PLAYER_MODE_ACTOR)
+			{
+				RenderWeaponHUD(player);
+				RenderScreenUI(player);
+				RenderDeathOverlay(player);
+			}
+
 			g_engine->m_renderer->EndCamera(player->GetScreenCamera());
 		}
 	}
@@ -696,40 +755,78 @@ void Game::Render() const
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+int Game::GetTotalJoinedPlayer() const
+{
+	int playersCount = 0;
+	for (Player* player : m_players)
+	{
+		if (player)	playersCount++;
+	}
+	return playersCount;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderLobbyMode() const
 {
 	std::vector<Vertex> verts;
 
-	AABB2 titleBox(Vec2(0.f, 650.f), Vec2(SCREEN_SIZE_X, 720.f));
-	m_bitmapFont->AddVertsForTextInBox2D(verts,"LOBBY", titleBox, 45.f, Rgba8::WHITE, 0.8f);
+	int joinedCount = GetTotalJoinedPlayer();
 
-	std::string keyboardText;
-	if (GetPlayerByControllerIndex(-1) != nullptr)
+	if (joinedCount == 1)
 	{
-		keyboardText = "Player Joined: Keyboard + Mouse";
+		Player const* player = GetFirstJoinedPlayer();
+
+		AABB2 titleBox(Vec2(0.f, 390.f), Vec2(SCREEN_SIZE_X, 470.f));
+		AABB2 inputBox(Vec2(0.f, 350.f), Vec2(SCREEN_SIZE_X, 400.f));
+		AABB2 infoBox(Vec2(0.f, 210.f), Vec2(SCREEN_SIZE_X, 310.f));
+
+		m_bitmapFont->AddVertsForTextInBox2D(
+			verts,
+			"Player 1",
+			titleBox,
+			60.f,
+			Rgba8::WHITE,
+			0.5f
+		);
+
+		m_bitmapFont->AddVertsForTextInBox2D(
+			verts,
+			GetControllerText(player),
+			inputBox,
+			32.f,
+			Rgba8::WHITE,
+			0.5f
+		);
+
+		std::string instructions;
+		if (player->m_controllerIndex == -1)
+		{
+			instructions =
+				"Press SPACE to start game\n"
+				"Press ESCAPE to leave game\n"
+				"Press START to join player";
+		}
+		else
+		{
+			instructions =
+				"Press START to start game\n"
+				"Press BACK to leave game\n";
+		}
+
+		m_bitmapFont->AddVertsForTextInBox2D(
+			verts,
+			instructions,
+			infoBox,
+			22.f,
+			Rgba8::WHITE,
+			0.5f
+		);
 	}
-	else
+	else if (joinedCount == 2)
 	{
-		keyboardText = "Press SPACE to Join with Keyboard + Mouse";
+		RenderLobbyPlayerBlock(verts, m_players[0], 1, Vec2(0.f, 390.f));
+		RenderLobbyPlayerBlock(verts, m_players[1], 2, Vec2(0.f, 90.f));
 	}
-
-	std::string controllerText;
-	if (GetPlayerByControllerIndex(0) != nullptr)
-	{
-		controllerText = "Player Joined: Controller 0";
-	}
-	else
-	{
-		controllerText = "Press START to Join with Controller 0";
-	}
-
-	m_bitmapFont->AddVertsForTextInBox2D(verts, keyboardText, AABB2(Vec2(0.f, 500.f), Vec2(SCREEN_SIZE_X, 560.f)), 30.f, Rgba8::WHITE, 0.8f);
-
-	m_bitmapFont->AddVertsForTextInBox2D(verts, controllerText, AABB2(Vec2(0.f, 430.f), Vec2(SCREEN_SIZE_X, 490.f)), 30.f, Rgba8::WHITE, 0.8f);
-
-	m_bitmapFont->AddVertsForTextInBox2D(verts, "SPACE / START: Begin if already joined", AABB2(Vec2(0.f, 260.f), Vec2(SCREEN_SIZE_X, 320.f)), 25.f, Rgba8::WHITE, 0.8f);
-
-	m_bitmapFont->AddVertsForTextInBox2D(verts, "ESC / BACK: Leave Lobby", AABB2(Vec2(0.f, 210.f), Vec2(SCREEN_SIZE_X, 270.f)), 25.f, Rgba8::WHITE, 0.8f);
 
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
@@ -739,6 +836,62 @@ void Game::RenderLobbyMode() const
 	g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 	g_engine->m_renderer->BindTexture(nullptr);
+}
+
+std::string Game::GetControllerText(Player const* player) const
+{
+	if (player == nullptr)
+	{
+		return "";
+	}
+
+	if (player->m_controllerIndex == -1)
+	{
+		return "Mouse and Keyboard";
+	}
+
+	return "Controller";
+}
+
+Player const* Game::GetFirstJoinedPlayer() const
+{
+	for (Player const* player : m_players)
+	{
+		if (player != nullptr)
+		{
+			return player;
+		}
+	}
+
+	return nullptr;
+}
+
+void Game::RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, Vec2 const& titleMins) const
+{
+	if (player == nullptr)
+	{
+		return;
+	}
+
+	AABB2 titleBox(titleMins, titleMins + Vec2(SCREEN_SIZE_X, 80.f));
+	AABB2 inputBox(titleMins - Vec2(0.f, 45.f), titleMins + Vec2(SCREEN_SIZE_X, 15.f));
+	AABB2 infoBox(titleMins - Vec2(0.f, 150.f), titleMins + Vec2(SCREEN_SIZE_X, -60.f));
+
+	m_bitmapFont->AddVertsForTextInBox2D(verts, Stringf("Player %i", playerNumber), titleBox, 60.f, Rgba8::WHITE, 0.5f);
+	m_bitmapFont->AddVertsForTextInBox2D(verts, GetControllerText(player), inputBox, 32.f, Rgba8::WHITE, 0.5f);
+
+	std::string instructions;
+	if (player->m_controllerIndex == -1)
+	{
+		instructions = "Press SPACE to start game\nPress ESCAPE to leave game";
+	}
+	else
+	{
+		instructions = "Press START to start game\nPress BACK to leave game";
+	}
+
+	m_bitmapFont->AddVertsForTextInBox2D(verts, instructions, infoBox, 22.f, Rgba8::WHITE, 0.5f);
+	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -854,7 +1007,6 @@ void Game::RenderGameState() const
 			m_currentMap->Render();	// Render all non-player actors
 		}
 
-		RenderBasisLabels();
 		RenderPlayer();
 		g_engine->m_renderer->EndCamera(player->GetCamera());
 	}
@@ -1023,12 +1175,25 @@ void Game::RenderAttractMode() const
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 
 	std::vector<Vertex> textVerts;
-	AddVertsForTextTriangles2D(textVerts, "Doomenstein attraction screen", (Vec2(10.f, 10.f)), 50.f, Rgba8::WHITE);
+	Vec2 center = Vec2(m_screenCamera->GetOrthoTopRight().x * 0.25f, m_screenCamera->GetOrthoTopRight().y * 0.5f);
+	AddVertsForTextTriangles2D(textVerts, "Doomenstein attraction screen", center, 50.f, Rgba8::WHITE);
 	g_engine->m_renderer->BindTexture(nullptr);
 	g_engine->m_renderer->DrawVertexArray((int)textVerts.size(), textVerts.data());
 
 	g_engine->m_renderer->SetBlendMode(prevBlend);
 	g_engine->m_renderer->m_desiredDepthMode = prevDepth;
+
+	std::vector<Vertex> titleVerts;
+	Vec2 titleVertsAlignment = Vec2(m_screenCamera->GetOrthoTopRight().x * 0.5f, 10.f);
+	float centerOffset = 300.f;
+	float boxHeight = 200.f;
+	float cellHeight = 30.f;
+	AABB2 box = AABB2(Vec2(titleVertsAlignment.x - centerOffset, titleVertsAlignment.y), Vec2(titleVertsAlignment.x + centerOffset, titleVertsAlignment.y + boxHeight));
+	m_bitmapFont->AddVertsForTextInBox2D(titleVerts, "Press SPACE to join with mouse and keyboard\nPress start to join with controller\nPress ESCAPE or BACK to exit", box, cellHeight);
+	
+
+	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
+	g_engine->m_renderer->DrawVertexArray((int)titleVerts.size(), titleVerts.data());
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------

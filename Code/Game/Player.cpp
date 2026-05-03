@@ -615,8 +615,7 @@ void Player::UpdateActorInput_Controller(Actor* actor, float deltaSeconds)
 		return;
 	}
 
-	XBoxController const& controller =
-		g_engine->m_input->GetController(m_controllerIndex);
+	XBoxController  controller = g_engine->m_input->GetController(m_controllerIndex);
 
 	if (controller.GetButton(XBOX_BUTTON_START).m_isPressed)
 	{
@@ -669,12 +668,13 @@ void Player::UpdateActorInput_Controller(Actor* actor, float deltaSeconds)
 		actor->Attack(deltaSeconds);
 	}
 
-	if (controller.GetButton(XBOX_BUTTON_LEFT).m_isPressed)
+	if (controller.GetButton(XBOX_BUTTON_X).m_isPressed)
 	{
+		controller.HandleButtonReleased(XBOX_BUTTON_X);
 		actor->EquipPreviousWeapon();
 	}
 
-	if (controller.GetButton(XBOX_BUTTON_RIGHT).m_isPressed)
+	if (controller.GetButton(XBOX_BUTTON_Y).m_isPressed)
 	{
 		actor->EquipNextWeapon();
 	}

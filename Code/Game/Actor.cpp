@@ -199,6 +199,7 @@ void Actor::UpdateActor_Animations(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Actor::UpdateActor_AttackAnimation(float deltaSeconds)
 {
+	UNUSED(deltaSeconds);
 	// Stay in ATTACK until animation completes
 	ActorAnimationGroup const* group = nullptr;
 

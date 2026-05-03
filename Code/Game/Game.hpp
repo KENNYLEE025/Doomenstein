@@ -71,7 +71,15 @@ public:
 
 	void			Render() const;
 
+	int GetTotalJoinedPlayer() const;
+
 	void RenderLobbyMode() const;
+
+	std::string GetControllerText(Player const* player) const;
+
+	Player const* GetFirstJoinedPlayer() const;
+
+	void RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, Vec2 const& titleMins) const;
 
 	void RenderWeaponHUD(Player const* player) const;
 
@@ -112,6 +120,9 @@ public:
 
 protected:
 	void			UpdateGameStateFromKeyboard();
+	void			OnEventQuitViaInput();
+	void			OnPlayerJoinViaInput();
+	void			OnEventExitToMenuViaInput();
 	void			UpdateNewPlayerOnJoin();
 	void			UpdatePlayerOnLeave();
 	void			UpdateOnBack();
