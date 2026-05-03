@@ -870,7 +870,7 @@ Player const* Game::GetFirstJoinedPlayer() const
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, AABB2 const& blockBox) const
+void Game::RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, [[maybe_unused]] int playerNumber, AABB2 const& blockBox) const
 {
 	if (player == nullptr)
 	{
@@ -895,7 +895,6 @@ void Game::RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* play
 	}
 
 	m_bitmapFont->AddVertsForTextInBox2D(verts, instructions, infoBox, 22.f, Rgba8::WHITE, 0.5f);
-	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
