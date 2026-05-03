@@ -685,10 +685,10 @@ void Game::UpdatePlayerOnLeave()
 			m_players.erase(std::remove(m_players.begin(), m_players.end(), player), m_players.end());
 			delete player;
 
-			for (int i = 0; i < (int)m_players.size(); i++)
+			/*for (int i = 0; i < (int)m_players.size(); i++)
 			{
 				m_players[i]->m_playerIndex = i;
-			}
+			}*/
 
 			Update_PlayerViewports();
 		}
@@ -704,10 +704,10 @@ void Game::UpdatePlayerOnLeave()
 			m_players.erase(std::remove(m_players.begin(), m_players.end(), player), m_players.end());
 			delete player;
 
-			for (int i = 0; i < (int)m_players.size(); i++)
+			/*for (int i = 0; i < (int)m_players.size(); i++)
 			{
 				m_players[i]->m_playerIndex = i;
-			}
+			}*/
 
 			Update_PlayerViewports();
 		}
@@ -789,23 +789,8 @@ void Game::RenderLobbyMode() const
 		AABB2 inputBox(Vec2(0.f, 350.f), Vec2(SCREEN_SIZE_X, 400.f));
 		AABB2 infoBox(Vec2(0.f, 210.f), Vec2(SCREEN_SIZE_X, 310.f));
 
-		m_bitmapFont->AddVertsForTextInBox2D(
-			verts,
-			"Player 1",
-			titleBox,
-			60.f,
-			Rgba8::WHITE,
-			0.5f
-		);
-
-		m_bitmapFont->AddVertsForTextInBox2D(
-			verts,
-			GetControllerText(player),
-			inputBox,
-			32.f,
-			Rgba8::WHITE,
-			0.5f
-		);
+		m_bitmapFont->AddVertsForTextInBox2D(verts, Stringf("Player %i", player->m_playerIndex + 1), titleBox, 60.f, Rgba8::WHITE, 0.5f);
+		m_bitmapFont->AddVertsForTextInBox2D(verts, GetControllerText(player), inputBox, 32.f, Rgba8::WHITE, 0.5f);
 
 		std::string instructions;
 		if (player->m_controllerIndex == -1)
@@ -822,19 +807,26 @@ void Game::RenderLobbyMode() const
 				"Press BACK to leave game\n";
 		}
 
-		m_bitmapFont->AddVertsForTextInBox2D(
-			verts,
-			instructions,
-			infoBox,
-			22.f,
-			Rgba8::WHITE,
-			0.5f
-		);
+		m_bitmapFont->AddVertsForTextInBox2D(verts, instructions, infoBox, 22.f, Rgba8::WHITE, 0.5f);
 	}
 	else if (joinedCount == 2)
 	{
-		RenderLobbyPlayerBlock(verts, m_players[0], 1, AABB2(Vec2(0.f, 500.f), Vec2(SCREEN_SIZE_X, 760.f)));
-		RenderLobbyPlayerBlock(verts, m_players[1], 2, AABB2(Vec2(0.f, 120.f), Vec2(SCREEN_SIZE_X, 380.f)));
+		for (Player const* player : m_players)
+		{
+			if (player == nullptr)
+			{
+				continue;
+			}
+
+			if (player->m_playerIndex == 0)
+			{
+				RenderLobbyPlayerBlock(verts, player, 1, AABB2(Vec2(0.f, 500.f), Vec2(SCREEN_SIZE_X, 760.f)));
+			}
+			else if (player->m_playerIndex == 1)
+			{
+				RenderLobbyPlayerBlock(verts, player, 2, AABB2(Vec2(0.f, 120.f), Vec2(SCREEN_SIZE_X, 380.f)));
+			}
+		}
 	}
 
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
@@ -889,7 +881,7 @@ void Game::RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* play
 	AABB2 inputBox(Vec2(blockBox.m_mins.x, blockBox.m_maxs.y - 145.f), Vec2(blockBox.m_maxs.x, blockBox.m_maxs.y - 90.f));
 	AABB2 infoBox(Vec2(blockBox.m_mins.x, blockBox.m_mins.y), Vec2(blockBox.m_maxs.x, blockBox.m_maxs.y - 155.f));
 
-	m_bitmapFont->AddVertsForTextInBox2D(verts, Stringf("Player %i", playerNumber), titleBox, 60.f, Rgba8::WHITE, 0.5f);
+	m_bitmapFont->AddVertsForTextInBox2D(verts, Stringf("Player %i", player->m_playerIndex + 1), titleBox, 60.f, Rgba8::WHITE, 0.5f);
 	m_bitmapFont->AddVertsForTextInBox2D(verts, GetControllerText(player), inputBox, 32.f, Rgba8::WHITE, 0.5f);
 
 	std::string instructions;
