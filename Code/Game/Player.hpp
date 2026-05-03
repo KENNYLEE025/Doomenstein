@@ -1,7 +1,8 @@
 #pragma once
 
-#include "Engine/Renderer/Camera.hpp"
 #include "Game/Game.hpp"
+#include "Engine/Input/XBoxController.hpp"
+#include "Engine/Renderer/Camera.hpp"
 
 //-------------------------------------------------------------------------
 enum PlayerMode
@@ -54,12 +55,18 @@ public:
 	AABB2			m_viewport;
 
 private:
-	void			UpdateCameraInput(float deltaSeconds);
+
+	// Keyboard updates
 	void			UpdateCameraInput_Keyboard(float deltaSeconds);
-	void			UpdateCameraInput_Controller(float deltaSeconds);
+	void			UpdateCameraInput(float deltaSeconds);
+	void			UpdateWeaponSwitching_Keyboard(Actor* actor);
 	void			UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds);
+
+	// Controller updates
+	void			UpdateCameraInput_Controller(float deltaSeconds);
 	void			UpdateActorInput_Controller (Actor* actor, float deltaSeconds);
-	
+	void			UpdateWeaponSwitching_Controller(Actor* actor, XBoxController controller);
+
 	void			DebugPossessNextActor();
 private:
 	Camera m_camera;

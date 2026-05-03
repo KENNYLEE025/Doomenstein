@@ -310,12 +310,9 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 	if (m_health <= 0)
 	{
 		m_health = 0;
-		m_isAlive = false; 
-		m_currentState = DEATH;
-		m_animationTime = 0.f;
-		m_corpseTimer = 0.f;
-		m_velocity = Vec3::ZERO;
-		m_acceleration = Vec3::ZERO;
+
+		UpdateKillDeathCountersFromPlayers(damagedBy);
+		SetActorDeathStates();
 
 		SoundID deathSound = m_actorDefinition->GetSoundByName("Death");
 		if (deathSound != MISSING_SOUND_ID)
@@ -329,6 +326,35 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 	{
 		g_engine->m_audio->StartSoundAt(hurtSound, m_position);
 	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::UpdateKillDeathCountersFromPlayers(Actor* damagedBy)
+{
+	Player* deadPlayer = dynamic_cast<Player*>(m_controller);
+	Player* killerPlayer = nullptr;
+
+	if (damagedBy != nullptr)
+	{
+		killerPlayer = dynamic_cast<Player*>(damagedBy->m_controller);
+	}
+
+	if (deadPlayer != nullptr && killerPlayer != nullptr && deadPlayer != killerPlayer)
+	{
+		deadPlayer->m_numDeaths++;
+		killerPlayer->m_numKills++;
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::SetActorDeathStates()
+{
+	m_isAlive = false;
+	m_currentState = DEATH;
+	m_animationTime = 0.f;
+	m_corpseTimer = 0.f;
+	m_velocity = Vec3::ZERO;
+	m_acceleration = Vec3::ZERO;
 }
 
 //-------------------------------------------------------------------------

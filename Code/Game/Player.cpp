@@ -114,23 +114,6 @@ void Player::UpdateInput(float deltaSeconds)
 			UpdateActorInput_Controller(GetActor(), deltaSeconds);
 		}
 	}
-
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFTARROW))
-	{
-		Actor* actor = GetActor();
-		if (actor != nullptr)
-		{
-			actor->EquipPreviousWeapon();
-		}
-	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHTARROW))
-	{
-		Actor* actor = GetActor();
-		if (actor != nullptr)
-		{
-			actor->EquipNextWeapon();
-		}
-	}
 }
 
 //-------------------------------------------------------------------------
@@ -585,19 +568,29 @@ void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 		actor->Attack(deltaSeconds);
 	}
 
-	// ---------------- Weapon selection ----------------
-	// Minimal direct selection using your current public data layout.
-	if (g_engine->m_input->wasKeyJustPressed('1') && !actor->m_weapons.empty())
+	UpdateWeaponSwitching_Keyboard(actor);
+}
+
+void Player::UpdateWeaponSwitching_Keyboard(Actor* actor)
+{
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFTARROW))
+	{
+		actor->EquipPreviousWeapon();
+	}
+
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHTARROW))
+	{
+		actor->EquipNextWeapon();
+	}
+
+	if (g_engine->m_input->wasKeyJustPressed('1'))
 	{
 		actor->EquipWeapon(0);
 	}
-	if (g_engine->m_input->wasKeyJustPressed('2') && actor->m_weapons.size() > 1)
+
+	if (g_engine->m_input->wasKeyJustPressed('2'))
 	{
 		actor->EquipWeapon(1);
-	}
-	if (g_engine->m_input->wasKeyJustPressed('3') && actor->m_weapons.size() > 2)
-	{
-		actor->EquipWeapon(2);
 	}
 }
 
@@ -615,7 +608,7 @@ void Player::UpdateActorInput_Controller(Actor* actor, float deltaSeconds)
 		return;
 	}
 
-	XBoxController  controller = g_engine->m_input->GetController(m_controllerIndex);
+	XBoxController controller = g_engine->m_input->GetController(m_controllerIndex);
 
 	if (controller.GetButton(XBOX_BUTTON_START).m_isPressed)
 	{
@@ -668,18 +661,32 @@ void Player::UpdateActorInput_Controller(Actor* actor, float deltaSeconds)
 		actor->Attack(deltaSeconds);
 	}
 
-	if (controller.GetButton(XBOX_BUTTON_X).m_isPressed)
+	UpdateWeaponSwitching_Controller(actor, controller);
+}
+
+//-------------------------------------------------------------------------
+void Player::UpdateWeaponSwitching_Controller(Actor* actor, XBoxController controller)
+{
+	if (controller.WasButtonJustPressed(XBOX_BUTTON_LEFT))
 	{
-		controller.HandleButtonReleased(XBOX_BUTTON_X);
 		actor->EquipPreviousWeapon();
 	}
 
-	if (controller.GetButton(XBOX_BUTTON_Y).m_isPressed)
+	if (controller.WasButtonJustPressed(XBOX_BUTTON_RIGHT))
 	{
 		actor->EquipNextWeapon();
 	}
-}
 
+	if (controller.WasButtonJustPressed(XBOX_BUTTON_X))
+	{
+		actor->EquipWeapon(0);
+	}
+
+	if (controller.WasButtonJustPressed(XBOX_BUTTON_Y))
+	{
+		actor->EquipWeapon(1);
+	}
+}
 //-------------------------------------------------------------------------
 void Player::DebugPossessNextActor()
 {
