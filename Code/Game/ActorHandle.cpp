@@ -30,6 +30,12 @@ unsigned int ActorHandle::GetIndex() const
 }
 
 //-------------------------------------------------------------------------
+unsigned int ActorHandle::GetUID() const
+{
+	return (m_data >> 16) & 0x0000FFFFu;
+}
+
+//-------------------------------------------------------------------------
 bool ActorHandle::operator==(const ActorHandle& other) const
 {
 	return other.m_data == m_data;
