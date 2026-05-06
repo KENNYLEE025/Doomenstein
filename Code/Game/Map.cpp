@@ -13,6 +13,7 @@
 #include "Game/Player.hpp"
 
 #include <vector>
+#include <Engine/Core/EngineCommon.hpp>
 
 //--------------------------------------------------------------------------------------------------------------
 Map::Map(Game* owner, MapDefinition* mapDefinition)
@@ -125,7 +126,22 @@ void Map::CreateEachTile(Image const& mapImage, int x, int y)
 		ERROR_AND_DIE("No TileDefinition matches map pixel color");
 	}
 
-	m_tiles.push_back(Tile(IntVec2(x, y), matchingDefinition));
+
+	Tile newTile(IntVec2(x, y), matchingDefinition);
+
+	if (m_mapDefinition->HasHeightImage())
+	{
+		Rgba8 heightColor = GetHeightColorFromHeightMap(x, y);
+		newTile.m_columnHeight = ConvertHeightTexelToColumnHeight(heightColor);
+		newTile.m_hasCeiling = false;
+	}
+	else
+	{
+		newTile.m_columnHeight = 0;
+		newTile.m_hasCeiling = true;
+	}
+
+	m_tiles.push_back(newTile);
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -133,23 +149,35 @@ void Map::CreateGeometry()
 {
 	m_vertexes.clear();
 	m_indexes.clear();
+	if (m_mapDefinition->HasHeightImage())
+	{
+		CreateGeometry_HeightMap();
+	}
+	else
+	{
+		CreateGeometry_Legacy();
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CreateGeometry_Legacy()
+{
 	for (int y = 0; y < m_dimensions.y; y++)
 	{
 		for (int x = 0; x < m_dimensions.x; x++)
 		{
 			Tile const* tile = GetTile(x, y);
-			GUARANTEE_OR_DIE(tile != nullptr, "Invalid tile in CreateGeometry");
+			GUARANTEE_OR_DIE(tile != nullptr, "Invalid tile in CreateLegacyGeometry");
 
 			TileDefinition* tileDef = tile->m_tileDefinition;
-			GUARANTEE_OR_DIE(tileDef != nullptr, "TileDefinition is null in CreateGeometry");
+			GUARANTEE_OR_DIE(tileDef != nullptr, "TileDefinition is null in CreateLegacyGeometry");
 
 			AABB3 tileBounds = GetTileBounds(x, y);
 
-			if (tile->IsSolid())
+			if (tileDef->m_isSolid)
 			{
 				AABB2 wallUVs = GetUVsForSpriteCoords(tileDef->m_wallCoords);
 				AddGeometryForWall(tileBounds, wallUVs);
-				
 			}
 			else
 			{
@@ -157,9 +185,94 @@ void Map::CreateGeometry()
 				AABB2 ceilingUVs = GetUVsForSpriteCoords(tileDef->m_ceilingCoords);
 
 				AddGeometryForFloor(tileBounds, floorUVs);
-				AddGeometryForCeiling(tileBounds, ceilingUVs);
+
+				if (tile->m_hasCeiling)
+				{
+					AddGeometryForCeiling(tileBounds, ceilingUVs);
+				}
 			}
 		}
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::CreateGeometry_HeightMap()
+{
+	for (int y = 0; y < m_dimensions.y; y++)
+	{
+		for (int x = 0; x < m_dimensions.x; x++)
+		{
+			Tile const* tile = GetTile(x, y);
+			GUARANTEE_OR_DIE(tile != nullptr, "Invalid tile in CreateHeightColumnGeometry");
+
+			TileDefinition* tileDef = tile->m_tileDefinition;
+			GUARANTEE_OR_DIE(tileDef != nullptr, "TileDefinition is null in CreateHeightColumnGeometry");
+
+			if (tile->m_columnHeight > 0)
+			{
+				AddGeometryForBlockColumn(x, y, tile->m_columnHeight, tileDef);
+			}
+			else
+			{
+				AddGeometryForWalkableFloor(x, y, tileDef);
+			}
+		}
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::AddGeometryForWalkableFloor(int x, int y, TileDefinition* tileDef)
+{
+	AABB2 floorUVs = GetUVsForSpriteCoords(tileDef->m_floorCoords);
+	AABB3 floorBounds(Vec3((float)x, (float)y, 0.f), Vec3((float)x + 1.f, (float)y + 1.f, 1.f));
+
+	AddGeometryForFloor(floorBounds, floorUVs);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::AddGeometryForBlockColumn(int x, int y, int columnHeight, TileDefinition* tileDef)
+{
+	AABB2 wallUVs = GetUVsForSpriteCoords(tileDef->m_wallCoords);
+	AABB2 topUVs = GetUVsForSpriteCoords(tileDef->m_floorCoords);
+
+	for (int z = 0; z < columnHeight; z++)
+	{
+		AABB3 blockBounds(
+			Vec3((float)x, (float)y, (float)z),
+			Vec3((float)x + 1.f, (float)y + 1.f, (float)z + 1.f)
+		);
+
+		AddVisibleFacesForBlock(x, y, z, blockBounds, wallUVs, topUVs);
+	}
+}
+
+void Map::AddVisibleFacesForBlock(int x, int y, int z, AABB3 const& bounds, AABB2 const& wallUVs, AABB2 const& topUVs)
+{
+	// Top face
+	if (!IsBlockSolid(x, y, z + 1))
+	{
+		AddGeometryForCeiling(bounds, topUVs);
+	}
+
+	// Side faces
+	if (!IsBlockSolid(x, y + 1, z))
+	{
+		AddNorthWall(bounds, wallUVs);
+	}
+
+	if (!IsBlockSolid(x, y - 1, z))
+	{
+		AddSouthWall(bounds, wallUVs);
+	}
+
+	if (!IsBlockSolid(x + 1, y, z))
+	{
+		AddEastWall(bounds, wallUVs);
+	}
+
+	if (!IsBlockSolid(x - 1, y, z))
+	{
+		AddWestWall(bounds, wallUVs);
 	}
 }
 
@@ -206,6 +319,18 @@ IntVec2 Map::GetTileCoordsFromIndex(int index) const
 int Map::GetIndexFromTileCoords(IntVec2 tileCoords) const
 {
 	return tileCoords.x + (tileCoords.y * m_dimensions.x);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+bool Map::IsBlockSolid(int x, int y, int z) const
+{
+	Tile const* tile = GetTile(x, y);
+	if (tile == nullptr)
+	{
+		return false;
+	}
+
+	return tile->HasBlockAtHeight(z);
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -502,7 +627,31 @@ AABB2 Map::GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const
 //--------------------------------------------------------------------------------------------------------------
 AABB3 Map::GetTileBounds(int x, int y) const
 {
-	return AABB3(Vec3((float)x, (float)y, 0.0f), Vec3((float)(x + 1), (float)(y + 1), 1.0f));
+	Vec3 minBounds = Vec3((float)x, (float)y, 0.f);
+	Vec3 maxBounds = Vec3((float)x + 1.f, (float)y + 1.f, 1.f);
+	return AABB3(minBounds, maxBounds);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+float Map::GetWallTopHeightForTile(int x, int y) const
+{
+	UNUSED(x);
+	UNUSED(y);
+	return 1.f;
+}
+
+//--------------------------------------------------------------------------------------------------------------
+float Map::GetFloorHeightForTile(int x, int y) const
+{
+	Tile const* tile = GetTile(x, y);
+	if (!tile)	return 0.f;
+
+	if (m_mapDefinition != nullptr && m_mapDefinition->HasHeightImage())
+	{
+		return (float)tile->m_columnHeight;
+	}
+
+	return 0.f;
 }
 
 //--------------------------------------------------------------------------------------------------------------
@@ -1391,4 +1540,55 @@ RaycastResult3D Map::PerformNextWorldGridRaycastStep(Vec3 const& rayStart, Vec3 
 		return SingleStepInYGrid(rayStart, rayForwardNormal, rayLength, stepInfo);
 	}
 	return RaycastVsCornerTile(rayStart, rayForwardNormal, rayLength, stepInfo);
+}
+
+//-------------------------------------------------------------------------
+Rgba8 Map::GetHeightColorFromHeightMap(int x, int y) const
+{
+	if (m_mapDefinition == nullptr || !m_mapDefinition->HasHeightImage())
+	{
+		return Rgba8::BLACK;
+	}
+
+	Image const& heightImage = m_mapDefinition->GetHeightImage();
+
+	int flippedY = (m_dimensions.y - 1) - y;
+	IntVec2 imageCoords(x, flippedY);
+
+	Rgba8 heightColor = heightImage.GetTexelColor(imageCoords);
+	return heightColor;
+}
+
+//-------------------------------------------------------------------------
+int Map::ConvertHeightTexelToColumnHeight(Rgba8 const& color) const
+{
+	float grayShade = (float)color.r / 255.f;
+
+	int maxColumnHeight = 4;
+	int columnHeight = RoundDownToInt((grayShade * (float)maxColumnHeight) + 0.5f);
+	
+	return GetClamped(columnHeight, 0, maxColumnHeight);
+}
+
+//-------------------------------------------------------------------------
+int Map::GetColumnHeightAtTile(int x, int y) const
+{
+	Tile const* tile = GetTile(x, y);
+	if (!tile) return 0;
+
+	return tile->m_columnHeight;
+}
+
+float Map::GetWalkableFloorHeightAtPosition(Vec3 const& position) const
+{
+	int tileX = RoundDownToInt(position.x);
+	int tileY = RoundDownToInt(position.y);
+
+	Tile const* tile = GetTile(tileX, tileY);
+	if (tile == nullptr)
+	{
+		return 0.f;
+	}
+
+	return (float)tile->m_columnHeight;
 }

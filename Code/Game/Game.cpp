@@ -53,7 +53,8 @@ void Game::Shutdown()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::CreateMap()
 {
-	std::string mapName = g_gameConfigBlackboard.GetValue("defaultMapName", "TestMap");
+	//std::string mapName = g_gameConfigBlackboard.GetValue("defaultMapName", "TestMap");
+	std::string mapName = g_gameConfigBlackboard.GetValue("defaultMapName", "GoldMap");
 
 	MapDefinition* mapDefinition = MapDefinition::GetByName(mapName);
 	GUARANTEE_OR_DIE(mapDefinition != nullptr, Stringf("Could not find map definition '%s'", mapName.c_str()));
@@ -100,7 +101,8 @@ void Game::ShutdownGame()
 void Game::ImportDataFromXML()
 {
 	LoadGameConfigXML("Data/GameConfig.xml");
-	TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");
+	// TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");	// Old
+	TileDefinition::InitializeTileDefinitions("Data/Definitions/GoldTileDefinitions.xml");
 
 	ActorDefinition::InitializeDefinitions("Data/Definitions/ProjectileActorDefinitions.xml");
 	WeaponDefinition::InitializeDefinitions("Data/Definitions/WeaponDefinitions.xml");
@@ -109,7 +111,8 @@ void Game::ImportDataFromXML()
 	WeaponDefinition::ResolveReferences();
 	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
 
-	MapDefinition* mapDefinition = MapDefinition::GetByName("TestMap");
+	//MapDefinition* mapDefinition = MapDefinition::GetByName("TestMap");
+	MapDefinition* mapDefinition = MapDefinition::GetByName("GoldMap");
 	GUARANTEE_OR_DIE(mapDefinition != nullptr, "Could not find TestMap definition");
 }
 
@@ -685,11 +688,6 @@ void Game::UpdatePlayerOnLeave()
 			m_players.erase(std::remove(m_players.begin(), m_players.end(), player), m_players.end());
 			delete player;
 
-			/*for (int i = 0; i < (int)m_players.size(); i++)
-			{
-				m_players[i]->m_playerIndex = i;
-			}*/
-
 			Update_PlayerViewports();
 		}
 	}
@@ -703,11 +701,6 @@ void Game::UpdatePlayerOnLeave()
 
 			m_players.erase(std::remove(m_players.begin(), m_players.end(), player), m_players.end());
 			delete player;
-
-			/*for (int i = 0; i < (int)m_players.size(); i++)
-			{
-				m_players[i]->m_playerIndex = i;
-			}*/
 
 			Update_PlayerViewports();
 		}
