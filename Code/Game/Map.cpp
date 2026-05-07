@@ -251,7 +251,7 @@ void Map::AddVisibleFacesForBlock(int x, int y, int z, AABB3 const& bounds, AABB
 	// Top face
 	if (!IsBlockSolid(x, y, z + 1))
 	{
-		AddGeometryForCeiling(bounds, topUVs);
+		AddGeometryForTopFace(bounds, topUVs);
 	}
 
 	// Side faces
@@ -303,6 +303,17 @@ void Map::AddGeometryForCeiling(const AABB3& bounds, const AABB2& UVs)
 	Vec3 p1(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_maxs.z);
 	Vec3 p2(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
 	Vec3 p3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
+
+	AddQuadToBuffers(p0, p1, p2, p3, UVs);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::AddGeometryForTopFace(const AABB3& bounds, const AABB2& UVs)
+{
+	Vec3 p0(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 p1(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 p2(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_maxs.z);
+	Vec3 p3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
 
 	AddQuadToBuffers(p0, p1, p2, p3, UVs);
 }
@@ -1564,7 +1575,7 @@ int Map::ConvertHeightTexelToColumnHeight(Rgba8 const& color) const
 {
 	float grayShade = (float)color.r / 255.f;
 
-	int maxColumnHeight = 4;
+	int maxColumnHeight = 10;
 	int columnHeight = RoundDownToInt((grayShade * (float)maxColumnHeight) + 0.5f);
 	
 	return GetClamped(columnHeight, 0, maxColumnHeight);
