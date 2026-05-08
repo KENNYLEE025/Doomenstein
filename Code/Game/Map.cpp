@@ -246,6 +246,7 @@ void Map::AddGeometryForBlockColumn(int x, int y, int columnHeight, TileDefiniti
 	}
 }
 
+//--------------------------------------------------------------------------------------------------------------
 void Map::AddVisibleFacesForBlock(int x, int y, int z, AABB3 const& bounds, AABB2 const& wallUVs, AABB2 const& topUVs)
 {
 	// Top face
@@ -454,10 +455,10 @@ void Map::CollideActors(Actor* actorA, Actor* actorB)
 	}
 
 	float actorAMinZ = actorA->GetPosition().z;
-	float actorAMaxZ = actorA->GetPosition().z + actorA->getPhysicsHeight();
+	float actorAMaxZ = actorA->GetPosition().z + actorA->GetPhysicsHeight();
 
 	float actorBMinZ = actorB->GetPosition().z;
-	float actorBMaxZ = actorB->GetPosition().z + actorB->getPhysicsHeight();
+	float actorBMaxZ = actorB->GetPosition().z + actorB->GetPhysicsHeight();
 
 	bool doZDiscsOverlap = (actorAMinZ < actorBMaxZ) && (actorBMinZ < actorAMaxZ);
 	if (!doZDiscsOverlap)
@@ -468,7 +469,7 @@ void Map::CollideActors(Actor* actorA, Actor* actorB)
 	Vec2 actorPositionA(actorA->GetPosition().x, actorA->GetPosition().y);
 	Vec2 actorPositionB(actorB->GetPosition().x, actorB->GetPosition().y);
 
-	bool doXYOverlap = DoDiscsOverlap(actorPositionA, actorA->getPhysicsRadius(), actorPositionB, actorB->getPhysicsRadius());
+	bool doXYOverlap = DoDiscsOverlap(actorPositionA, actorA->GetPhysicsRadius(), actorPositionB, actorB->GetPhysicsRadius());
 	if (!doXYOverlap)
 	{
 		return;
@@ -476,15 +477,15 @@ void Map::CollideActors(Actor* actorA, Actor* actorB)
 	}
 	if (actorA->IsStatic())
 	{
-		PushDiscOutOfFixedDisc2D(actorPositionB, actorB->getPhysicsRadius(), actorPositionA, actorA->getPhysicsRadius());
+		PushDiscOutOfFixedDisc2D(actorPositionB, actorB->GetPhysicsRadius(), actorPositionA, actorA->GetPhysicsRadius());
 	}
 	else if (actorB->IsStatic())
 	{
-		PushDiscOutOfFixedDisc2D(actorPositionA, actorA->getPhysicsRadius(), actorPositionB, actorB->getPhysicsRadius());
+		PushDiscOutOfFixedDisc2D(actorPositionA, actorA->GetPhysicsRadius(), actorPositionB, actorB->GetPhysicsRadius());
 	}
 	else
 	{
-		PushDiscsOutOfEachOther2D(actorPositionA, actorA->getPhysicsRadius(), actorPositionB, actorB->getPhysicsRadius());
+		PushDiscsOutOfEachOther2D(actorPositionA, actorA->GetPhysicsRadius(), actorPositionB, actorB->GetPhysicsRadius());
 	}
 
 	actorA->SetPosition(Vec3(actorPositionA.x, actorPositionA.y, actorA->GetPosition().z));
@@ -550,9 +551,16 @@ void Map::CollideActorsWithMap(Actor* actor)
 				AABB3 tileBounds3D = GetTileBounds(checkX, checkY);
 
 				float actorMinZ = actor->GetPosition().z;
-				float actorMaxZ = actor->GetPosition().z + actor->getPhysicsHeight();
+				float actorMaxZ = actor->GetPosition().z + actor->GetPhysicsHeight();
 				float tileMinZ = tileBounds3D.m_mins.z;
 				float tileMaxZ = tileBounds3D.m_maxs.z;
+
+				float const STANDING_ON_TOP_EPSILON = 0.05f;
+
+				if (actorMinZ >= tileMaxZ - STANDING_ON_TOP_EPSILON)
+				{
+					continue;
+				}
 
 				bool overlapsInZ = (actorMinZ < tileMaxZ) && (tileMinZ < actorMaxZ);
 				if (!overlapsInZ)
@@ -572,7 +580,7 @@ void Map::CollideActorsWithMap(Actor* actor)
 
 				bool wasPushed = PushDiscOutOfFixedAABB2D(
 					actorPositionXY,
-					actor->getPhysicsRadius(),
+					actor->GetPhysicsRadius(),
 					tileBounds2D
 				);
 
@@ -638,8 +646,22 @@ AABB2 Map::GetUVsForSpriteCoords(IntVec2 const& spriteCoords) const
 //--------------------------------------------------------------------------------------------------------------
 AABB3 Map::GetTileBounds(int x, int y) const
 {
-	Vec3 minBounds = Vec3((float)x, (float)y, 0.f);
-	Vec3 maxBounds = Vec3((float)x + 1.f, (float)y + 1.f, 1.f);
+	float minZ = 0.f;
+	float maxZ = 1.f;
+
+	Tile const* tile = GetTile(x, y);
+	if (tile != nullptr && m_mapDefinition != nullptr && m_mapDefinition->HasHeightImage())
+	{
+		maxZ = (float)tile->m_columnHeight;
+
+		if (maxZ <= 0.f)
+		{
+			maxZ = 0.f;
+		}
+	}
+
+	Vec3 minBounds = Vec3((float)x, (float)y, minZ);
+	Vec3 maxBounds = Vec3((float)x + 1.f, (float)y + 1.f, maxZ);
 	return AABB3(minBounds, maxBounds);
 }
 
@@ -1084,9 +1106,9 @@ RaycastResult3D Map::RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayF
 
 	Vec3 actorPos = actor->GetPosition();
 	Vec2 actorCenterXY(actorPos.x, actorPos.y);
-	float actorRadius = actor->getPhysicsRadius();
+	float actorRadius = actor->GetPhysicsRadius();
 	float actorMinZ = actorPos.z;
-	float actorMaxZ = actorPos.z + actor->getPhysicsHeight();
+	float actorMaxZ = actorPos.z + actor->GetPhysicsHeight();
 	FloatRange actorMinMaxZ(actorMinZ, actorMaxZ);
 
 	// Side of cylinder
@@ -1280,35 +1302,9 @@ RaycastResult3D Map::RaycastAll(Vec3 const& rayStart, Vec3 const& rayForwardNorm
 }
 
 //--------------------------------------------------------------------------------------------------------------
-void Map::CollideZCylinderWithFloorAndCeiling(Vec3& position, float cylinderHeight) const
-{
-	float floorZ = 0.f;
-	float ceilingZ = 1.f;
-
-	// Push base up off floor
-	if (position.z < floorZ)
-	{
-		position.z = floorZ;
-	}
-
-	// Push top down below ceiling
-	float topZ = position.z + cylinderHeight;
-	if (topZ > ceilingZ)
-	{
-		position.z -= (topZ - ceilingZ);
-	}
-
-	// Safety clamp in case cylinder is taller than room height
-	if (position.z < floorZ)
-	{
-		position.z = floorZ;
-	}
-}
-
-//--------------------------------------------------------------------------------------------------------------
 void Map::CollideActorWithFloorAndCeiling(Actor* actor) const
 {
-	if (!actor)
+	if (actor == nullptr || actor->m_actorDefinition == nullptr)
 	{
 		return;
 	}
@@ -1316,10 +1312,42 @@ void Map::CollideActorWithFloorAndCeiling(Actor* actor) const
 	Vec3 oldPosition = actor->GetPosition();
 	Vec3 newPosition = oldPosition;
 
-	CollideZCylinderWithFloorAndCeiling(newPosition, actor->getPhysicsHeight());
+	float floorZ = GetFloorHeightForActor(*actor);
+	float ceilingZ = GetCeilingHeightForActor(*actor);
+
+	actor->m_isOnGround = false;
+
+	float const FLOOR_SNAP_EPSILON = 0.05f;
+
+	bool isFallingOrResting = actor->m_velocity.z <= 0.f;
+	bool isCloseEnoughToLand = newPosition.z <= floorZ + FLOOR_SNAP_EPSILON;
+	bool isNotBelowFloorByTooMuch = newPosition.z >= floorZ - FLOOR_SNAP_EPSILON;
+
+	if (isFallingOrResting && isCloseEnoughToLand && isNotBelowFloorByTooMuch)
+	{
+		newPosition.z = floorZ;
+		actor->m_velocity.z = 0.f;
+		actor->m_isOnGround = true;
+	}
+
+	float actorTopZ = newPosition.z + actor->GetPhysicsHeight();
+	if (actorTopZ > ceilingZ)
+	{
+		newPosition.z -= actorTopZ - ceilingZ;
+
+		if (actor->m_velocity.z > 0.f)
+		{
+			actor->m_velocity.z = 0.f;
+		}
+	}
+
 	actor->SetPosition(newPosition);
 
-	bool collidedWithFloorOrCeiling = (newPosition.x != oldPosition.x) || (newPosition.y != oldPosition.y) || (newPosition.z != oldPosition.z);
+	bool collidedWithFloorOrCeiling =
+		(newPosition.x != oldPosition.x) ||
+		(newPosition.y != oldPosition.y) ||
+		(newPosition.z != oldPosition.z);
+
 	if (collidedWithFloorOrCeiling && actor->m_actorDefinition->m_canDieOnCollision)
 	{
 		actor->m_isAlive = false;
@@ -1575,10 +1603,11 @@ int Map::ConvertHeightTexelToColumnHeight(Rgba8 const& color) const
 {
 	float grayShade = (float)color.r / 255.f;
 
-	int maxColumnHeight = 10;
+	int maxColumnHeight = MAX_HEIGHT_LIMIT;
 	int columnHeight = RoundDownToInt((grayShade * (float)maxColumnHeight) + 0.5f);
 	
-	return GetClamped(columnHeight, 0, maxColumnHeight);
+	int clampedColumnHeight = GetClamped(columnHeight, 0, maxColumnHeight);
+	return clampedColumnHeight;
 }
 
 //-------------------------------------------------------------------------
@@ -1587,9 +1616,11 @@ int Map::GetColumnHeightAtTile(int x, int y) const
 	Tile const* tile = GetTile(x, y);
 	if (!tile) return 0;
 
-	return tile->m_columnHeight;
+	float columnHeight = tile->m_columnHeight;
+	return columnHeight;
 }
 
+//-------------------------------------------------------------------------
 float Map::GetWalkableFloorHeightAtPosition(Vec3 const& position) const
 {
 	int tileX = RoundDownToInt(position.x);
@@ -1600,6 +1631,6 @@ float Map::GetWalkableFloorHeightAtPosition(Vec3 const& position) const
 	{
 		return 0.f;
 	}
-
-	return (float)tile->m_columnHeight;
+	float walkableFloorHeight = (float)tile->m_columnHeight;
+	return walkableFloorHeight;
 }

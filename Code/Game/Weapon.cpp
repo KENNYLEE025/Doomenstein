@@ -222,7 +222,7 @@ void Weapon::FireProjectiles(Map* map, Vec3 const& fireStart)
 		float pitchDegrees = -Atan2Degrees(projectileDir.z, Vec2(projectileDir.x, projectileDir.y).GetLength());
 
 		float projectileRadius = m_weaponDefinition->m_projectileActor->m_physicsRadius;
-		float spawnForwardOffset = m_owner->getPhysicsRadius() + projectileRadius + 0.05f;
+		float spawnForwardOffset = m_owner->GetPhysicsRadius() + projectileRadius + 0.05f;
 
 		SpawnInfo spawnInfo;
 		spawnInfo.m_definition = m_weaponDefinition->m_projectileActor;

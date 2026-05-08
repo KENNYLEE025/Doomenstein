@@ -567,6 +567,11 @@ void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 		actor->MoveInDirection(moveDirection, moveSpeed);
 	}
 
+	if (g_engine->m_input->isKeyDown(KEYCODE_SPACE))
+	{
+		actor->RequestJump();
+	}
+
 	if (g_engine->m_input->isKeyDown(KEYCODE_LEFT_MOUSE_BUTTON))
 	{
 		actor->Attack(deltaSeconds);

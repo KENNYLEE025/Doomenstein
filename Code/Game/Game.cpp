@@ -743,7 +743,7 @@ void Game::Render() const
 			{
 				RenderWeaponHUD(player);
 				RenderScreenUI(player);
-				// RenderScreenUI_Old(player);
+				RenderScreenUI_Old(player);
 				RenderDeathOverlay(player);
 			}
 

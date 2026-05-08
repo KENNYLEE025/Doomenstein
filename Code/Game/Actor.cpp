@@ -124,7 +124,6 @@ void Actor::Update(float deltaSeconds)
 		UpdateActor_OnDeath(deltaSeconds);
 		return;
 	}
-
 	UpdateActor_AI(deltaSeconds);
 	UpdateActor_Weapon(deltaSeconds);
 	UpdateActor_Physics(deltaSeconds);
@@ -258,17 +257,33 @@ void Actor::UpdateActor_Physics(float deltaSeconds)
 		return;
 	}
 
-	Vec3 dragForce = -m_velocity * m_actorDefinition->m_drag;
-	AddForce(dragForce);
+	if (m_jumpCooldownSeconds > 0.f)
+	{
+		m_jumpCooldownSeconds -= deltaSeconds;
+		if (m_jumpCooldownSeconds < 0.f)
+		{
+			m_jumpCooldownSeconds = 0.f;
+		}
+	}
 
-	m_velocity += m_acceleration * deltaSeconds;
-	m_position += m_velocity * deltaSeconds;
+	if (m_wantsToJump)
+	{
+		Jump();
+	}
+	m_wantsToJump = false;
+
+	Vec3 horizontalVelocity = Vec3(m_velocity.x, m_velocity.y, 0.f);
+	Vec3 dragForce = -horizontalVelocity * m_actorDefinition->m_drag;
+	AddForce(dragForce);
 
 	if (!m_actorDefinition->m_isFlying)
 	{
-		m_position.z = 0.f;
-		m_velocity.z = 0.f;
+		float const GRAVITY_ACCELERATION = -24.f;
+		AddForce(Vec3(0.f, 0.f, GRAVITY_ACCELERATION));
 	}
+
+	m_velocity += m_acceleration * deltaSeconds;
+	m_position += m_velocity * deltaSeconds;
 
 	m_acceleration = Vec3::ZERO;
 	m_previousVelocity = m_velocity;
@@ -839,15 +854,132 @@ bool Actor::IsStatic() const
 }
 
 //-------------------------------------------------------------------------
-float Actor::getPhysicsRadius() const
+float Actor::GetPhysicsRadius() const
 {
 	return m_actorDefinition->m_physicsRadius;
 }
 
 //-------------------------------------------------------------------------
-float Actor::getPhysicsHeight() const
+float Actor::GetPhysicsHeight() const
 {
 	return m_actorDefinition->m_physicsHeight;
+}
+
+//-------------------------------------------------------------------------
+void Actor::RequestJump()
+{
+	m_wantsToJump = true;
+}
+
+//-------------------------------------------------------------------------
+void Actor::Jump()
+{
+	if (!m_isOnGround)
+	{
+		return;
+	}
+
+	if (m_jumpCooldownSeconds > 0.f)
+	{
+		return;
+	}
+
+	// Use existing physics velocity, not separate m_verticalVelocity.
+	m_velocity.z = 8.4f; // roughly 0.42 blocks/tick * 20 ticks/sec
+	m_isOnGround = false;
+	m_jumpCooldownSeconds = JUMP_COOLDOWN_SECONDS;
+}
+
+//-------------------------------------------------------------------------
+void Actor::UpdateVerticalPhysics(float deltaSeconds)
+{
+	if (m_jumpCooldownSeconds > 0.f)
+	{
+		m_jumpCooldownSeconds -= deltaSeconds;
+		if (m_jumpCooldownSeconds < 0.f)
+		{
+			m_jumpCooldownSeconds = 0.f;
+		}
+	}
+
+	if (m_wantsToJump)
+	{
+		Jump();
+	}
+	m_wantsToJump = false;
+
+	static constexpr float FIXED_VERTICAL_STEP_SECONDS = 1.f / 20.f;
+
+	float remainingSeconds = deltaSeconds;
+
+	while (remainingSeconds > 0.f)
+	{
+		float stepSeconds = FIXED_VERTICAL_STEP_SECONDS;
+		if (remainingSeconds < stepSeconds)
+		{
+			stepSeconds = remainingSeconds;
+		}
+
+		float tickFraction = stepSeconds / FIXED_VERTICAL_STEP_SECONDS;
+
+		// Move first, Minecraft-style.
+		float deltaZ = m_verticalVelocity * tickFraction;
+		MoveVerticallyAndCollide(deltaZ);
+
+		// If collision stopped vertical movement, do not keep applying old velocity.
+		if (!m_isOnGround)
+		{
+			m_verticalVelocity -= GRAVITY_PER_TICK * tickFraction;
+			m_verticalVelocity *= VERTICAL_DRAG;
+		}
+
+		if (fabsf(m_verticalVelocity) < VERTICAL_STOP_EPSILON)
+		{
+			m_verticalVelocity = 0.f;
+		}
+
+		remainingSeconds -= stepSeconds;
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::MoveVerticallyAndCollide(float deltaZ)
+{
+	if (m_map == nullptr || m_actorDefinition == nullptr)
+	{
+		m_position.z += deltaZ;
+		return;
+	}
+
+	m_isOnGround = false;
+
+	float oldZ = m_position.z;
+	float newZ = oldZ + deltaZ;
+
+	float floorZ = m_map->GetFloorHeightForActor(*this);
+	float ceilingZ = m_map->GetCeilingHeightForActor(*this);
+
+	float actorHeight = GetPhysicsHeight();
+
+	if (deltaZ <= 0.f)
+	{
+		if (newZ <= floorZ)
+		{
+			newZ = floorZ;
+			m_velocity.z = 0.f;
+			m_isOnGround = true;
+		}
+	}
+	else
+	{
+		if (newZ + actorHeight >= ceilingZ)
+		{
+			newZ = ceilingZ - actorHeight;
+			m_velocity.z = 0.f;
+		}
+	}
+
+	m_position.z = newZ;
 }
 
 //-------------------------------------------------------------------------
@@ -1029,4 +1161,91 @@ void Actor::EquipPreviousWeapon()
 	}
 
 	m_activeWeapon = m_weapons[prevIndex];
+}
+
+//-------------------------------------------------------------------------
+float Map::GetFloorHeightForActor(Actor const& actor) const
+{
+	Vec3 actorPosition = actor.GetPosition();
+	float radius = actor.GetPhysicsRadius();
+
+	float actorFeetZ = actorPosition.z;
+	float const MAX_SNAP_UP_DISTANCE = 0.05f;
+
+	float highestValidFloorZ = 0.f;
+
+	Vec2 samplePositions[5] =
+	{
+		Vec2(actorPosition.x, actorPosition.y),
+		Vec2(actorPosition.x + radius, actorPosition.y),
+		Vec2(actorPosition.x - radius, actorPosition.y),
+		Vec2(actorPosition.x, actorPosition.y + radius),
+		Vec2(actorPosition.x, actorPosition.y - radius)
+	};
+
+	for (int sampleIndex = 0; sampleIndex < 5; sampleIndex++)
+	{
+		int tileX = RoundDownToInt(samplePositions[sampleIndex].x);
+		int tileY = RoundDownToInt(samplePositions[sampleIndex].y);
+
+		float floorZ = GetFloorHeightForTile(tileX, tileY);
+
+		if (floorZ > actorFeetZ + MAX_SNAP_UP_DISTANCE)
+		{
+			continue;
+		}
+
+		if (floorZ > highestValidFloorZ)
+		{
+			highestValidFloorZ = floorZ;
+		}
+	}
+
+	return highestValidFloorZ;
+}
+
+//-------------------------------------------------------------------------
+float Map::GetCeilingHeightForActor(Actor const& actor) const
+{
+	Vec3 actorPosition = actor.GetPosition();
+	float radius = actor.GetPhysicsRadius();
+
+	// Heightmap maps are currently open-air.
+	if (m_mapDefinition != nullptr && m_mapDefinition->HasHeightImage())
+	{
+		return 999999.f;
+	}
+
+	float lowestCeilingZ = 1.f;
+
+	Vec2 samplePositions[5] =
+	{
+		Vec2(actorPosition.x, actorPosition.y),
+		Vec2(actorPosition.x + radius, actorPosition.y),
+		Vec2(actorPosition.x - radius, actorPosition.y),
+		Vec2(actorPosition.x, actorPosition.y + radius),
+		Vec2(actorPosition.x, actorPosition.y - radius)
+	};
+
+	for (int sampleIndex = 0; sampleIndex < 5; sampleIndex++)
+	{
+		int tileX = RoundDownToInt(samplePositions[sampleIndex].x);
+		int tileY = RoundDownToInt(samplePositions[sampleIndex].y);
+
+		Tile const* tile = GetTile(tileX, tileY);
+		if (tile == nullptr)
+		{
+			continue;
+		}
+
+		if (tile->m_hasCeiling)
+		{
+			if (1.f < lowestCeilingZ)
+			{
+				lowestCeilingZ = 1.f;
+			}
+		}
+	}
+
+	return lowestCeilingZ;
 }
