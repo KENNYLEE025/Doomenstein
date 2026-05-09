@@ -631,68 +631,23 @@ void Game::RenderSkybox(Player const* player) const
 	g_engine->m_renderer->BindShader(nullptr);
 	g_engine->m_renderer->BindTexture(m_skyboxTexture);
 
-	// Front +X
-	AddVertsForQuad3D(verts,
-		Vec3(maxs.x, maxs.y, mins.z),
-		Vec3(maxs.x, mins.y, mins.z),
-		Vec3(maxs.x, mins.y, maxs.z),
-		Vec3(maxs.x, maxs.y, maxs.z),
-		Rgba8::WHITE,
-		frontUVs
-	);
+	// Vertex creation for UVs
+	Vec3 frontTopLeft = Vec3(maxs.x, maxs.y, maxs.z);
+	Vec3 frontTopRight = Vec3(maxs.x, mins.y, maxs.z);
+	Vec3 frontBottomRight = Vec3(maxs.x, mins.y, mins.z);
+	Vec3 frontBottomLeft = Vec3(maxs.x, maxs.y, mins.z);
 
-	// Back -X
-	AddVertsForQuad3D(
-		verts,
-		Vec3(mins.x, mins.y, mins.z),
-		Vec3(mins.x, maxs.y, mins.z),
-		Vec3(mins.x, maxs.y, maxs.z),
-		Vec3(mins.x, mins.y, maxs.z),
-		Rgba8::WHITE,
-		backUVs
-	);
+	Vec3 backTopLeft = Vec3(mins.x, mins.y, maxs.z);
+	Vec3 backTopRight = Vec3(mins.x, maxs.y, maxs.z);
+	Vec3 backBottomRight = Vec3(mins.x, maxs.y, mins.z);
+	Vec3 backBottomLeft = Vec3(mins.x, mins.y, mins.z);
 
-	// Left +Y
-	AddVertsForQuad3D(
-		verts,
-		Vec3(maxs.x, maxs.y, mins.z),
-		Vec3(mins.x, maxs.y, mins.z),
-		Vec3(mins.x, maxs.y, maxs.z),
-		Vec3(maxs.x, maxs.y, maxs.z),
-		Rgba8::WHITE,
-		leftUVs
-	);
-
-	// Right -Y
-	AddVertsForQuad3D(
-		verts,
-		Vec3(mins.x, mins.y, mins.z),
-		Vec3(maxs.x, mins.y, mins.z),
-		Vec3(maxs.x, mins.y, maxs.z),
-		Vec3(mins.x, mins.y, maxs.z),
-		Rgba8::WHITE,
-		rightUVs
-	);
-
-	// Top +Z
-	AddVertsForSkyboxQuad3D(
-		verts,
-		Vec3(mins.x, maxs.y, maxs.z),
-		Vec3(mins.x, mins.y, maxs.z),
-		Vec3(maxs.x, mins.y, maxs.z),
-		Vec3(maxs.x, maxs.y, maxs.z),
-		topRotatedUVs
-	);
-
-	// Bottom -Z
-	AddVertsForSkyboxQuad3D(
-		verts,
-		Vec3(mins.x, mins.y, mins.z),
-		Vec3(mins.x, maxs.y, mins.z),
-		Vec3(maxs.x, maxs.y, mins.z),
-		Vec3(maxs.x, mins.y, mins.z),
-		bottomRotatedUVs
-	);
+	AddVertsForQuad3D(verts, frontBottomLeft, frontBottomRight, frontTopRight, frontTopLeft, Rgba8::WHITE, frontUVs);		// Front +X
+	AddVertsForQuad3D(verts, backBottomLeft, backBottomRight, backTopRight, backTopLeft, Rgba8::WHITE, backUVs);			// Back -X
+	AddVertsForQuad3D(verts, frontBottomLeft, backBottomRight, backTopRight, frontTopLeft, Rgba8::WHITE, leftUVs);			// Left +Y
+	AddVertsForQuad3D(verts, backBottomLeft, frontBottomRight, frontTopRight, backTopLeft, Rgba8::WHITE, rightUVs);			// Right -Y
+	AddVertsForSkyboxQuad3D(verts, backTopRight, backTopLeft, frontTopRight, frontTopLeft, topRotatedUVs);					// Top +Z
+	AddVertsForSkyboxQuad3D(verts, backBottomLeft, backBottomRight, frontBottomLeft, frontBottomRight, bottomRotatedUVs);	// Bottom -Z
 
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 
@@ -896,11 +851,12 @@ void Game::Render() const
 			if (!player) continue;
 			g_engine->m_renderer->BeginCamera(player->GetScreenCamera());
 
+			RenderScreenUI_Old(player);
+
 			if (player->m_playerMode == PLAYER_MODE_ACTOR)
 			{
 				RenderWeaponHUD(player);
-				RenderScreenUI(player);
-				RenderScreenUI_Old(player);
+				RenderScreenUI(player);	
 				RenderDeathOverlay(player);
 				RenderBasisLabels();
 			}
@@ -1247,7 +1203,6 @@ void Game::RenderScreenUI_Old(Player const* player) const
 	Vec2	screenMins = screenCamera.GetOrthoBottomLeft();
 	Vec2	screenMaxs = screenCamera.GetOrthoTopRight();
 	
-	float	textHeight = 20.f;
 	float	cameraTextHeight = 20.f;
 	float	cellAspectScale = 1.f;
 
@@ -1255,16 +1210,16 @@ void Game::RenderScreenUI_Old(Player const* player) const
 	std::string fpsCounter			= Stringf("FPS: %.1f\n", g_engine->m_systemClock.GetFrameRate());
 	std::string gameClockText		= Stringf("[GAME CLOCK] Time:  %.2f\n", m_gameClock.GetTotalSeconds());
 	std::string cameraPosition		= Stringf("XYZ: %.3f / %.3f / %.5f\n", player->m_cameraPosition.x, player->m_cameraPosition.y, player->m_cameraPosition.z);
-	std::string cameraOrientation	= Stringf("Facing: %.1f, %.1f, %.1f", player->m_cameraOrientation.m_pitchDegrees, player->m_cameraOrientation.m_yawDegrees, player->m_cameraOrientation.m_rollDegrees);
+	std::string cameraOrientation	= Stringf("Facing: %.1f, %.1f, %.1f\n", player->m_cameraOrientation.m_pitchDegrees, player->m_cameraOrientation.m_yawDegrees, player->m_cameraOrientation.m_rollDegrees);
 	std::string timeScaleText		= Stringf("Time Scale: %.1f\n", m_gameClock.GetIsPaused() ? 0.0 : m_gameClock.GetTimeScale());
-	std::string lightConstantsInfo	= Stringf("Sun Direction X:     %.2f", m_lightConstantObject.m_sunDirection.x) + " [F2 / F3 to change]\n"
-									+ Stringf("Sun Direction Y:     %.2f", m_lightConstantObject.m_sunDirection.y) + " [F4 / F5 to change]\n"
-									+ Stringf("Sun Intensity:       %.2f", m_lightConstantObject.m_sunIntensity) + " [F6 / F7 to change]\n"
-									+ Stringf("Ambient Intensity:   %.2f", m_lightConstantObject.m_ambientIntensity) + " [F8 / F9 to change]\n";
+	std::string lightConstantsInfo	= Stringf("Sun Direction X:     %.2f, [F2 / F3 to change]\n", m_lightConstantObject.m_sunDirection.x)
+									+ Stringf("Sun Direction Y:     %.2f, [F4 / F5 to change]\n", m_lightConstantObject.m_sunDirection.y)
+									+ Stringf("Sun Intensity:       %.2f, [F6 / F7 to change]\n", m_lightConstantObject.m_sunIntensity)
+									+ Stringf("Ambient Intensity:   %.2f, [F8 / F9 to change]\n", m_lightConstantObject.m_ambientIntensity);
 	std::string controlModeText		= Stringf("[F]: Toggle Actor + Camera");
 
 	std::string debugInfo	= fpsCounter + gameClockText + cameraPosition + cameraOrientation + timeScaleText + lightConstantsInfo + controlModeText;
-	AABB2 debugBox			= AABB2(Vec2(screenMins.x + 20.f, screenMaxs.y - 120.f), Vec2(screenMins.x + 1000.f, screenMaxs.y - 20.f));
+	AABB2 debugBox			= AABB2(Vec2(screenMins.x + 20.f, screenMaxs.y - 150.f), Vec2(screenMins.x + 1000.f, screenMaxs.y - 20.f));
 	m_bitmapFont->AddVertsForTextInBox2D(debugVerts, debugInfo, debugBox, cameraTextHeight, Rgba8::WHITE, cellAspectScale, Vec2(0.f, 0.5f));
 	g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
 	g_engine->m_renderer->DrawVertexArray((int)debugVerts.size(), debugVerts.data());

@@ -5,10 +5,7 @@
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/RaycastUtils.hpp"
-#include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
-#include "Engine/Renderer/SimpleTriangleFont.hpp"
-#include "Game/App.hpp"
 #include "Game/ActorDefinition.hpp"
 #include "Game/Player.hpp"
 
@@ -255,6 +252,12 @@ void Map::AddVisibleFacesForBlock(int x, int y, int z, AABB3 const& bounds, AABB
 		AddGeometryForTopFace(bounds, topUVs);
 	}
 
+	// Bottom face
+	if (!IsBlockSolid(x, y, z - 1))
+	{
+		AddGeometryForBottomFace(bounds, topUVs);
+	}
+
 	// Side faces
 	if (!IsBlockSolid(x, y + 1, z))
 	{
@@ -315,6 +318,17 @@ void Map::AddGeometryForTopFace(const AABB3& bounds, const AABB2& UVs)
 	Vec3 p1(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
 	Vec3 p2(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_maxs.z);
 	Vec3 p3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
+
+	AddQuadToBuffers(p0, p1, p2, p3, UVs);
+}
+
+//--------------------------------------------------------------------------------------------------------------
+void Map::AddGeometryForBottomFace(AABB3 const& bounds, AABB2 const& UVs)
+{
+	Vec3 p0(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 p1(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 p2(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 p3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_mins.z);
 
 	AddQuadToBuffers(p0, p1, p2, p3, UVs);
 }
