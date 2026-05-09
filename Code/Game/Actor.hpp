@@ -26,61 +26,68 @@ public:
 	Actor(Map* owner, const SpawnInfo& spawnInfo);				// Create all weapons in our actor definition, add them to our inventory, and set our equipped weapon to be the first one in the list. Create an AI controller if we are AI enabled. Create geometry if we are visible.
 	~Actor();
 	
-	void			AssignActorDebugColor();
+	void					AssignActorDebugColor();
+	void					AssignWeaponsToActor();
+	void					AssignActorState();
+	void					SetActorLiveState();
+	void					AssignAIIfEnabled();
 
-	void			Update(float deltaSeconds);
-	void			UpdateActor_AI(float deltaSeconds);
-	void			UpdateActor_Weapon(float deltaSeconds);
-	void			UpdateActor_Physics(float deltaSeconds);				// Perform physics processing if the actor is simulated. Set velocity Z-components to zero for non-flying actors. Add a drag force equal to our drag times our negative current velocity. Integrate acceleration, velocity, and position then clear out acceleration for next frame.				
-	void			UpdateActor_Animations(float deltaSeconds);
-	void			UpdateActor_AttackAnimation(float deltaSeconds);
-	void			UpdateActor_OnDeath(float deltaSeconds);
+	void					Update(float deltaSeconds);
+	void					UpdateActor_AI(float deltaSeconds);
+	void					UpdateActor_Weapon(float deltaSeconds);
+	void					UpdateActor_Physics(float deltaSeconds);				// Perform physics processing if the actor is simulated. Set velocity Z-components to zero for non-flying actors. Add a drag force equal to our drag times our negative current velocity. Integrate acceleration, velocity, and position then clear out acceleration for next frame.				
+	void					UpdateActor_Animations(float deltaSeconds);
+	void					UpdateActor_AttackAnimation(float deltaSeconds);
+	void					UpdateActor_OnDeath(float deltaSeconds);
+	void					UpdateActor_OnVoidLevelZ();
 
-	void			Attack(float deltaSeconds);							// Fire our currently equipped weapon.
-	void			TakeDamage(Actor* damagedBy, float amount);			// Take damage, handle dying due to health dropping below zero, and notify our controller of the source.
-	void			UpdateKillDeathCountersFromPlayers(Actor* damagedBy);
-	void			SetActorDeathStates();
-	void			AddForce(Vec3 const& force);							// Add a force to our acceleration to be used next frame. Must be called every frame to apply continual force over time.
-	void			AddImpulse(Vec3 const& impulse);						// Add an impulse force by changing our current velocity by the specified amount.
+	void					Attack(float deltaSeconds);							// Fire our currently equipped weapon.
+	void					TakeDamage(Actor* damagedBy, float amount);			// Take damage, handle dying due to health dropping below zero, and notify our controller of the source.
+	void					UpdateKillDeathCountersFromPlayers(Actor* damagedBy);
+	void					SetActorDeathStates();
+	void					AddForce(Vec3 const& force);							// Add a force to our acceleration to be used next frame. Must be called every frame to apply continual force over time.
+	void					AddImpulse(Vec3 const& impulse);						// Add an impulse force by changing our current velocity by the specified amount.
 
-	void			OnCollide(Actor* collidedActor);						// Callback for actors to die, do damage, and impart impulse on collision.
-	void			OnPossessed();											// Callback for actors when possessed by a controller.
-	void			OnUnpossessed();										// Callback for actors when unpossessed by a controller.
+	void					OnCollide(Actor* collidedActor);						// Callback for actors to die, do damage, and impart impulse on collision.
+	void					OnPossessed();											// Callback for actors when possessed by a controller.
+	void					OnUnpossessed();										// Callback for actors when unpossessed by a controller.
 
-	void			MoveInDirection(Vec3 direction, float moveSpeed);		// Move in a specified direction at a specified speed. Movement will be done by physics simulation so add a force to make the actor move. Force should be equal in magnitude to the speed times our drag, to give us enough acceleration to overcome drag. Caller is trusted to set a speed within our limits.
-	void			TurnInDirection(Vec3 direction, float turnSpeed);		// Turn in the shortest possible path in the supplied direction, up to a maximum that must also be provided. Set the actor orientation directly rather than using angular velocity or other physics simulation. The caller is trusted to determine the maximum amount to turn based on turn rate and delta seconds. 
+	void					MoveInDirection(Vec3 direction, float moveSpeed);		// Move in a specified direction at a specified speed. Movement will be done by physics simulation so add a force to make the actor move. Force should be equal in magnitude to the speed times our drag, to give us enough acceleration to overcome drag. Caller is trusted to set a speed within our limits.
+	void					TurnInDirection(Vec3 direction, float turnSpeed);		// Turn in the shortest possible path in the supplied direction, up to a maximum that must also be provided. Set the actor orientation directly rather than using angular velocity or other physics simulation. The caller is trusted to determine the maximum amount to turn based on turn rate and delta seconds. 
 
-	int				GetActiveWeaponIndex() const;
-	void			EquipWeapon(Weapon* weapon);	
-	void			EquipWeapon(int weaponIndex);
-	void			EquipNextWeapon();
-	void			EquipPreviousWeapon();
+	int						GetActiveWeaponIndex() const;
+	void					EquipWeapon(Weapon* weapon);
+	void					EquipWeapon(int weaponIndex);
+	void					EquipNextWeapon();
+	void					EquipPreviousWeapon();
 
-	void			Render() const;
-	Mat44			GetModelMatrix() const;
+	void					Render() const;
+	Mat44					GetModelMatrix() const;
 
-	void			SetPosition(Vec3 position);
-	void			SetOrientation(EulerAngles orientation);
-	void			SetColor(Rgba8 color);
+	void					SetPosition(Vec3 position);
+	void					SetOrientation(EulerAngles orientation);
+	void					SetColor(Rgba8 color);
 
-	void			RenderDebugActor() const;
-	void			Render_ActorBillboard() const;
-	AABB2			GetSpriteUVsForCurrentAnimation() const;
-	void			AddVertsForHitbox3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
-	void			AddVertsForBeak3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
+	void					RenderDebugActor() const;
+	void					Render_ActorBillboard() const;
+	AABB2					GetSpriteUVsForCurrentAnimation() const;
+	void					AddVertsForHitbox3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
+	void					AddVertsForBeak3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 16, float angularOffsetDegrees = 0.f) const;
 
-	Vec3			GetPosition() const;
-	EulerAngles		GetOrientation() const;
-	Rgba8			GetColor() const;
-	bool			IsStatic() const;
+	Vec3					GetPosition() const;
+	EulerAngles				GetOrientation() const;
+	Rgba8					GetColor() const;
+	bool					IsStatic() const;
 
-	float			GetPhysicsRadius() const;
-	float			GetPhysicsHeight() const;
+	float					GetPhysicsRadius() const;
+	float					GetPhysicsHeight() const;
 
-	void			RequestJump();
-	void			Jump();
-	void			UpdateVerticalPhysics(float deltaSeconds);
-	void			MoveVerticallyAndCollide(float deltaZ);
+	void					RequestJump();
+	void					Jump();
+	void					UpdateVerticalPhysics(float deltaSeconds);
+	void					MoveVerticallyAndCollide(float deltaZ);
+
+	bool					IsActorOutOfWorld() const;
 
 public:
 	ActorHandle				m_handle;								// This actor's handle, assigned by the map when this actor was spawned.

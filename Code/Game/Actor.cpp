@@ -22,56 +22,13 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 	m_orientation = spawnInfo.m_orientation;
 	m_actorDefinition = spawnInfo.m_definition;
 	m_owner = spawnInfo.m_owner;
-
 	GUARANTEE_OR_DIE(m_actorDefinition != nullptr, "Actor spawned with null definition");
-
 	m_health = m_actorDefinition->m_health;
 
-	for (std::string const& weaponName : m_actorDefinition->m_weaponNames)
-	{
-		WeaponDefinition const* weaponDef = WeaponDefinition::GetByName(weaponName);
-		if (weaponDef == nullptr)
-		{
-			continue;
-		}
-
-		Weapon* weapon = new Weapon();
-		weapon->m_weaponDefinition = const_cast<WeaponDefinition*>(weaponDef);
-		weapon->m_owner = this;
-		m_weapons.push_back(weapon);
-	}
-
-	if (!m_weapons.empty())
-	{
-		m_activeWeapon = m_weapons[0];
-	}
-
-	m_isAlive = true;
-	m_isDestroyed = false;
-
-	if (m_owner != nullptr)
-	{
-		m_currentState = WALK;
-	}
-	else
-	{
-		m_currentState = WALK;
-		m_animationTime = 0.f;
-	}
-
-	if (m_actorDefinition->m_canDieOnSpawn)
-	{
-		m_isAlive = false;
-		m_corpseTimer = 0.f;
-		m_currentState = DEATH;
-	}
-
+	AssignWeaponsToActor();
+	SetActorLiveState();
 	AssignActorDebugColor();
-
-	if (m_actorDefinition->m_isAIEnabled)
-	{
-		m_aiController = new AI();
-	}
+	AssignAIIfEnabled();
 }
 
 //-------------------------------------------------------------------------
@@ -112,6 +69,66 @@ void Actor::AssignActorDebugColor()
 }
 
 //-------------------------------------------------------------------------
+void Actor::AssignWeaponsToActor()
+{
+	for (std::string const& weaponName : m_actorDefinition->m_weaponNames)
+	{
+		WeaponDefinition const* weaponDef = WeaponDefinition::GetByName(weaponName);
+		if (weaponDef == nullptr)
+		{
+			continue;
+		}
+
+		Weapon* weapon = new Weapon();
+		weapon->m_weaponDefinition = const_cast<WeaponDefinition*>(weaponDef);
+		weapon->m_owner = this;
+		m_weapons.push_back(weapon);
+	}
+
+	if (!m_weapons.empty())
+	{
+		m_activeWeapon = m_weapons[0];
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::AssignActorState()
+{
+	if (m_owner != nullptr)
+	{
+		m_currentState = WALK;
+	}
+	else
+	{
+		m_currentState = WALK;
+		m_animationTime = 0.f;
+	}
+
+	if (m_actorDefinition->m_canDieOnSpawn)
+	{
+		m_isAlive = false;
+		m_corpseTimer = 0.f;
+		m_currentState = DEATH;
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::SetActorLiveState()
+{
+	m_isAlive = true;
+	m_isDestroyed = false;
+}
+
+//-------------------------------------------------------------------------
+void Actor::AssignAIIfEnabled()
+{
+	if (m_actorDefinition->m_isAIEnabled)
+	{
+		m_aiController = new AI();
+	}
+}
+
+//-------------------------------------------------------------------------
 void Actor::Update(float deltaSeconds)
 {
 	if (m_isDestroyed || m_actorDefinition == nullptr)
@@ -128,6 +145,7 @@ void Actor::Update(float deltaSeconds)
 	UpdateActor_Weapon(deltaSeconds);
 	UpdateActor_Physics(deltaSeconds);
 	UpdateActor_Animations(deltaSeconds);
+	UpdateActor_OnVoidLevelZ();
 }
 
 //-------------------------------------------------------------------------
@@ -199,6 +217,7 @@ void Actor::UpdateActor_Animations(float deltaSeconds)
 void Actor::UpdateActor_AttackAnimation(float deltaSeconds)
 {
 	UNUSED(deltaSeconds);
+
 	// Stay in ATTACK until animation completes
 	ActorAnimationGroup const* group = nullptr;
 
@@ -240,6 +259,15 @@ void Actor::UpdateActor_OnDeath(float deltaSeconds)
 	if (m_corpseTimer >= m_actorDefinition->m_corpseLifetime)
 	{
 		m_isDestroyed = true;
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::UpdateActor_OnVoidLevelZ()
+{
+	if (IsActorOutOfWorld())
+	{
+		SetActorDeathStates();
 	}
 }
 
@@ -324,16 +352,8 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 	}
 	if (m_health <= 0)
 	{
-		m_health = 0;
-
 		UpdateKillDeathCountersFromPlayers(damagedBy);
-		SetActorDeathStates();
-
-		SoundID deathSound = m_actorDefinition->GetSoundByName("Death");
-		if (deathSound != MISSING_SOUND_ID)
-		{
-			g_engine->m_audio->StartSoundAt(deathSound, m_position);
-		}
+		SetActorDeathStates();	
 		return;
 	}
 	SoundID hurtSound = m_actorDefinition->GetSoundByName("Hurt");
@@ -364,12 +384,18 @@ void Actor::UpdateKillDeathCountersFromPlayers(Actor* damagedBy)
 //-------------------------------------------------------------------------
 void Actor::SetActorDeathStates()
 {
+	m_health = 0;
 	m_isAlive = false;
 	m_currentState = DEATH;
 	m_animationTime = 0.f;
 	m_corpseTimer = 0.f;
 	m_velocity = Vec3::ZERO;
 	m_acceleration = Vec3::ZERO;
+	SoundID deathSound = m_actorDefinition->GetSoundByName("Death");
+	if (deathSound != MISSING_SOUND_ID)
+	{
+		g_engine->m_audio->StartSoundAt(deathSound, m_position);
+	}
 }
 
 //-------------------------------------------------------------------------
@@ -980,6 +1006,13 @@ void Actor::MoveVerticallyAndCollide(float deltaZ)
 	}
 
 	m_position.z = newZ;
+}
+
+//-------------------------------------------------------------------------
+bool Actor::IsActorOutOfWorld() const
+{
+	if (m_position.z < 0.6f)	return true;
+	return false;
 }
 
 //-------------------------------------------------------------------------
