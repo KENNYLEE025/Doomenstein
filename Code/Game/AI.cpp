@@ -95,6 +95,10 @@ void AI::Update(float deltaSeconds)
 
 		if (m_movementCooldownTimer <= 0.f && distanceToTarget > stopDistance)
 		{
+			if (ShouldJumpOverStep(self, forwardDir))
+			{
+				self->RequestJump();
+			}
 			self->MoveInDirection(forwardDir, self->m_actorDefinition->m_runSpeed);
 		}
 	}
@@ -104,6 +108,10 @@ void AI::Update(float deltaSeconds)
 		float slowRadius = 1.0f;
 		if (distanceToTarget > slowRadius)
 		{
+			if (ShouldJumpOverStep(self, forwardDir))
+			{
+				self->RequestJump();
+			}
 			self->MoveInDirection(forwardDir, self->m_actorDefinition->m_runSpeed);
 		}
 	}
@@ -114,4 +122,62 @@ void AI::DamagedBy(Actor* damagedBy, [[maybe_unused]] float amount)
 {
 	if (damagedBy == nullptr)	return;
 	m_targetActorHandle = damagedBy->m_handle;
+}
+
+//------------------------------------------------------------------------------------------------
+bool AI::ShouldJumpOverStep(Actor* self, Vec3 const& moveDirection) const
+{
+	if (self == nullptr || self->m_map == nullptr || self->m_actorDefinition == nullptr)
+	{
+		return false;
+	}
+
+	if (!self->m_isOnGround)
+	{
+		return false;
+	}
+
+	if (self->m_jumpCooldownSeconds > 0.f)
+	{
+		return false;
+	}
+
+	Vec3 moveDir = moveDirection;
+	moveDir.z = 0.f;
+
+	if (moveDir.GetLengthSquared() <= 0.f)
+	{
+		return false;
+	}
+
+	moveDir = moveDir.GetNormalized();
+
+	float actorRadius = self->GetPhysicsRadius();
+	Vec3 actorPosition = self->GetPosition();
+
+	float currentFloorZ = self->m_map->GetFloorHeightForActor(*self);
+
+	// Check slightly in front of the actor's collision cylinder.
+	Vec3 aheadPosition = actorPosition + moveDir * (actorRadius + 0.35f);
+
+	int aheadTileX = RoundDownToInt(aheadPosition.x);
+	int aheadTileY = RoundDownToInt(aheadPosition.y);
+
+	float aheadFloorZ = self->m_map->GetFloorHeightForTile(aheadTileX, aheadTileY);
+	float heightDifference = aheadFloorZ - currentFloorZ;
+
+	float const MIN_JUMP_STEP_HEIGHT = 0.05f;
+	float const MAX_JUMP_STEP_HEIGHT = 1.25f;
+
+	if (heightDifference <= MIN_JUMP_STEP_HEIGHT)
+	{
+		return false;
+	}
+
+	if (heightDifference > MAX_JUMP_STEP_HEIGHT)
+	{
+		return false;
+	}
+
+	return true;
 }

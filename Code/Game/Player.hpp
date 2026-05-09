@@ -41,8 +41,7 @@ public:
 	void				SetViewport(AABB2 const& viewport);
 
 public:
-	PlayerMode m_playerMode = PLAYER_MODE_CAMERA;	//TODO: Change ACTOR to PLAYER
-
+	PlayerMode		m_playerMode = PLAYER_MODE_CAMERA;
 	Vec3			m_cameraPosition;		// Our camera. Used as the world camera when rendering.
 	EulerAngles		m_cameraOrientation;	// 3D position, separate from our actor so that we have a transform for the free-fly camera, as a Vec3, in world units.
 

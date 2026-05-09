@@ -123,7 +123,7 @@ void Map::CreateEachTile(Image const& mapImage, int x, int y)
 
 	if (!matchingDefinition)
 	{
-		ERROR_AND_DIE("No TileDefinition matches map pixel color");
+		ERROR_AND_DIE(Stringf("No TileDefinition matches map pixel color\nRgba8 value: Rgba8::(%i, %i, %i)\nTile: (%i, %i)\nUse Paint to find coords", (int)pixelColor.r, (int)pixelColor.g, (int)pixelColor.b, x, 99 - y));
 	}
 
 
@@ -1616,7 +1616,7 @@ int Map::GetColumnHeightAtTile(int x, int y) const
 	Tile const* tile = GetTile(x, y);
 	if (!tile) return 0;
 
-	float columnHeight = tile->m_columnHeight;
+	int columnHeight = tile->m_columnHeight;
 	return columnHeight;
 }
 
