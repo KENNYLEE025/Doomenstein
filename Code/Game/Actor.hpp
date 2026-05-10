@@ -28,7 +28,7 @@ public:
 	
 	void					AssignActorDebugColor();
 	void					AssignWeaponsToActor();
-	void					AssignActorState();
+	void					AssignActorSpawnState();
 	void					SetActorLiveState();
 	void					AssignAIIfEnabled();
 

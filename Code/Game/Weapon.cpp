@@ -172,7 +172,7 @@ void Weapon::FireRays(Map* map, Vec3 const& fireStart)
 				SpawnInfo spawnInfo;
 				spawnInfo.m_definition = bloodHitDefinition;
 				spawnInfo.m_actorName = bloodHitDefinition->m_name;
-				spawnInfo.m_position = result.m_impactPos;
+				spawnInfo.m_position = result.m_impactPos + result.m_impactNormal * 0.03f;
 				spawnInfo.m_orientation = EulerAngles();
 				spawnInfo.m_velocity = Vec3::ZERO;
 				spawnInfo.m_owner = m_owner;
@@ -194,7 +194,7 @@ void Weapon::FireRays(Map* map, Vec3 const& fireStart)
 				SpawnInfo hitSpawnInfo;
 				hitSpawnInfo.m_definition = bulletHitDef;
 				hitSpawnInfo.m_actorName = bulletHitDef->m_name;
-				hitSpawnInfo.m_position = result.m_impactPos;
+				hitSpawnInfo.m_position = result.m_impactPos + result.m_impactNormal * 0.03f;
 				hitSpawnInfo.m_orientation = EulerAngles();
 				hitSpawnInfo.m_velocity = Vec3::ZERO;
 				hitSpawnInfo.m_owner = m_owner;

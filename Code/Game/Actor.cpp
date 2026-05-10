@@ -27,6 +27,7 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 
 	AssignWeaponsToActor();
 	SetActorLiveState();
+	AssignActorSpawnState();		// Blood splatter will override SetActorLiveStates()
 	AssignActorDebugColor();
 	AssignAIIfEnabled();
 }
@@ -92,7 +93,7 @@ void Actor::AssignWeaponsToActor()
 }
 
 //-------------------------------------------------------------------------
-void Actor::AssignActorState()
+void Actor::AssignActorSpawnState()
 {
 	if (m_owner != nullptr)
 	{

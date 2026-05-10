@@ -1461,23 +1461,13 @@ RaycastResult3D Map::GetValidWallHitResult(Vec3 const& rayStart, Vec3 const& ray
 {
 	RaycastResult3D result;
 
-	if (hitT < 0.f || hitT > rayLength)
-	{
-		return result;
-	}
-
-	if (!AreCoordsInBounds(tileX, tileY))
-	{
-		return result;
-	}
-
-	if (!IsSolidTile(tileX, tileY))
-	{
-		return result;
-	}
+	if (hitT < 0.f || hitT > rayLength)		return result;
+	if (!AreCoordsInBounds(tileX, tileY))	return result;
+	if (!IsSolidTile(tileX, tileY))			return result;
 
 	Vec3 impactPos = rayStart + (rayForwardNormal * hitT);
-	if (impactPos.z < 0.f || impactPos.z > 1.f)
+	AABB3 tileBounds = GetTileBounds(tileX, tileY);
+	if (impactPos.z < tileBounds.m_mins.z || impactPos.z > tileBounds.m_maxs.z)
 	{
 		return result;
 	}
@@ -1521,10 +1511,7 @@ RaycastResult3D Map::RaycastVsCornerTile(Vec3 const& rayStart, Vec3 const& rayFo
 	int nextTileX = stepInfo.m_tileX + stepInfo.m_stepX;
 	int nextTileY = stepInfo.m_tileY + stepInfo.m_stepY;
 
-	if (hitT < 0.f || hitT > rayLength)
-	{
-		return result;
-	}
+	if (hitT < 0.f || hitT > rayLength)	return result;
 
 	Vec3 impactPos = rayStart + (rayForwardNormal * hitT);
 	if (impactPos.z < 0.f || impactPos.z > 1.f)
