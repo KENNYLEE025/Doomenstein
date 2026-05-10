@@ -80,8 +80,12 @@ void Map::Update(float deltaSeconds)
 	CollideActors();
 	CollideActorsWithMap();
 	DeleteDestroyedActors();
+	RespawnPlayerIfDead();
+}
 
-
+//--------------------------------------------------------------------------------------------------------------
+void Map::RespawnPlayerIfDead()
+{
 	if (m_game != nullptr)
 	{
 		for (Player* player : m_game->m_players)

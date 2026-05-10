@@ -4,6 +4,9 @@
 #include "Engine/Input/XBoxController.hpp"
 #include "Engine/Renderer/Camera.hpp"
 
+#include <string>
+#include <vector>
+
 //-------------------------------------------------------------------------
 enum PlayerMode
 {
@@ -54,7 +57,6 @@ public:
 	AABB2			m_viewport;
 
 private:
-
 	// Keyboard updates
 	void			UpdateCameraInput_Keyboard(float deltaSeconds);
 	void			UpdateCameraInput(float deltaSeconds);
@@ -67,6 +69,7 @@ private:
 	void			UpdateWeaponSwitching_Controller(Actor* actor, XBoxController controller);
 
 	void			DebugPossessNextActor();
+
 private:
 	Camera m_camera;
 	Camera m_screenCamera;

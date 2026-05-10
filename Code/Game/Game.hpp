@@ -9,6 +9,7 @@
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/BitmapFont.hpp"
 
+#include <string>
 #include <vector>
 
 //-----------------------------------------------------------------------------------------------
@@ -56,7 +57,6 @@ public:
 	void					Startup();
 	void					Shutdown();
 
-
 	void					StartGame();
 	void					StartupCameras();
 
@@ -69,6 +69,7 @@ public:
 	void					LoadEasterEggSounds();
 	void					ImportDataFromXML();
 	void					LoadGameConfigXML(char const* xmlFilePath);
+	void					CreateDeathMessagesForPlayerDeath();
 
 	void					CreateMap();
 	void					DeletePlayerFromScene();
@@ -97,6 +98,7 @@ public:
 	void					OnEventUnlockSecretMusic();
 	void					OnEventAdjustBGMVolume(float volumeAmount);
 	void					OnEventAdjustSFXVolume(float sfxAmount);
+	void					OnEventKillPlayers();
 
 	void					AddVertsForSkyboxQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft, RotatedUVs const& uvs) const;
 
@@ -115,6 +117,9 @@ public:
 	void					RenderConsole() const;
 	void					RenderAttractMode() const;
 	void					RenderBasisLabels() const;
+	void					RenderDeathMessageForPlayerDeath(Player const* player) const;
+
+	void					GenerateRandomDeathMessage();
 
 	RotatedUVs				GetRotatedUVsFromAABB2(AABB2 const& uvs, int rotationDegrees) const;
 	int						GetTotalJoinedPlayer() const;
@@ -129,6 +134,7 @@ public:
 	static bool				Command_GameCode(EventArgs& args);
 	static bool				Command_ToggleMusicVolume(EventArgs& args);
 	static bool				Command_ToggleSoundFXVolume(EventArgs& args);
+	static bool				Command_KillPlayer(EventArgs& args);
 	
 	static AABB2			GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY);
 
@@ -162,12 +168,19 @@ public:
 
 	Texture*				m_skyboxTexture						= nullptr;
 
+	bool					m_isSFXVolumeModified				= false;
+	bool					m_isBGMVolumeModified				= false;
+	float					m_adjustedSFXVolume					= 1.0f;
+	float					m_adjustedBGMVolume					= 1.0f;
+
+	std::vector<std::string> m_deathMessages;
+	std::string				m_randomDeathMessage;
+
 public:
 	mutable Player const* m_renderingPlayer						= nullptr;
 
 protected:
 
-	std::vector<Prop*>	m_props;
 	std::vector<Vertex> m_gridVerts;
 
 	BitmapFont* m_bitmapFont									= nullptr;

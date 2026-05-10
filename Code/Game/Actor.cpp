@@ -1,4 +1,6 @@
 #include "Game/Actor.hpp"
+
+#include "Game/App.hpp"
 #include "Game/Player.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/EngineCommon.hpp"
@@ -8,7 +10,6 @@
 #include "Engine/Math/Mat44.hpp"
 
 #include <Vector>
-#include "Game/App.hpp"
 
 //-------------------------------------------------------------------------
 Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
@@ -30,6 +31,7 @@ Actor::Actor(Map* owner, const SpawnInfo& spawnInfo)
 	AssignActorSpawnState();		// Blood splatter will override SetActorLiveStates()
 	AssignActorDebugColor();
 	AssignAIIfEnabled();
+	SetActorSFXVolume();
 }
 
 //-------------------------------------------------------------------------
@@ -126,6 +128,15 @@ void Actor::AssignAIIfEnabled()
 	if (m_actorDefinition->m_isAIEnabled)
 	{
 		m_aiController = new AI();
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::SetActorSFXVolume()
+{
+	if (g_app->m_game->m_isSFXVolumeModified)
+	{
+		m_soundFXVolume = g_app->m_game->m_adjustedSFXVolume;
 	}
 }
 
@@ -441,6 +452,11 @@ void Actor::SetActorDeathStates()
 	if (deathSound != MISSING_SOUND_ID)
 	{
 		g_engine->m_audio->StartSoundAt(deathSound, m_position, false, m_soundFXVolume);
+
+		if (dynamic_cast<Player*>(m_controller))
+		{
+			g_app->m_game->GenerateRandomDeathMessage();
+		}
 	}
 }
 

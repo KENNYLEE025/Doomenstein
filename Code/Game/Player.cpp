@@ -1,12 +1,12 @@
 #include "Game/Player.hpp"
 
-#include "Game/Map.hpp"
+#include "Game/App.hpp"
 #include "Game/Game.hpp"
+#include "Game/Map.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Math/MathUtils.hpp"
-#include "Engine/Math/AABB3.hpp"
 #include "Engine/Window/Window.hpp"
 
 //-------------------------------------------------------------------------
@@ -580,6 +580,7 @@ void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 	UpdateWeaponSwitching_Keyboard(actor);
 }
 
+//-------------------------------------------------------------------------
 void Player::UpdateWeaponSwitching_Keyboard(Actor* actor)
 {
 	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFTARROW))
@@ -689,6 +690,7 @@ void Player::UpdateWeaponSwitching_Controller(Actor* actor, XBoxController contr
 		actor->EquipWeapon(1);
 	}
 }
+
 //-------------------------------------------------------------------------
 void Player::DebugPossessNextActor()
 {

@@ -1,5 +1,6 @@
 ﻿#include "Game/Game.hpp"
 
+#include "Game/App.hpp"
 #include "Game/Map.hpp"
 #include "Game/MapDefinition.hpp"
 #include "Game/Player.hpp"
@@ -45,6 +46,7 @@ void Game::Startup()
 	SetLightObjects();
 	LoadEasterEggSounds();
 	SubscribeGameFunctions();
+	CreateDeathMessagesForPlayerDeath();
 
 	m_musicPlayer = g_engine->m_audio->StartSound(m_lobbyBGM, false, 0.1f);
 }
@@ -666,6 +668,30 @@ bool Game::Command_ToggleSoundFXVolume(EventArgs& args)
 	return true;
 }
 
+//-----------------------------------------------------------------------------------------------
+bool Game::Command_KillPlayer(EventArgs& args)
+{
+	UNUSED(args);
+	if (!g_game)
+	{
+		g_engine->m_console->AddLine("Cannot execute killplayer: no game exists", DevConsole::COLOR_ERROR);
+		return true;
+	}
+	if (g_game->m_gameState != GAME)
+	{
+		g_engine->m_console->AddLine("Cannot execute killplayer: incorrect gamestate - must be in the game to execute this", DevConsole::COLOR_ERROR);
+		return true;
+	}
+	if (g_game->m_players.empty())
+	{
+		g_engine->m_console->AddLine("Cannot execute killplayer: no players in game", DevConsole::COLOR_ERROR);
+		return true;
+	}
+
+	g_game->OnEventKillPlayers();
+	return true;
+}
+
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 AABB2 Game::GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY)
 {
@@ -798,7 +824,6 @@ void Game::OnPlayerJoinViaInput()
 
 	if (controller.WasButtonJustPressed(XBOX_BUTTON_START))
 	{
-
 		g_engine->m_audio->StartSound(m_buttonClickSFX);
 		CreatePlayer(0);
 		m_gameState = LOBBY;
@@ -820,7 +845,6 @@ void Game::OnEventExitToMenuViaInput()
 		m_gameState = ATTRACT;
 	}
 }
-
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::OnEventUnlockSecretMusic()
@@ -847,6 +871,7 @@ void Game::OnEventUnlockSecretMusic()
 void Game::OnEventAdjustBGMVolume(float volumeAmount)
 {
 	g_engine->m_audio->SetSoundPlaybackVolume(m_musicPlayer, volumeAmount);
+	m_isBGMVolumeModified = true;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -863,6 +888,16 @@ void Game::OnEventAdjustSFXVolume(float sfxAmount)
 			if (!weapon) continue;
 			weapon->m_soundFXVolume = sfxAmount;
 		}
+	}
+	m_isSFXVolumeModified = true;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnEventKillPlayers()
+{
+	for (Player* player : m_players)
+	{
+
 	}
 }
 
@@ -995,6 +1030,7 @@ void Game::Render() const
 				RenderScreenUI(player);	
 				RenderDeathOverlay(player);
 				RenderBasisLabels();
+				RenderDeathMessageForPlayerDeath(player);
 			}
 
 			g_engine->m_renderer->EndCamera(player->GetScreenCamera());
@@ -1483,6 +1519,63 @@ void Game::RenderDeathOverlay(Player const* player) const
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 	g_engine->m_renderer->SetBindings(nullptr, nullptr);
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::CreateDeathMessagesForPlayerDeath()
+{
+	m_deathMessages.push_back("Someone has a skill issue");
+	m_deathMessages.push_back("Lets not do that with demons... if you know you know");
+	m_deathMessages.push_back("You died!");
+	m_deathMessages.push_back("You have just lost part of your life");
+	m_deathMessages.push_back("Just FF15 next time bro");
+	m_deathMessages.push_back("This is Minecraft it's not that bad man");
+	m_deathMessages.push_back("If you think this game is too hard, play GregTech New Horizons...");
+	m_deathMessages.push_back("Your timing is not on point bozo, play Geometry Dash instead!");
+	m_deathMessages.push_back("Did your memory get leaked?");
+	m_deathMessages.push_back("At least this ain't Vault Hunters 3");
+	m_deathMessages.push_back("Don't blame it on CommonUI now..");
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderDeathMessageForPlayerDeath(Player const* player) const
+{
+	if (m_gameState != GAME && m_players.empty())	return;
+	
+	Actor* const actor = player->GetActor();
+	if (!actor || actor->m_isAlive)					return;
+
+	std::vector<Vertex> messageVerts;
+
+	Camera const& screenCamera = player->GetScreenCamera();
+
+	Vec2 screenCenter = Vec2(screenCamera.GetOrthoTopRight().x * 0.5f, screenCamera.GetOrthoTopRight().y * 0.5f);
+	float boxOffsetRight = 1.1f;				// 1.1
+	float boxOffsetLeft = 0.0909090909f;		// 1/11
+	float cellHeight = 60.f;
+	AABB2 deathMessageBox = AABB2(Vec2(screenCenter * boxOffsetLeft), Vec2(screenCenter * boxOffsetRight));
+
+	m_bitmapFont->AddVertsForTextInBox2D(messageVerts, m_randomDeathMessage, deathMessageBox, cellHeight);
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+
+	// Important after rendering actors with PCUTBN shaders
+	g_engine->m_renderer->BindShader(nullptr);
+	g_engine->m_renderer->BindTexture(&m_bitmapFont->GetTexture());
+
+	g_engine->m_renderer->DrawVertexArray((int)messageVerts.size(), messageVerts.data());
+
+	g_engine->m_renderer->BindTexture(nullptr);
+	g_engine->m_renderer->BindShader(nullptr);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::GenerateRandomDeathMessage()
+{
+	int randomMessageIndex = g_rng->RollRandomIntInRange(0, (int)m_deathMessages.size() - 1);
+	m_randomDeathMessage = m_deathMessages[randomMessageIndex];
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
