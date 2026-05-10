@@ -66,6 +66,7 @@ public:
 	void					SubscribeGameFunctions();
 	void					SetLightObjects();
 	void					LoadSkybox();
+	void					LoadMainMenuImage();
 	void					LoadEasterEggSounds();
 	void					ImportDataFromXML();
 	void					LoadGameConfigXML(char const* xmlFilePath);
@@ -113,6 +114,7 @@ public:
 	void					RenderScreenUI(Player const* player) const;
 	void					RenderDeathOverlay(Player const* player) const;
 	void					RenderScreenUI_Old(Player const* player) const;
+	void					RenderMainMenuBackgroundImage() const;
 	void					RenderSkybox(Player const* player) const;
 	void					RenderConsole() const;
 	void					RenderAttractMode() const;
@@ -137,6 +139,7 @@ public:
 	static bool				Command_KillPlayer(EventArgs& args);
 	
 	static AABB2			GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY);
+
 
 public:
 	Game*					m_game								= nullptr;
@@ -167,6 +170,7 @@ public:
 	bool					m_ignoreLobbyStartInputThisFrame	= false;
 
 	Texture*				m_skyboxTexture						= nullptr;
+	Texture*				m_menuTexture						= nullptr;
 
 	bool					m_isSFXVolumeModified				= false;
 	bool					m_isBGMVolumeModified				= false;

@@ -43,6 +43,7 @@ void Game::Startup()
 	StartupCameras();
 	ImportDataFromXML();
 	LoadSkybox();
+	LoadMainMenuImage();
 	SetLightObjects();
 	LoadEasterEggSounds();
 	SubscribeGameFunctions();
@@ -94,6 +95,14 @@ void Game::SetLightObjects()
 void Game::LoadSkybox()
 {
 	m_skyboxTexture = g_engine->m_renderer->CreateOrGetTextureFromFile("Data/Images/GalaxySkybox.png");
+	GUARANTEE_RECOVERABLE(m_skyboxTexture, "Unable to load skybox texture");
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::LoadMainMenuImage()
+{
+	m_menuTexture = g_engine->m_renderer->CreateOrGetTextureFromFile("Data/Images/MenuImage.png");
+	GUARANTEE_RECOVERABLE(m_menuTexture, "Unable to load main menu texture");
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -713,6 +722,17 @@ AABB2 Game::GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY)
 	Vec2 uvMaxs = Vec2(uMax, vMax);
 
 	return AABB2(uvMins, uvMaxs);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderMainMenuBackgroundImage() const
+{
+	std::vector<Vertex> menuVerts;
+	AABB2 screenBox = AABB2(Vec2::ZERO, m_screenCamera->GetOrthoTopRight());
+	AddVertsForAABB2D(menuVerts, screenBox, Rgba8::WHITE);
+	g_engine->m_renderer->BindTexture(m_menuTexture);
+
+	g_engine->m_renderer->DrawVertexArray((int)menuVerts.size(), menuVerts.data());
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1427,6 +1447,8 @@ void Game::RenderConsole() const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderAttractMode() const
 {
+	RenderMainMenuBackgroundImage();
+
 	BlendMode prevBlend = g_engine->m_renderer->m_desiredBlendMode;
 	DepthMode prevDepth = g_engine->m_renderer->m_desiredDepthMode;
 
