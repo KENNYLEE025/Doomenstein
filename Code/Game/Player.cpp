@@ -71,6 +71,7 @@ void Player::Update(float deltaSeconds)
 	UpdateCamera();		
 	UpdateScreenCamera();
 	UpdateDebugRaycasts();
+	UpdateDamagePulse(deltaSeconds);
 }
 
 //-------------------------------------------------------------------------
@@ -127,6 +128,46 @@ void Player::UpdateActorInput_Debug()
 	if (g_engine->m_input->wasKeyJustPressed('F'))
 	{
 		SwitchPlayerMode();
+	}
+}
+
+//-------------------------------------------------------------------------
+void Player::UpdateDamagePulse(float deltaSeconds)
+{
+	Actor* actor = GetActor();
+
+	if (actor == nullptr || actor->m_actorDefinition == nullptr)
+	{
+		m_lastObservedActor = nullptr;
+		m_lastKnownHealth = -1;
+		m_damageTintPulseTimer = 0.f;
+		return;
+	}
+
+	// New possessed actor, respawned actor, or first frame observing this actor.
+	// Reset baseline so respawning does not trigger a fake damage pulse.
+	if (actor != m_lastObservedActor)
+	{
+		m_lastObservedActor = actor;
+		m_lastKnownHealth = actor->m_health;
+		m_damageTintPulseTimer = 0.f;
+		return;
+	}
+
+	if (actor->m_isAlive && actor->m_health < m_lastKnownHealth)
+	{
+		m_damageTintPulseTimer = m_damageTintPulseDuration;
+	}
+
+	m_lastKnownHealth = actor->m_health;
+
+	if (m_damageTintPulseTimer > 0.f)
+	{
+		m_damageTintPulseTimer -= deltaSeconds;
+		if (m_damageTintPulseTimer < 0.f)
+		{
+			m_damageTintPulseTimer = 0.f;
+		}
 	}
 }
 

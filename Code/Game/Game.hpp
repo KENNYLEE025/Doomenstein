@@ -120,6 +120,7 @@ public:
 	void					RenderAttractMode() const;
 	void					RenderBasisLabels() const;
 	void					RenderDeathMessageForPlayerDeath(Player const* player) const;
+	void					RenderRedDamageTint(Player const* player) const;
 
 	void					GenerateRandomDeathMessage();
 

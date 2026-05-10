@@ -917,7 +917,7 @@ void Game::OnEventKillPlayers()
 {
 	for (Player* player : m_players)
 	{
-
+		player;
 	}
 }
 
@@ -1048,6 +1048,7 @@ void Game::Render() const
 			{
 				RenderWeaponHUD(player);
 				RenderScreenUI(player);	
+				RenderRedDamageTint(player);
 				RenderDeathOverlay(player);
 				RenderBasisLabels();
 				RenderDeathMessageForPlayerDeath(player);
@@ -1591,6 +1592,67 @@ void Game::RenderDeathMessageForPlayerDeath(Player const* player) const
 
 	g_engine->m_renderer->BindTexture(nullptr);
 	g_engine->m_renderer->BindShader(nullptr);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderRedDamageTint(Player const* player) const
+{
+	if (m_gameState != GAME || player == nullptr)
+	{
+		return;
+	}
+
+	Actor* actor = player->GetActor();
+	if (actor == nullptr || actor->m_actorDefinition == nullptr)
+	{
+		return;
+	}
+
+	if (!actor->m_isAlive)
+	{
+		return;
+	}
+
+	if (player->m_damageTintPulseTimer <= 0.f || player->m_damageTintPulseDuration <= 0.f)
+	{
+		return;
+	}
+
+	int const maxHealth = 100;
+	float pulseFraction = player->m_damageTintPulseTimer / player->m_damageTintPulseDuration;
+	pulseFraction = GetClampedZeroToOne(pulseFraction);
+
+	float healthFraction = (float)actor->m_health / (float)maxHealth;
+	healthFraction = GetClampedZeroToOne(healthFraction);
+
+	float damageFraction = 1.f - healthFraction;
+
+	float const MIN_RED_ALPHA = 10.f;
+	float const MAX_RED_ALPHA = 200.f;
+
+
+	float peakAlphaFloat = Interpolate(MIN_RED_ALPHA, MAX_RED_ALPHA, damageFraction);
+	peakAlphaFloat = GetClamped(peakAlphaFloat, MIN_RED_ALPHA, MAX_RED_ALPHA);
+
+	// Pulse fades from peak alpha down to 0.
+	float alphaFloat = peakAlphaFloat * pulseFraction;
+	unsigned char alpha = (unsigned char)GetClamped((int)alphaFloat, 0, 200);
+
+	Camera const& screenCamera = player->GetScreenCamera();
+	AABB2 screenBox(screenCamera.GetOrthoBottomLeft(), screenCamera.GetOrthoTopRight());
+
+	std::vector<Vertex> verts;
+	AddVertsForAABB2D(verts, screenBox, Rgba8(255, 0, 0, alpha));
+
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+
+	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------

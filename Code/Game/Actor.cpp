@@ -277,8 +277,11 @@ void Actor::UpdateActor_OnDeath(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Actor::UpdateActor_OnVoidLevelZ()
 {
+	if (!m_isAlive || m_isDestroyed)	return;
+
 	if (IsActorOutOfWorld())
 	{
+		UpdateKillDeathCountersFromOtherPlayers(this);
 		SetActorDeathStates();
 	}
 }

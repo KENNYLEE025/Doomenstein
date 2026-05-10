@@ -26,6 +26,7 @@ public:
 
 	void				UpdateInput(float deltaSeconds);	// Perform input processing for controlling actors and free-fly camera mode.
 	void				UpdateActorInput_Debug();
+	void				UpdateDamagePulse(float deltaSeconds);
 	void				UpdateDebugRaycasts();
 	void				UpdateCamera();					// Update our camera settings, taking in to account actor eye height and field of vision.
 	void				UpdateScreenCamera();
@@ -50,6 +51,11 @@ public:
 
 	int				m_playerIndex = -1;
 	int				m_controllerIndex = 1;
+
+	float			m_damageTintPulseTimer = 0.f;
+	float			m_damageTintPulseDuration = 0.35f;
+	int				m_lastKnownHealth = -1;
+	Actor*			m_lastObservedActor = nullptr;
 
 	int				m_numKills = 0;
 	int				m_numDeaths = 0;
