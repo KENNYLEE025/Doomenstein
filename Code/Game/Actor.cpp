@@ -352,19 +352,19 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 	}
 	if (m_health <= 0)
 	{
-		UpdateKillDeathCountersFromPlayers(damagedBy);
+		UpdateKillDeathCountersFromOtherPlayers(damagedBy);
 		SetActorDeathStates();	
 		return;
 	}
 	SoundID hurtSound = m_actorDefinition->GetSoundByName("Hurt");
 	if (hurtSound != MISSING_SOUND_ID)
 	{
-		g_engine->m_audio->StartSoundAt(hurtSound, m_position);
+		g_engine->m_audio->StartSoundAt(hurtSound, m_position, false, m_soundFXVolume);
 	}
 }
 
 //-------------------------------------------------------------------------
-void Actor::UpdateKillDeathCountersFromPlayers(Actor* damagedBy)
+void Actor::UpdateKillDeathCountersFromOtherPlayers(Actor* damagedBy)
 {
 	Player* deadPlayer = dynamic_cast<Player*>(m_controller);
 	Player* killerPlayer = nullptr;
@@ -381,6 +381,10 @@ void Actor::UpdateKillDeathCountersFromPlayers(Actor* damagedBy)
 	}
 }
 
+void Actor::UpdateKillDeathCounterSinglePlayer()
+{
+}
+
 //-------------------------------------------------------------------------
 void Actor::SetActorDeathStates()
 {
@@ -394,7 +398,7 @@ void Actor::SetActorDeathStates()
 	SoundID deathSound = m_actorDefinition->GetSoundByName("Death");
 	if (deathSound != MISSING_SOUND_ID)
 	{
-		g_engine->m_audio->StartSoundAt(deathSound, m_position);
+		g_engine->m_audio->StartSoundAt(deathSound, m_position, false, m_soundFXVolume);
 	}
 }
 

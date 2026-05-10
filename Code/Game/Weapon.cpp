@@ -99,7 +99,7 @@ void Weapon::FireWeapon()
 	m_fireCooldown = currentTime + m_weaponDefinition->m_refireRate;
 	if (m_weaponDefinition->m_fireSound != MISSING_SOUND_ID)
 	{
-		g_engine->m_audio->StartSoundAt(m_weaponDefinition->m_fireSound, fireStart);
+		g_engine->m_audio->StartSoundAt(m_weaponDefinition->m_fireSound, fireStart, false, m_soundFXVolume);
 	}
 
 	FireRays(map, fireStart);

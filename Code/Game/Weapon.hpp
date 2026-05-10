@@ -33,4 +33,5 @@ public:
 	WeaponAnimationStates m_currentState = WEAPON_IDLE;
 	float m_animationTime = 0.f;
 
+	float m_soundFXVolume = 0.5f;
 };

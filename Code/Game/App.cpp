@@ -74,8 +74,9 @@ void App::AddTextToDevConsole()
 
 	EventArgs args;
 	g_engine->m_console->AddLine("Type help for a list of commands", headerColor);
-	g_engine->m_events->FireEvent("help", args);
-	g_engine->m_console->AddLine("Debug Renderer Commands", headerColor);
+	g_engine->m_console->AddLine("gamecode code=<value> - It's just there but who knows what you can do with it", commandLineColor);
+	g_engine->m_console->AddLine("togglemusicvolume value=<value> - Adjust music volume (Zero to One)", commandLineColor);
+	g_engine->m_console->AddLine("togglesfxvolume value=<value> - Adjust sound effect volume from actors and weapons (Zero to One)", commandLineColor);
 }
 
 //-------------------------------------------------------------------------

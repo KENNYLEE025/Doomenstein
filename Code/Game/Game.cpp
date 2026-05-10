@@ -17,10 +17,13 @@
 #include "Engine/Renderer/DebugRenderer.hpp"
 #include "Engine/Renderer/SimpleTriangleFont.hpp"
 
+extern Game* g_game = nullptr;
+
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 Game::Game()
 	: m_gameClock(Clock::GetSystemClock())
 {
+	g_game = this;
 	Startup();
 }
 
@@ -34,13 +37,16 @@ Game::~Game()
 void Game::Startup()
 {
 	m_gameState = ATTRACT;
-	
+
 	m_bitmapFont = g_engine->m_renderer->CreateOrGetBitmapFont("Data/Fonts/SquirrelFixedFont");
 	StartupCameras();
 	ImportDataFromXML();
 	LoadSkybox();
 	SetLightObjects();
-	m_musicPlayer = g_engine->m_audio->StartSound(m_lobbyBGM);
+	LoadEasterEggSounds();
+	SubscribeGameFunctions();
+
+	m_musicPlayer = g_engine->m_audio->StartSound(m_lobbyBGM, false, 0.1f);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -49,6 +55,9 @@ void Game::Shutdown()
 	DeletePlayerFromScene();
 	ShutdownCameras();
 	DeleteMap();
+
+	delete m_game;
+	m_game = nullptr;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -64,6 +73,14 @@ void Game::CreateMap()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::SubscribeGameFunctions()
+{
+	g_engine->m_events->SubscribeEventCallbackFunction("gamecode", Game::Command_GameCode);
+	g_engine->m_events->SubscribeEventCallbackFunction("togglemusicvolume", Game::Command_ToggleMusicVolume);
+	g_engine->m_events->SubscribeEventCallbackFunction("togglesfxvolume", Game::Command_ToggleSoundFXVolume);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::SetLightObjects()
 {
 	m_lightConstantObject.m_sunDirection = Vec3(2.f, -1.f, -1.f);
@@ -75,6 +92,12 @@ void Game::SetLightObjects()
 void Game::LoadSkybox()
 {
 	m_skyboxTexture = g_engine->m_renderer->CreateOrGetTextureFromFile("Data/Images/GalaxySkybox.png");
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::LoadEasterEggSounds()
+{
+	m_secretBGM = g_engine->m_audio->CreateOrGetSound("Data/Audio/Music/Portals.wav", TWO_DIMENSIONAL);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -107,13 +130,17 @@ void Game::ShutdownGame()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::ImportDataFromXML()
 {
-	LoadGameConfigXML("Data/GameConfig.xml");
+	// LoadGameConfigXML("Data/GameConfig.xml");											
+	LoadGameConfigXML("Data/GoldGameConfig.xml");	
+
 	// TileDefinition::InitializeTileDefinitions("Data/Definitions/TileDefinitions.xml");	// Old
 	TileDefinition::InitializeTileDefinitions("Data/Definitions/GoldTileDefinitions.xml");
 
 	ActorDefinition::InitializeDefinitions("Data/Definitions/ProjectileActorDefinitions.xml");
 	WeaponDefinition::InitializeDefinitions("Data/Definitions/WeaponDefinitions.xml");
-	ActorDefinition::InitializeDefinitions("Data/Definitions/ActorDefinitions.xml");
+	
+	// ActorDefinition::InitializeDefinitions("Data/Definitions/ActorDefinitions.xml");
+	ActorDefinition::InitializeDefinitions("Data/Definitions/GoldActorDefinitions.xml");
 
 	WeaponDefinition::ResolveReferences();
 	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
@@ -575,6 +602,70 @@ AABB2 Game::FlipVForSkybox(AABB2 const& uvs) const
 	return AABB2(Vec2(uvs.m_mins.x, uvs.m_maxs.y), Vec2(uvs.m_maxs.x, uvs.m_mins.y));
 }
 
+//-----------------------------------------------------------------------------------------------
+bool Game::Command_GameCode(EventArgs& args)
+{
+	if (!args.HasKey("code"))
+	{
+		g_engine->m_console->AddLine("Incorrect usage: gamecode code=<number>", DevConsole::COLOR_ERROR);
+	}
+
+	unsigned int gameCode = args.GetValue("code", 0);
+	if (gameCode != UNLOCK_MUSIC_GAMECODE)
+	{
+		g_engine->m_console->AddLine("Hmm... That code did not seem to work. Try another code", DevConsole::COLOR_ERROR);
+		return true;
+	}
+
+	if (g_game)
+	{
+		g_game->OnEventUnlockSecretMusic();
+	}
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Game::Command_ToggleMusicVolume(EventArgs& args)
+{
+	if (!args.HasKey("value"))
+	{
+		g_engine->m_console->AddLine("Incorrect usage: togglemusicvolume value=<value>", DevConsole::COLOR_ERROR);
+		return true;
+	}
+
+	float bgmVolume = GetClampedZeroToOne(args.GetValue("value", -1.f));
+
+	if (g_game)
+	{
+		g_game->OnEventAdjustBGMVolume(bgmVolume);
+		g_engine->m_console->AddLine(Stringf("Adjusted volume to %.1f", bgmVolume), DevConsole::COLOR_INFO_MAJOR);
+		return true;
+	}
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Game::Command_ToggleSoundFXVolume(EventArgs& args)
+{
+	if (!args.HasKey("value"))
+	{
+		g_engine->m_console->AddLine("Incorrect usage: togglesfxvolume value=<value>", DevConsole::COLOR_ERROR);
+		return true;
+	}
+
+	float bgmVolume = GetClampedZeroToOne(args.GetValue("value", -1.f));
+
+	if (g_game)
+	{
+		g_game->OnEventAdjustSFXVolume(bgmVolume);
+		g_engine->m_console->AddLine(Stringf("Adjusted volume to %.1f", bgmVolume), DevConsole::COLOR_INFO_MAJOR);
+		return true;
+	}
+
+	return true;
+}
+
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 AABB2 Game::GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY)
 {
@@ -727,6 +818,51 @@ void Game::OnEventExitToMenuViaInput()
 		g_engine->m_audio->StartSound(m_buttonClickSFX);
 		ShutdownGame();
 		m_gameState = ATTRACT;
+	}
+}
+
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnEventUnlockSecretMusic()
+{
+	if (m_gameState != ATTRACT)
+	{
+		g_engine->m_console->AddLine("Secret music can only be unlocked from attract mode.", DevConsole::COLOR_WARNING);
+		return;
+	}
+
+	if (m_secretBGM == MISSING_SOUND_ID)
+	{
+		g_engine->m_console->AddLine("Secret music failed to load.", DevConsole::COLOR_ERROR);
+		return;
+	}
+
+	g_engine->m_audio->StopSound(m_musicPlayer);
+	m_musicPlayer = g_engine->m_audio->StartSound(m_secretBGM, true, m_ingameBGMVolume);
+
+	g_engine->m_console->AddLine("Secret soundtrack unlocked!", DevConsole::COLOR_INFO_MAJOR);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnEventAdjustBGMVolume(float volumeAmount)
+{
+	g_engine->m_audio->SetSoundPlaybackVolume(m_musicPlayer, volumeAmount);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnEventAdjustSFXVolume(float sfxAmount)
+{
+	std::vector<Actor*>& actors = m_currentMap->m_actors;
+	for (Actor* actor : actors)
+	{
+		if (!actor) continue;
+		actor->m_soundFXVolume = sfxAmount;
+		std::vector<Weapon*>& weapons = actor->m_weapons;
+		for (Weapon* weapon: weapons)
+		{
+			if (!weapon) continue;
+			weapon->m_soundFXVolume = sfxAmount;
+		}
 	}
 }
 

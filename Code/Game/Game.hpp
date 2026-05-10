@@ -3,7 +3,9 @@
 #include "Game/GameCommon.hpp"
 #include "Game/Actor.hpp"
 
+#include "Engine/Core/EventSystem.hpp"
 #include "Engine/Core/Clock.hpp"
+#include "Engine/Core/NamedStrings.hpp"
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/BitmapFont.hpp"
 
@@ -51,79 +53,84 @@ public:
 	Game();
 	~Game();
 
-	void			Startup();
-	void			Shutdown();
+	void					Startup();
+	void					Shutdown();
 
 
-	void			StartGame();
-	void			StartupCameras();
+	void					StartGame();
+	void					StartupCameras();
 
-	void			ShutdownGame();
-	void			ShutdownCameras();
+	void					ShutdownGame();
+	void					ShutdownCameras();
 
-	void			SetLightObjects();
+	void					SubscribeGameFunctions();
+	void					SetLightObjects();
+	void					LoadSkybox();
+	void					LoadEasterEggSounds();
+	void					ImportDataFromXML();
+	void					LoadGameConfigXML(char const* xmlFilePath);
 
-	void			LoadSkybox();
+	void					CreateMap();
+	void					DeletePlayerFromScene();
+	void					DeleteMap();
 
-	void			ImportDataFromXML();
-	void			LoadGameConfigXML(char const* xmlFilePath);
+	void					Update();
+	void					Update_DevConsole();
+	void					Update_AttractState(float deltaSeconds);
+	void					Update_LobbyState(float deltaSeconds);
+	void					Update_GameState(float deltaSeconds);
+	void					Update_DebugWorld(float deltaSeconds);
+	void					Update_PlayerViewports();
+	void					UpdateNewPlayerOnJoin();
+	void					UpdatePlayerOnLeave();
+	void					UpdateGameStateFromKeyboard();
+	void					UpdateOnBack();
+	void					OnEventQuitViaInput();
+	void					OnEventExitToMenuViaInput();
+	void					RemovePlayerFromLobby(Player* player);
 
-	void			CreateMap();
-	void			DeletePlayerFromScene();
-	void			DeleteMap();
+	void					AddPlayerToScene(int controllerIndex);
+	Player*					CreatePlayer(int controllerIndex);
+	void					SpawnPlayerIntoCurrentMap(Player& player);
+	void					OnPlayerJoinViaInput();
 
-	void			Update();
-	void			Update_DevConsole();
-	void			Update_AttractState(float deltaSeconds);
-	void			Update_LobbyState(float deltaSeconds);
-	void			Update_GameState(float deltaSeconds);
-	void			Update_DebugWorld(float deltaSeconds);
-	void			Update_PlayerViewports();
-	void			UpdateNewPlayerOnJoin();
-	void			UpdatePlayerOnLeave();
-	void			UpdateGameStateFromKeyboard();
-	void			UpdateOnBack();
-	void			OnEventQuitViaInput();
-	void			OnEventExitToMenuViaInput();
-	void			RemovePlayerFromLobby(Player* player);
+	void					OnEventUnlockSecretMusic();
+	void					OnEventAdjustBGMVolume(float volumeAmount);
+	void					OnEventAdjustSFXVolume(float sfxAmount);
 
-	void			AddPlayerToScene(int controllerIndex);
-	Player*			CreatePlayer(int controllerIndex);
-	void			SpawnPlayerIntoCurrentMap(Player& player);
-	void			OnPlayerJoinViaInput();
+	void					AddVertsForSkyboxQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft, RotatedUVs const& uvs) const;
 
-	void			AddVertsForSkyboxQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft, RotatedUVs const& uvs) const;
-	
-	void			Render() const;
-	void			RenderLobbyMode() const;
-	void			RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, AABB2 const& blockBox) const;
-	void			RenderGameState() const;
-	void			RenderWeaponHUD(Player const* player) const;
-	void			RenderPlayerUI() const;
-	void			RenderDebugScreens() const;
-	void			RenderPlayer() const;
-	void			RenderScreenUI(Player const* player) const;
-	void			RenderDeathOverlay(Player const* player) const;
-	void			RenderScreenUI_Old(Player const* player) const;
-	void			RenderSkybox(Player const* player) const;
-	void			RenderConsole() const;
-	void			RenderAttractMode() const;
-	void			RenderBasisLabels() const;
+	void					Render() const;
+	void					RenderLobbyMode() const;
+	void					RenderLobbyPlayerBlock(std::vector<Vertex>& verts, Player const* player, int playerNumber, AABB2 const& blockBox) const;
+	void					RenderGameState() const;
+	void					RenderWeaponHUD(Player const* player) const;
+	void					RenderPlayerUI() const;
+	void					RenderDebugScreens() const;
+	void					RenderPlayer() const;
+	void					RenderScreenUI(Player const* player) const;
+	void					RenderDeathOverlay(Player const* player) const;
+	void					RenderScreenUI_Old(Player const* player) const;
+	void					RenderSkybox(Player const* player) const;
+	void					RenderConsole() const;
+	void					RenderAttractMode() const;
+	void					RenderBasisLabels() const;
 
-	RotatedUVs		GetRotatedUVsFromAABB2(AABB2 const& uvs, int rotationDegrees) const;
-	int				GetTotalJoinedPlayer() const;
-	std::string		GetControllerText(Player const* player) const;
-	Player const*	GetFirstJoinedPlayer() const;
-	GameStates		GetGameState() const;
-	Player*			GetPlayerByControllerIndex(int controllerIndex) const;
-	AABB2			FlipUForSkybox(AABB2 const& uvs) const;
-	AABB2			FlipVForSkybox(AABB2 const& uvs) const;
-
-
+	RotatedUVs				GetRotatedUVsFromAABB2(AABB2 const& uvs, int rotationDegrees) const;
+	int						GetTotalJoinedPlayer() const;
+	std::string				GetControllerText(Player const* player) const;
+	Player const*			GetFirstJoinedPlayer() const;
+	GameStates				GetGameState() const;
+	Player*					GetPlayerByControllerIndex(int controllerIndex) const;
+	AABB2					FlipUForSkybox(AABB2 const& uvs) const;
+	AABB2					FlipVForSkybox(AABB2 const& uvs) const;
 
 public:
-	static AABB2	GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY);
-
+	static bool				Command_GameCode(EventArgs& args);
+	static bool				Command_ToggleMusicVolume(EventArgs& args);
+	static bool				Command_ToggleSoundFXVolume(EventArgs& args);
+	
+	static AABB2			GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY);
 
 public:
 	Game*					m_game								= nullptr;
@@ -142,10 +149,11 @@ public:
 	Actor*					m_projectileActor					= nullptr;
 
 	// Audio variables
-	SoundPlaybackID m_musicPlayer = MISSING_SOUND_ID;
+	SoundPlaybackID			m_musicPlayer						= MISSING_SOUND_ID;
 
 	SoundID					m_ingameBGM							= MISSING_SOUND_ID;
 	SoundID					m_lobbyBGM							= MISSING_SOUND_ID;
+	SoundID					m_secretBGM							= MISSING_SOUND_ID;
 	SoundID					m_buttonClickSFX					= MISSING_SOUND_ID;
 
 	float					m_ingameBGMVolume					= 0.f;

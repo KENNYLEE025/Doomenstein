@@ -43,7 +43,8 @@ public:
 
 	void					Attack(float deltaSeconds);							// Fire our currently equipped weapon.
 	void					TakeDamage(Actor* damagedBy, float amount);			// Take damage, handle dying due to health dropping below zero, and notify our controller of the source.
-	void					UpdateKillDeathCountersFromPlayers(Actor* damagedBy);
+	void					UpdateKillDeathCountersFromOtherPlayers(Actor* damagedBy);
+	void					UpdateKillDeathCounterSinglePlayer();
 	void					SetActorDeathStates();
 	void					AddForce(Vec3 const& force);							// Add a force to our acceleration to be used next frame. Must be called every frame to apply continual force over time.
 	void					AddImpulse(Vec3 const& impulse);						// Add an impulse force by changing our current velocity by the specified amount.
@@ -121,6 +122,8 @@ public:
 	bool					m_isDestroyed				= false;
 	Rgba8					m_debugActorColor			= Rgba8::WHITE;
 	bool					m_isStatic					= false;
+
+	float					m_soundFXVolume				= 0.5f;
 
 #pragma endregion actor stats variables
 	
