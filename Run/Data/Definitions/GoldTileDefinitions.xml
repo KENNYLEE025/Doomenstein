@@ -1,9 +1,9 @@
 <Definitions>
 	<TileDefinition name="Spongestone" isSolid="false" mapImagePixelColor="0,255,255" floorSpriteCoords="3,2" ceilingSpriteCoords="0,3" wallSpriteCoords="3,2"/>
 	<TileDefinition name="BedrockWall" isSolid="true" mapImagePixelColor="0,0,0" floorSpriteCoords="0,3" ceilingSpriteCoords="0,3" wallSpriteCoords="0,3"/>
-	<TileDefinition name="Dirt" isSolid="true" mapImagePixelColor="255,0,0" floorSpriteCoords="5,2" ceilingSpriteCoords="0,3" wallSpriteCoords="5,2"/>
+	<TileDefinition name="Sandstone" isSolid="true" mapImagePixelColor="255,0,0" floorSpriteCoords="5,2" ceilingSpriteCoords="0,3" wallSpriteCoords="5,2"/>
 	<TileDefinition name="Endstone" isSolid="true" mapImagePixelColor="0,255,0" floorSpriteCoords="2,2" ceilingSpriteCoords="0,3" wallSpriteCoords="2,2"/>
 	<TileDefinition name="SmoothSandstone" isSolid="true" mapImagePixelColor="255,255,0" floorSpriteCoords="7,1" ceilingSpriteCoords="0,3" wallSpriteCoords="7,1"/>
 	<TileDefinition name="Sand" isSolid="true" mapImagePixelColor="0,0,255" floorSpriteCoords="7,2" ceilingSpriteCoords="0,3" wallSpriteCoords="7,2"/>
-	<TileDefinition name="Mushroom" isSolid="true" mapImagePixelColor="255,0,255" floorSpriteCoords="4,2" ceilingSpriteCoords="0,3" wallSpriteCoords="4,2"/>
+	<TileDefinition name="BirchPlank" isSolid="true" mapImagePixelColor="255,0,255" floorSpriteCoords="6,2" ceilingSpriteCoords="0,3" wallSpriteCoords="6,2"/>
 </Definitions>

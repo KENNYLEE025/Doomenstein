@@ -367,24 +367,65 @@ void Actor::TakeDamage(Actor* damagedBy, float amount)
 //-------------------------------------------------------------------------
 void Actor::UpdateKillDeathCountersFromOtherPlayers(Actor* damagedBy)
 {
-	Player* deadPlayer = dynamic_cast<Player*>(m_controller);
-	Player* killerPlayer = nullptr;
+	if (m_actorDefinition == nullptr)
+	{
+		return;
+	}
 
+	Player* deadPlayer = dynamic_cast<Player*>(m_controller);
+
+	Player* killerPlayer = nullptr;
 	if (damagedBy != nullptr)
 	{
 		killerPlayer = dynamic_cast<Player*>(damagedBy->m_controller);
 	}
 
+	bool deadActorIsDemon = (m_actorDefinition->m_faction == DEMON);
+	bool deadActorIsMarine = (m_actorDefinition->m_faction == MARINE);
+
+	bool killerActorIsDemon = false;
+	bool killerActorIsMarine = false;
+
+	if (damagedBy != nullptr && damagedBy->m_actorDefinition != nullptr)
+	{
+		killerActorIsDemon = (damagedBy->m_actorDefinition->m_faction == DEMON);
+		killerActorIsMarine = (damagedBy->m_actorDefinition->m_faction == MARINE);
+	}
+
+	// Player killed a demon
+	if (deadActorIsDemon && killerPlayer != nullptr)
+	{
+		killerPlayer->m_numKills++;
+		return;
+	}
+
+	// Demon killed a player
+	if (deadPlayer != nullptr && killerActorIsDemon)
+	{
+		deadPlayer->m_numDeaths++;
+		return;
+	}
+
+	// Player killed another player
 	if (deadPlayer != nullptr && killerPlayer != nullptr && deadPlayer != killerPlayer)
 	{
 		deadPlayer->m_numDeaths++;
 		killerPlayer->m_numKills++;
+		return;
 	}
+
+	// Player killed themselves / environmental death caused by own actor.
+	if (deadPlayer != nullptr && damagedBy == this)
+	{
+		deadPlayer->m_numDeaths++;
+		return;
+	}
+
+	UNUSED(deadActorIsMarine);
+	UNUSED(killerActorIsMarine);
+	
 }
 
-void Actor::UpdateKillDeathCounterSinglePlayer()
-{
-}
 
 //-------------------------------------------------------------------------
 void Actor::SetActorDeathStates()
