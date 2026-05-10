@@ -45,6 +45,7 @@ public:
 	void					UpdateActor_AttackAnimation(float deltaSeconds);
 	void					UpdateActor_OnDeath(float deltaSeconds);
 	void					UpdateActor_OnVoidLevelZ();
+	void					UpdateActor_Lifetime(float deltaSeconds);
 
 	//-------------------------------------------------------------------------
 	// Actor Utility Functions
@@ -144,7 +145,6 @@ public:
 	Rgba8					m_debugActorColor			= Rgba8::WHITE;
 	bool					m_isStatic					= false;
 
-
 #pragma endregion actor stats variables
 	
 #pragma region gold variables
@@ -154,6 +154,8 @@ public:
 	bool					m_wantsToJump				= false;
 	
 	float					m_soundFXVolume				= 0.5f;
+	
+	float					m_lifetimeTimer = 0.f;
 public:
 	static constexpr float	JUMP_INITIAL_VELOCITY_PER_TICK	= 0.42f;
 	static constexpr float	GRAVITY_PER_TICK				= 0.08f;

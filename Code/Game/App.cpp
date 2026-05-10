@@ -61,8 +61,7 @@ void App::AddTextToDevConsole()
 	g_engine->m_console->AddLine("Q/E                - Roll", commandLineColor);
 	g_engine->m_console->AddLine("Debug Controls", headerColor);
 	g_engine->m_console->AddLine("F                  - Toggle actor/camera mode", commandLineColor);
-	g_engine->m_console->AddLine("H                  - Reset position and orientation to zero", commandLineColor);
-	g_engine->m_console->AddLine("N	                 - Possess next actor", commandLineColor);
+	g_engine->m_console->AddLine("N	                 - Possess next actor (singleplayer only)", commandLineColor);
 	g_engine->m_console->AddLine("Left Mouse Button  - Cast ray line with length 10", commandLineColor);
 	g_engine->m_console->AddLine("Right Mouse Button - Cast ray line with length 0.25", commandLineColor);
 	g_engine->m_console->AddLine("F2/F3	             - Move Sun Direction", commandLineColor);
@@ -77,6 +76,7 @@ void App::AddTextToDevConsole()
 	g_engine->m_console->AddLine("gamecode code=<value> - It's just there but who knows what you can do with it", commandLineColor);
 	g_engine->m_console->AddLine("togglemusicvolume value=<value> - Adjust music volume (Zero to One)", commandLineColor);
 	g_engine->m_console->AddLine("togglesfxvolume value=<value> - Adjust sound effect volume from actors and weapons (Zero to One)", commandLineColor);
+	g_engine->m_console->AddLine("killplayers - Kills all players if in the game", commandLineColor);
 }
 
 //-------------------------------------------------------------------------

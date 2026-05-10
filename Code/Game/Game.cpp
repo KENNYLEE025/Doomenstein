@@ -81,6 +81,7 @@ void Game::SubscribeGameFunctions()
 	g_engine->m_events->SubscribeEventCallbackFunction("gamecode", Game::Command_GameCode);
 	g_engine->m_events->SubscribeEventCallbackFunction("togglemusicvolume", Game::Command_ToggleMusicVolume);
 	g_engine->m_events->SubscribeEventCallbackFunction("togglesfxvolume", Game::Command_ToggleSoundFXVolume);
+	g_engine->m_events->SubscribeEventCallbackFunction("killplayers", Game::Command_KillPlayers);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -531,6 +532,11 @@ void Game::Update_PlayerViewports()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_LeaderboardState(float deltaSeconds)
+{
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update_DebugWorld([[maybe_unused]] float deltaSeconds)
 {
 	float debugDuration = 2.f;
@@ -678,7 +684,7 @@ bool Game::Command_ToggleSoundFXVolume(EventArgs& args)
 }
 
 //-----------------------------------------------------------------------------------------------
-bool Game::Command_KillPlayer(EventArgs& args)
+bool Game::Command_KillPlayers(EventArgs& args)
 {
 	UNUSED(args);
 	if (!g_game)
@@ -890,26 +896,52 @@ void Game::OnEventUnlockSecretMusic()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::OnEventAdjustBGMVolume(float volumeAmount)
 {
-	g_engine->m_audio->SetSoundPlaybackVolume(m_musicPlayer, volumeAmount);
+	volumeAmount = GetClampedZeroToOne(volumeAmount);
+
+	m_adjustedBGMVolume = volumeAmount;
+	m_ingameBGMVolume = volumeAmount;
 	m_isBGMVolumeModified = true;
+
+	if (m_musicPlayer != MISSING_SOUND_ID)
+	{
+		g_engine->m_audio->SetSoundPlaybackVolume(m_musicPlayer, volumeAmount);
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::OnEventAdjustSFXVolume(float sfxAmount)
 {
+	sfxAmount = GetClampedZeroToOne(sfxAmount);
+
+	m_adjustedSFXVolume = sfxAmount;
+	m_isSFXVolumeModified = true;
+
+	if (m_currentMap == nullptr)
+	{
+		return;
+	}
+
 	std::vector<Actor*>& actors = m_currentMap->m_actors;
 	for (Actor* actor : actors)
 	{
-		if (!actor) continue;
-		actor->m_soundFXVolume = sfxAmount;
-		std::vector<Weapon*>& weapons = actor->m_weapons;
-		for (Weapon* weapon: weapons)
+		if (actor == nullptr)
 		{
-			if (!weapon) continue;
+			continue;
+		}
+
+		actor->m_soundFXVolume = sfxAmount;
+
+		std::vector<Weapon*>& weapons = actor->m_weapons;
+		for (Weapon* weapon : weapons)
+		{
+			if (weapon == nullptr)
+			{
+				continue;
+			}
+
 			weapon->m_soundFXVolume = sfxAmount;
 		}
 	}
-	m_isSFXVolumeModified = true;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -917,8 +949,17 @@ void Game::OnEventKillPlayers()
 {
 	for (Player* player : m_players)
 	{
-		player;
+		Actor* actor = player->GetActor();
+		if (!actor)	continue;
+
+		actor->UpdateKillDeathCountersFromOtherPlayers(actor);
+		actor->SetActorDeathStates();
 	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_GameObjective(float deltaSeconds)
+{
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1460,8 +1501,8 @@ void Game::RenderAttractMode() const
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 
 	std::vector<Vertex> textVerts;
-	Vec2 center = Vec2(m_screenCamera->GetOrthoTopRight().x * 0.25f, m_screenCamera->GetOrthoTopRight().y * 0.5f);
-	AddVertsForTextTriangles2D(textVerts, "Doomenstein attraction screen", center, 50.f, Rgba8::WHITE);
+	Vec2 textPosition = Vec2(m_screenCamera->GetOrthoTopRight().x * 0.17f, m_screenCamera->GetOrthoTopRight().y * 0.35f);
+	AddVertsForTextTriangles2D(textVerts, "Doomenstein Gold attraction screen", textPosition, 50.f, Rgba8::YELLOW);
 	g_engine->m_renderer->BindTexture(nullptr);
 	g_engine->m_renderer->DrawVertexArray((int)textVerts.size(), textVerts.data());
 
@@ -1572,13 +1613,15 @@ void Game::RenderDeathMessageForPlayerDeath(Player const* player) const
 
 	Camera const& screenCamera = player->GetScreenCamera();
 
-	Vec2 screenCenter = Vec2(screenCamera.GetOrthoTopRight().x * 0.5f, screenCamera.GetOrthoTopRight().y * 0.5f);
+	//Vec2 screenCenter = Vec2(screenCamera.GetOrthoTopRight().x * 0.5f, screenCamera.GetOrthoTopRight().y * 0.5f);
 	float boxOffsetRight = 1.1f;				// 1.1
 	float boxOffsetLeft = 0.0909090909f;		// 1/11
 	float cellHeight = 60.f;
-	AABB2 deathMessageBox = AABB2(Vec2(screenCenter * boxOffsetLeft), Vec2(screenCenter * boxOffsetRight));
+	//AABB2 deathMessageBox = AABB2(Vec2(screenCenter * boxOffsetLeft), Vec2(screenCenter * boxOffsetRight));
 
-	m_bitmapFont->AddVertsForTextInBox2D(messageVerts, m_randomDeathMessage, deathMessageBox, cellHeight);
+
+	AABB2 screenBox(screenCamera.GetOrthoBottomLeft() + screenCamera.GetOrthoTopRight() * 0.10101f, screenCamera.GetOrthoTopRight() * 0.90909f);
+	m_bitmapFont->AddVertsForTextInBox2D(messageVerts, m_randomDeathMessage, screenBox, cellHeight);
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);

@@ -18,6 +18,7 @@ enum GameStates
 	ATTRACT,
 	LOBBY,
 	GAME,
+	LEADERBOARD,
 	NUM_STATES
 };
 
@@ -39,6 +40,13 @@ struct RotatedUVs
 	Vec2 m_topLeft;
 };
 
+//-----------------------------------------------------------------------------------------------
+struct TopScoreEntry
+{
+	float	m_timeSeconds	= 0.f;
+	int		m_kills			= 0;
+	int		m_deaths		= 0;
+};
 
 //-----------------------------------------------------------------------------------------------
 class App;
@@ -83,6 +91,8 @@ public:
 	void					Update_GameState(float deltaSeconds);
 	void					Update_DebugWorld(float deltaSeconds);
 	void					Update_PlayerViewports();
+	void					Update_LeaderboardState(float deltaSeconds);
+	void					Update_GameObjective(float deltaSeconds);
 	void					UpdateNewPlayerOnJoin();
 	void					UpdatePlayerOnLeave();
 	void					UpdateGameStateFromKeyboard();
@@ -137,7 +147,7 @@ public:
 	static bool				Command_GameCode(EventArgs& args);
 	static bool				Command_ToggleMusicVolume(EventArgs& args);
 	static bool				Command_ToggleSoundFXVolume(EventArgs& args);
-	static bool				Command_KillPlayer(EventArgs& args);
+	static bool				Command_KillPlayers(EventArgs& args);
 	
 	static AABB2			GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY);
 
@@ -152,6 +162,7 @@ public:
 	// Game clock and time variables
 	bool					m_tempPauseInput					= false;
 	Clock					m_gameClock;
+	float					m_gameTimer							= 0.f;
 
 	// Map and Player main variables
 	Map*					m_currentMap						= nullptr;

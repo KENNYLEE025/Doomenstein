@@ -134,9 +134,24 @@ void Actor::AssignAIIfEnabled()
 //-------------------------------------------------------------------------
 void Actor::SetActorSFXVolume()
 {
+	if (g_app == nullptr || g_app->m_game == nullptr)
+	{
+		return;
+	}
+
 	if (g_app->m_game->m_isSFXVolumeModified)
 	{
 		m_soundFXVolume = g_app->m_game->m_adjustedSFXVolume;
+
+		for (Weapon* weapon : m_weapons)
+		{
+			if (weapon == nullptr)
+			{
+				continue;
+			}
+
+			weapon->m_soundFXVolume = g_app->m_game->m_adjustedSFXVolume;
+		}
 	}
 }
 
@@ -153,6 +168,14 @@ void Actor::Update(float deltaSeconds)
 		UpdateActor_OnDeath(deltaSeconds);
 		return;
 	}
+
+	UpdateActor_Lifetime(deltaSeconds);
+
+	if (!m_isAlive || m_isDestroyed)
+	{
+		return;
+	}
+
 	UpdateActor_AI(deltaSeconds);
 	UpdateActor_Weapon(deltaSeconds);
 	UpdateActor_Physics(deltaSeconds);
@@ -283,6 +306,34 @@ void Actor::UpdateActor_OnVoidLevelZ()
 	{
 		UpdateKillDeathCountersFromOtherPlayers(this);
 		SetActorDeathStates();
+	}
+}
+
+//-------------------------------------------------------------------------
+void Actor::UpdateActor_Lifetime(float deltaSeconds)
+{
+	if (m_actorDefinition == nullptr)
+	{
+		return;
+	}
+
+	// Projectiles have an owner. Marines/demons/world actors do not.
+	if (m_owner == nullptr)
+	{
+		return;
+	}
+
+	if (m_actorDefinition->m_name != "PlasmaProjectile")
+	{
+		return;
+	}
+
+	m_lifetimeTimer += deltaSeconds;
+
+	if (m_lifetimeTimer >= 20.f)
+	{
+		m_isDestroyed = true;
+		m_isAlive = false;
 	}
 }
 
