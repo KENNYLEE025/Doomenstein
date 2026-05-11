@@ -8,7 +8,6 @@
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
-#include "Engine/Core/FileUtils.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Input/InputSystem.hpp"
@@ -17,6 +16,9 @@
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
 #include "Engine/Renderer/SimpleTriangleFont.hpp"
+
+#include <fstream>
+#include <algorithm>
 
 extern Game* g_game = nullptr;
 
@@ -82,6 +84,7 @@ void Game::SubscribeGameFunctions()
 	g_engine->m_events->SubscribeEventCallbackFunction("togglemusicvolume", Game::Command_ToggleMusicVolume);
 	g_engine->m_events->SubscribeEventCallbackFunction("togglesfxvolume", Game::Command_ToggleSoundFXVolume);
 	g_engine->m_events->SubscribeEventCallbackFunction("killplayers", Game::Command_KillPlayers);
+	g_engine->m_events->SubscribeEventCallbackFunction("killdemons", Game::Command_KillDemons);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -116,7 +119,7 @@ void Game::LoadEasterEggSounds()
 void Game::StartGame()
 {
 	CreateMap();
-
+	InitializeRun();
 	for (Player* player : m_players)
 	{
 		if (player != nullptr)
@@ -137,6 +140,17 @@ void Game::ShutdownGame()
 	g_engine->m_audio->StopSound(m_musicPlayer);
 	m_musicPlayer = g_engine->m_audio->StartSound(m_lobbyBGM, true, m_ingameBGMVolume);
 	DeleteMap();
+}
+
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::InitializeRun()
+{
+	m_objectiveComplete = false;
+	m_scoreSavedThisRun = false;
+	m_objectiveCompleteTimer = 0.f;
+	m_finalObjectiveTimeSeconds = 0.f;
+	m_objectiveStartTimeSeconds = (float)m_gameClock.GetTotalSeconds();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -313,6 +327,10 @@ void Game::Update()
 	{
 		Update_AttractState(deltaSeconds);
 	}
+	else if (m_gameState == LEADERBOARD)
+	{
+		Update_LeaderboardState(deltaSeconds);
+	}
 
 	Update_DevConsole();
 }
@@ -443,43 +461,11 @@ void Game::RemovePlayerFromLobby(Player* player)
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update_GameState(float deltaSeconds)
 {
-	for (Player* player : m_players)
-	{
-		if (player != nullptr)
-		{
-			player->Update(deltaSeconds);
-		}
-	}
-
-	int actualPlayerCount = (int)m_players.size();
-	if (actualPlayerCount > 0)
-	{
-		int numListeners = GetClamped(actualPlayerCount, 1, 8);
-		g_engine->m_audio->SetNumListeners(numListeners);
-
-		for (int listenerIndex = 0; listenerIndex < actualPlayerCount; ++listenerIndex)
-		{
-			Player* player = m_players[listenerIndex];
-			if (player == nullptr || player->GetActor() == nullptr)
-			{
-				continue;
-			}
-
-			Camera const& camera = player->GetCamera();
-
-			Vec3 listenerPosition = camera.GetPosition();
-			Vec3 listenerForward = player->GetCameraForward().GetNormalized();
-			Vec3 listenerUp = Vec3(0.f, 0.f, 1.f);
-
-			g_engine->m_audio->UpdateListener(listenerIndex, listenerPosition, listenerForward, listenerUp);
-		}
-	}
+	Update_PlayerInGame(deltaSeconds);
+	Update_PlayerCamera(deltaSeconds);
 	Update_DebugWorld(deltaSeconds);
-
-	if (m_currentMap)
-	{
-		m_currentMap->Update(deltaSeconds);
-	}
+	Update_Map(deltaSeconds);
+	Update_GameObjective(deltaSeconds);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -532,8 +518,72 @@ void Game::Update_PlayerViewports()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_Map(float deltaSeconds)
+{
+	if (m_currentMap)
+	{
+		m_currentMap->Update(deltaSeconds);
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_PlayerInGame(float deltaSeconds)
+{
+	for (Player* player : m_players)
+	{
+		if (player != nullptr)
+		{
+			player->Update(deltaSeconds);
+		}
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_PlayerCamera([[maybe_unused]] float deltaSeconds)
+{
+	int actualPlayerCount = (int)m_players.size();
+	if (actualPlayerCount > 0)
+	{
+		int numListeners = GetClamped(actualPlayerCount, 1, 8);
+		g_engine->m_audio->SetNumListeners(numListeners);
+
+		for (int listenerIndex = 0; listenerIndex < actualPlayerCount; ++listenerIndex)
+		{
+			Player* player = m_players[listenerIndex];
+			if (player == nullptr || player->GetActor() == nullptr)
+			{
+				continue;
+			}
+
+			Camera const& camera = player->GetCamera();
+
+			Vec3 listenerPosition = camera.GetPosition();
+			Vec3 listenerForward = player->GetCameraForward().GetNormalized();
+			Vec3 listenerUp = Vec3(0.f, 0.f, 1.f);
+
+			g_engine->m_audio->UpdateListener(listenerIndex, listenerPosition, listenerForward, listenerUp);
+		}
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update_LeaderboardState(float deltaSeconds)
 {
+	UNUSED(deltaSeconds);
+
+	XBoxController const& controller = g_engine->m_input->GetController(0);
+
+	bool keyboardBack = g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC);
+	bool controllerBack = controller.WasButtonJustPressed(XBOX_BUTTON_BACK);
+
+	if (keyboardBack || controllerBack)
+	{
+		g_engine->m_input->HandleKeyReleased(KEYCODE_ESC);
+		g_engine->m_audio->StartSound(m_buttonClickSFX);
+
+		ShutdownGame();
+		m_gameState = ATTRACT;
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -614,9 +664,166 @@ AABB2 Game::FlipUForSkybox(AABB2 const& uvs) const
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 AABB2 Game::FlipVForSkybox(AABB2 const& uvs) const
 {
 	return AABB2(Vec2(uvs.m_mins.x, uvs.m_maxs.y), Vec2(uvs.m_maxs.x, uvs.m_mins.y));
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+bool Game::AreAllDemonsDead() const
+{
+	if (m_currentMap == nullptr)
+	{
+		return false;
+	}
+
+	bool isDemonFound = false;
+
+	for (Actor* actor : m_currentMap->m_actors)
+	{
+		if (actor == nullptr || actor->m_actorDefinition == nullptr)
+		{
+			continue;
+		}
+
+		if (actor->m_actorDefinition->m_faction != DEMON)
+		{
+			continue;
+		}
+
+		isDemonFound = true;
+
+		if (actor->m_isAlive && !actor->m_isDestroyed)
+		{
+			return false;
+		}
+	}
+
+	return isDemonFound;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::CompleteGameObjective()
+{
+	if (!m_scoreSavedThisRun)
+	{
+		SaveCurrentScoreToFile();
+		LoadTopScoresFromFile();
+		SortTopScores();
+		m_scoreSavedThisRun = true;
+	}
+
+	m_gameState = LEADERBOARD;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::SaveCurrentScoreToFile()
+{
+	TopScoreEntry newScore;
+	newScore.m_timeSeconds = m_finalObjectiveTimeSeconds;
+	newScore.m_kills = GetTotalPlayerKills();
+	newScore.m_deaths = GetTotalPlayerDeaths();
+
+	std::ofstream file("Data/topscores.txt", std::ios::app);
+	if (!file.is_open())
+	{
+		return;
+	}
+
+	file << newScore.m_timeSeconds << " "
+		<< newScore.m_kills << " "
+		<< newScore.m_deaths << "\n";
+
+	file.close();
+	file.close();
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::LoadTopScoresFromFile()
+{
+	m_topScores.clear();
+
+	std::ifstream file("Data/topscores.txt");
+	if (!file.is_open())
+	{
+		return;
+	}
+
+	while (!file.eof())
+	{
+		TopScoreEntry score;
+		file >> score.m_timeSeconds;
+		file >> score.m_kills;
+		file >> score.m_deaths;
+
+		if (file.fail())
+		{
+			break;
+		}
+
+		m_topScores.push_back(score);
+	}
+
+	file.close();
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::SortTopScores()
+{
+	std::sort(m_topScores.begin(), m_topScores.end(), CompareTopScores);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+bool CompareTopScores(TopScoreEntry const& a, TopScoreEntry const& b)
+{
+	if (a.m_kills != b.m_kills)
+	{
+		return a.m_kills > b.m_kills;
+	}
+
+	if (a.m_deaths != b.m_deaths)
+	{
+		return a.m_deaths < b.m_deaths;
+	}
+
+	return a.m_timeSeconds < b.m_timeSeconds;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+int Game::GetTotalPlayerKills() const
+{
+	int totalKills = 0;
+
+	for (Player const* player : m_players)
+	{
+		if (player == nullptr)
+		{
+			continue;
+		}
+
+		totalKills += player->m_numKills;
+	}
+
+	return totalKills;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+int Game::GetTotalPlayerDeaths() const
+{
+	int totalDeaths = 0;
+
+	for (Player const* player : m_players)
+	{
+		if (player == nullptr)
+		{
+			continue;
+		}
+
+		totalDeaths += player->m_numDeaths;
+	}
+
+	return totalDeaths;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -708,6 +915,30 @@ bool Game::Command_KillPlayers(EventArgs& args)
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+bool Game::Command_KillDemons(EventArgs& args)
+{
+	UNUSED(args);
+	if (!g_game)
+	{
+		g_engine->m_console->AddLine("Cannot execute killdemons: no game exists", DevConsole::COLOR_ERROR);
+		return true;
+	}
+	if (g_game->m_gameState != GAME)
+	{
+		g_engine->m_console->AddLine("Cannot execute killdemons: incorrect gamestate - must be in the game to execute this", DevConsole::COLOR_ERROR);
+		return true;
+	}
+	if (g_game->m_players.empty())
+	{
+		g_engine->m_console->AddLine("Cannot execute killdemons: no players in game", DevConsole::COLOR_ERROR);
+		return true;
+	}
+	
+	g_game->OnEventKillDemons();
+	return true;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 AABB2 Game::GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY)
 {
 	constexpr float textureWidth = 3072.f;
@@ -728,6 +959,22 @@ AABB2 Game::GetSkyboxTileUVs(int skyboxTileX, int skyBoxTileY)
 	Vec2 uvMaxs = Vec2(uMax, vMax);
 
 	return AABB2(uvMins, uvMaxs);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+bool Game::CompareTopScores(TopScoreEntry const& a, TopScoreEntry const& b)
+{
+	if (a.m_kills != b.m_kills)
+	{
+		return a.m_kills > b.m_kills;
+	}
+
+	if (a.m_deaths != b.m_deaths)
+	{
+		return a.m_deaths < b.m_deaths;
+	}
+
+	return a.m_timeSeconds < b.m_timeSeconds;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -958,8 +1205,42 @@ void Game::OnEventKillPlayers()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnEventKillDemons()
+{
+	if (!m_currentMap)	 return;
+
+	std::vector<Actor*>& actorList = m_currentMap->m_actors;
+	for (Actor* actor : actorList)
+	{
+		if (!actor)		continue;
+
+		if (actor->m_actorDefinition->m_faction != DEMON) continue;
+
+		actor->SetActorDeathStates();
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::Update_GameObjective(float deltaSeconds)
 {
+	if (m_objectiveComplete)
+	{
+		m_objectiveCompleteTimer += deltaSeconds;
+
+		if (m_objectiveCompleteTimer >= m_objectiveDelayBeforeLeaderboard)
+		{
+			CompleteGameObjective();
+		}
+
+		return;
+	}
+
+	if (AreAllDemonsDead())
+	{
+		m_objectiveComplete = true;
+		m_objectiveCompleteTimer = 0.f;
+		m_finalObjectiveTimeSeconds = (float)m_gameClock.GetTotalSeconds() - m_objectiveStartTimeSeconds;
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1097,6 +1378,12 @@ void Game::Render() const
 
 			g_engine->m_renderer->EndCamera(player->GetScreenCamera());
 		}
+	}
+	else if (m_gameState == LEADERBOARD)
+	{
+		g_engine->m_renderer->BeginCamera(*m_screenCamera);
+		RenderLeaderboardMenu();
+		g_engine->m_renderer->EndCamera(*m_screenCamera);
 	}
 
 	g_engine->m_renderer->BeginCamera(*m_screenCamera);
@@ -1612,13 +1899,7 @@ void Game::RenderDeathMessageForPlayerDeath(Player const* player) const
 	std::vector<Vertex> messageVerts;
 
 	Camera const& screenCamera = player->GetScreenCamera();
-
-	//Vec2 screenCenter = Vec2(screenCamera.GetOrthoTopRight().x * 0.5f, screenCamera.GetOrthoTopRight().y * 0.5f);
-	float boxOffsetRight = 1.1f;				// 1.1
-	float boxOffsetLeft = 0.0909090909f;		// 1/11
 	float cellHeight = 60.f;
-	//AABB2 deathMessageBox = AABB2(Vec2(screenCenter * boxOffsetLeft), Vec2(screenCenter * boxOffsetRight));
-
 
 	AABB2 screenBox(screenCamera.GetOrthoBottomLeft() + screenCamera.GetOrthoTopRight() * 0.10101f, screenCamera.GetOrthoTopRight() * 0.90909f);
 	m_bitmapFont->AddVertsForTextInBox2D(messageVerts, m_randomDeathMessage, screenBox, cellHeight);
@@ -1695,6 +1976,66 @@ void Game::RenderRedDamageTint(Player const* player) const
 
 	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderLeaderboardMenu() const
+{
+	std::vector<Vertex> verts;
+
+	AABB2 screenBox = AABB2(Vec2::ZERO, m_screenCamera->GetOrthoTopRight());
+	float screenSizeX = m_screenCamera->GetOrthoTopRight().x;
+	float screenSizeY = m_screenCamera->GetOrthoTopRight().y;
+	AABB2 titleBox(Vec2(0.f, screenSizeY - 120.f), Vec2(screenSizeX, screenSizeY - 40.f));
+	Vec2 bottomCenter = Vec2(0.f, 0.5f);
+
+	std::string objectiveCompleteText = "OBJECTIVE COMPLETE";
+	float objectiveCompleteFontSize = 48.f;
+	float cellAspectScale = 0.5f;
+	m_bitmapFont->AddVertsForTextInBox2D(verts, objectiveCompleteText, titleBox, objectiveCompleteFontSize, Rgba8::WHITE, cellAspectScale);
+
+	AABB2 headerBox(Vec2(120.f, screenSizeY - 190.f), Vec2(screenSizeX - 120.f, screenSizeY - 150.f));
+	std::string resultsHeader = "TIME        KILLS       DEATHS";
+	float resultHeaderFontSize = 28.f;
+	m_bitmapFont->AddVertsForTextInBox2D(verts, resultsHeader, headerBox, resultHeaderFontSize, Rgba8::WHITE, cellAspectScale, bottomCenter);
+
+	float startY = screenSizeY - 240.f;
+	float rowHeight = 36.f;
+
+	int maxRowsToShow = 10;
+	int rowCount = GetClamped((int)m_topScores.size(), 0, maxRowsToShow);
+
+	float resultsFontSize = 24.f;
+	for (int scoreIndex = 0; scoreIndex < rowCount; scoreIndex++)
+	{
+		TopScoreEntry const& score = m_topScores[scoreIndex];
+
+		int minutes = (int)(score.m_timeSeconds / 60.f);
+		float seconds = score.m_timeSeconds - ((float)minutes * 60.f);
+
+		std::string rowText = Stringf("%02i:%05.2f      %i          %i", minutes, seconds, score.m_kills, score.m_deaths);
+
+		float rowTop = startY - ((float)scoreIndex * rowHeight);
+		float rowBottom = rowTop - rowHeight;
+
+		AABB2 rowBox(Vec2(120.f, rowBottom), Vec2(screenSizeX - 120.f, rowTop));
+
+		m_bitmapFont->AddVertsForTextInBox2D(verts, rowText, rowBox, resultsFontSize, Rgba8::WHITE, cellAspectScale, bottomCenter);
+	}
+
+	AABB2 instructionBox(Vec2(0.f, 40.f), Vec2(screenSizeX, 100.f));
+
+	std::string backText = "Press ESCAPE or BACK to return to menu";
+	float backTextFontSize = 22.f;
+	m_bitmapFont->AddVertsForTextInBox2D(verts, backText, instructionBox, backTextFontSize, Rgba8::WHITE, cellAspectScale);
+
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
+	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
 	g_engine->m_renderer->SetBindings(nullptr, nullptr);
 }
 
