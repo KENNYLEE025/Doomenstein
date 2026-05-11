@@ -463,6 +463,7 @@ void Game::Update_GameState(float deltaSeconds)
 {
 	Update_PlayerInGame(deltaSeconds);
 	Update_PlayerCamera(deltaSeconds);
+	Update_DemonCount(deltaSeconds);	
 	Update_DebugWorld(deltaSeconds);
 	Update_Map(deltaSeconds);
 	Update_GameObjective(deltaSeconds);
@@ -1244,6 +1245,19 @@ void Game::Update_GameObjective(float deltaSeconds)
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_DemonCount([[maybe_unused]] float deltaSeconds)
+{
+	std::vector<Actor*>& actorList = m_currentMap->m_actors;
+	m_numDemons = 0;
+	for (Actor* actor : actorList)
+	{
+		if (!actor)		continue;
+		if (actor->m_actorDefinition->m_faction != DEMON) continue;
+		m_numDemons++;
+	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::UpdateNewPlayerOnJoin()
 {
 	// Input detection check
@@ -1371,6 +1385,7 @@ void Game::Render() const
 				RenderWeaponHUD(player);
 				RenderScreenUI(player);	
 				RenderRedDamageTint(player);
+				RenderGameObjectiveUI(player);
 				RenderDeathOverlay(player);
 				RenderBasisLabels();
 				RenderDeathMessageForPlayerDeath(player);
@@ -1787,8 +1802,11 @@ void Game::RenderAttractMode() const
 	g_engine->m_renderer->m_desiredDepthMode = DepthMode::DISABLED;
 	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
 
+	float screenSizeX = m_screenCamera->GetOrthoTopRight().x;
+	float screenSizeY = m_screenCamera->GetOrthoTopRight().y;
+
 	std::vector<Vertex> textVerts;
-	Vec2 textPosition = Vec2(m_screenCamera->GetOrthoTopRight().x * 0.17f, m_screenCamera->GetOrthoTopRight().y * 0.35f);
+	Vec2 textPosition = Vec2(screenSizeX * 0.17f, screenSizeY * 0.35f);
 	AddVertsForTextTriangles2D(textVerts, "Doomenstein Gold attraction screen", textPosition, 50.f, Rgba8::YELLOW);
 	g_engine->m_renderer->BindTexture(nullptr);
 	g_engine->m_renderer->DrawVertexArray((int)textVerts.size(), textVerts.data());
@@ -1797,15 +1815,24 @@ void Game::RenderAttractMode() const
 	g_engine->m_renderer->m_desiredDepthMode = prevDepth;
 
 	std::vector<Vertex> titleVerts;
-	Vec2 titleVertsAlignment = Vec2(m_screenCamera->GetOrthoTopRight().x * 0.5f, 10.f);
+	Vec2 titleVertsAlignment = Vec2(screenSizeX * 0.5f, 10.f);
 	float centerOffset = 300.f;
 	float boxHeight = 200.f;
 	float cellHeight = 30.f;
+	std::string startText = "Press SPACE to join with mouse and keyboard\nPress start to join with controller\nPress ESCAPE or BACK to exit";
 	AABB2 box = AABB2(Vec2(titleVertsAlignment.x - centerOffset, titleVertsAlignment.y), Vec2(titleVertsAlignment.x + centerOffset, titleVertsAlignment.y + boxHeight));
-	m_bitmapFont->AddVertsForTextInBox2D(titleVerts, "Press SPACE to join with mouse and keyboard\nPress start to join with controller\nPress ESCAPE or BACK to exit", box, cellHeight);
-	
+	m_bitmapFont->AddVertsForTextInBox2D(titleVerts, startText, box, cellHeight);
 	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
 	g_engine->m_renderer->DrawVertexArray((int)titleVerts.size(), titleVerts.data());
+	
+	std::vector<Vertex> creditsVerts;
+	AABB2 creditsBox = AABB2(Vec2(screenSizeX * 0.01f, screenSizeY * 0.01f), Vec2(screenSizeX * 0.25f, screenSizeY * 0.2f));
+	std::string firstLine = "Created by Kenny Lee\n";
+	std::string secondLine = "SMU Guildhall - C35 Spring 2026";
+	m_bitmapFont->AddVertsForTextInBox2D(creditsVerts, firstLine + secondLine, creditsBox, cellHeight, Rgba8::WHITE, 1.f, Vec2(0.f, 0.f));
+	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
+	g_engine->m_renderer->DrawVertexArray((int)creditsVerts.size(), creditsVerts.data());
+
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2030,6 +2057,30 @@ void Game::RenderLeaderboardMenu() const
 	float backTextFontSize = 22.f;
 	m_bitmapFont->AddVertsForTextInBox2D(verts, backText, instructionBox, backTextFontSize, Rgba8::WHITE, cellAspectScale);
 
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
+	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
+	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	g_engine->m_renderer->SetModelConstants(Mat44(), Rgba8::WHITE);
+	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
+	g_engine->m_renderer->DrawVertexArray((int)verts.size(), verts.data());
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::RenderGameObjectiveUI(Player const* player) const
+{
+	std::vector<Vertex> verts;
+	int const numDemons = m_numDemons;
+	std::string currentObjective = "Objective: Kill All Demons within the area\n";
+	std::string remainingDemonsText = Stringf("Number of Demons Left: %i", numDemons);
+
+	AABB2 screenBox = AABB2(Vec2::ZERO, m_screenCamera->GetOrthoTopRight());
+	float screenSizeX = m_screenCamera->GetOrthoTopRight().x;
+	float screenSizeY = m_screenCamera->GetOrthoTopRight().y;
+	AABB2 const objectiveBox = AABB2(Vec2(screenSizeX * 0.35f, screenSizeY * 0.85f), Vec2(screenSizeX * 0.65f, screenSizeY));
+
+	float cellHeight = 50.f;
+	m_bitmapFont->AddVertsForTextInBox2D(verts, currentObjective + remainingDemonsText, objectiveBox, cellHeight, Rgba8::WHITE);
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
 	g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);

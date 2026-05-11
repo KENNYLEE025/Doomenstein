@@ -60,16 +60,15 @@ void App::AddTextToDevConsole()
 	g_engine->m_console->AddLine("Z/C                - Move up/down", commandLineColor);
 	g_engine->m_console->AddLine("Q/E                - Roll", commandLineColor);
 	g_engine->m_console->AddLine("Debug Controls", headerColor);
+	g_engine->m_console->AddLine("P	                 - Pause Game", commandLineColor);
 	g_engine->m_console->AddLine("F                  - Toggle actor/camera mode", commandLineColor);
-	g_engine->m_console->AddLine("N	                 - Possess next actor (singleplayer only)", commandLineColor);
-	g_engine->m_console->AddLine("Left Mouse Button  - Cast ray line with length 10", commandLineColor);
-	g_engine->m_console->AddLine("Right Mouse Button - Cast ray line with length 0.25", commandLineColor);
-	g_engine->m_console->AddLine("F2/F3	             - Move Sun Direction", commandLineColor);
-	g_engine->m_console->AddLine("F4/F5	             - Increase/Decrease Sun Intensity", commandLineColor);
-	g_engine->m_console->AddLine("F6/F7	             - Increase/Decrease Ambient Intensity", commandLineColor);
+	g_engine->m_console->AddLine("N	                 - Possess next actor (single-player only)", commandLineColor);
+	g_engine->m_console->AddLine("F2/F3/F4/F5        - Move Sun Direction (F2/F3 for X-direction, F4/F5 for Y-direction", commandLineColor);
+	g_engine->m_console->AddLine("F6/F7	             - Increase/Decrease Sun Intensity", commandLineColor);
+	g_engine->m_console->AddLine("F8/F9	             - Increase/Decrease Ambient Intensity", commandLineColor);
 	g_engine->m_console->AddLine("TILDE	             - Open Dev Console", commandLineColor);
-	g_engine->m_console->AddLine("Space	             - Start Game", commandLineColor);
-	g_engine->m_console->AddLine("Escape             - Exit Game / Quit Game", commandLineColor);
+	g_engine->m_console->AddLine("SPACE	             - Start Game", commandLineColor);
+	g_engine->m_console->AddLine("ESC                - Exit Game / Quit Game", commandLineColor);
 
 	EventArgs args;
 	g_engine->m_console->AddLine("Type help for a list of commands", headerColor);
@@ -77,6 +76,7 @@ void App::AddTextToDevConsole()
 	g_engine->m_console->AddLine("togglemusicvolume value=<value> - Adjust music volume (Zero to One)", commandLineColor);
 	g_engine->m_console->AddLine("togglesfxvolume value=<value> - Adjust sound effect volume from actors and weapons (Zero to One)", commandLineColor);
 	g_engine->m_console->AddLine("killplayers - Kills all players if in the game", commandLineColor);
+	g_engine->m_console->AddLine("killdemons - Kills all demons if in the game", commandLineColor);
 }
 
 //-------------------------------------------------------------------------

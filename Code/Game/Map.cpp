@@ -1338,10 +1338,9 @@ void Map::CollideActorWithFloorAndCeiling(Actor* actor) const
 	float const FLOOR_SNAP_EPSILON = 0.05f;
 
 	bool isFallingOrResting = actor->m_velocity.z <= 0.f;
-	bool isCloseEnoughToLand = newPosition.z <= floorZ + FLOOR_SNAP_EPSILON;
-	bool isNotBelowFloorByTooMuch = newPosition.z >= floorZ - FLOOR_SNAP_EPSILON;
+	bool isAtOrBelowFloor = newPosition.z <= floorZ + FLOOR_SNAP_EPSILON;
 
-	if (isFallingOrResting && isCloseEnoughToLand && isNotBelowFloorByTooMuch)
+	if (isFallingOrResting && isAtOrBelowFloor)
 	{
 		newPosition.z = floorZ;
 		actor->m_velocity.z = 0.f;

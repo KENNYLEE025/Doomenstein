@@ -104,6 +104,7 @@ public:
 	void					Update_PlayerCamera(float deltaSeconds);
 	void					Update_LeaderboardState(float deltaSeconds);
 	void					Update_GameObjective(float deltaSeconds);
+	void					Update_DemonCount(float deltaSeconds);
 	void					UpdateNewPlayerOnJoin();
 	void					UpdatePlayerOnLeave();
 	void					UpdateGameStateFromKeyboard();
@@ -152,6 +153,7 @@ public:
 	void					RenderDeathMessageForPlayerDeath(Player const* player) const;
 	void					RenderRedDamageTint(Player const* player) const;
 	void					RenderLeaderboardMenu() const;
+	void					RenderGameObjectiveUI(Player const* player) const;
 
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Skybox Functions
@@ -239,6 +241,7 @@ public:
 	float					m_objectiveStartTimeSeconds			= 0.f;
 	float					m_finalObjectiveTimeSeconds			= 0.f;
 
+	int						m_numDemons							= 0;
 	std::vector<TopScoreEntry> m_topScores;
 
 public:
