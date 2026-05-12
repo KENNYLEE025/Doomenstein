@@ -64,13 +64,8 @@ public:
 
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Game Core Functions
-	void					Startup();
-	void					StartGame();
-	void					StartupCameras();
-	
+	void					Startup();	
 	void					Shutdown();
-	void					ShutdownGame();
-	void					ShutdownCameras();
 
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Startup Functions
@@ -78,15 +73,20 @@ public:
 	void					SetLightObjects();
 	void					LoadSkybox();
 	void					LoadMainMenuImage();
+	void					LoadVictoryImage();
 	void					LoadEasterEggSounds();
 	void					InitializeRun();
 	void					ImportDataFromXML();
 	void					LoadGameConfigXML(char const* xmlFilePath);
 	void					CreateDeathMessagesForPlayerDeath();
+	void					CreateMap();
+	void					StartGame();
+	void					StartupCameras();
 
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-	// Map Manager Functions
-	void					CreateMap();
+	// Shutdown Functions
+	void					ShutdownGame();
+	void					ShutdownCameras();
 	void					DeletePlayerFromScene();
 	void					DeleteMap();
 
@@ -131,6 +131,7 @@ public:
 	void					OnEventAdjustSFXVolume(float sfxAmount);
 	void					OnEventKillPlayers();
 	void					OnEventKillDemons();
+	void					OnEventSetFOV(float fov);
 
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Render Functions
@@ -185,6 +186,9 @@ public:
 	static bool				Command_ToggleSoundFXVolume(EventArgs& args);
 	static bool				Command_KillPlayers(EventArgs& args);
 	static bool				Command_KillDemons(EventArgs& args);
+	static bool				Command_SetFOV(EventArgs& args);
+
+	float					GetPlayerFOV() const;
 	
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Skybox Static Functions
@@ -225,6 +229,7 @@ public:
 
 	Texture*				m_skyboxTexture						= nullptr;
 	Texture*				m_menuTexture						= nullptr;
+	Texture*				m_victoryTexture					= nullptr;
 
 	bool					m_isSFXVolumeModified				= false;
 	bool					m_isBGMVolumeModified				= false;
@@ -242,6 +247,7 @@ public:
 	float					m_finalObjectiveTimeSeconds			= 0.f;
 
 	int						m_numDemons							= 0;
+
 	std::vector<TopScoreEntry> m_topScores;
 
 public:

@@ -20,6 +20,8 @@
 #include <fstream>
 #include <algorithm>
 
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+// Will be utilized for command line related functions (especially for static and non-static)
 extern Game* g_game = nullptr;
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -46,6 +48,7 @@ void Game::Startup()
 	ImportDataFromXML();
 	LoadSkybox();
 	LoadMainMenuImage();
+	LoadVictoryImage();
 	SetLightObjects();
 	LoadEasterEggSounds();
 	SubscribeGameFunctions();
@@ -60,7 +63,6 @@ void Game::Shutdown()
 	DeletePlayerFromScene();
 	ShutdownCameras();
 	DeleteMap();
-
 	delete m_game;
 	m_game = nullptr;
 }
@@ -85,6 +87,8 @@ void Game::SubscribeGameFunctions()
 	g_engine->m_events->SubscribeEventCallbackFunction("togglesfxvolume", Game::Command_ToggleSoundFXVolume);
 	g_engine->m_events->SubscribeEventCallbackFunction("killplayers", Game::Command_KillPlayers);
 	g_engine->m_events->SubscribeEventCallbackFunction("killdemons", Game::Command_KillDemons);
+	g_engine->m_events->SubscribeEventCallbackFunction("setfov", Game::Command_SetFOV);
+
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -110,9 +114,16 @@ void Game::LoadMainMenuImage()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::LoadVictoryImage()
+{
+	m_victoryTexture = g_engine->m_renderer->CreateOrGetTextureFromFile("Data/Images/VictoryImage.png");
+	GUARANTEE_RECOVERABLE(m_menuTexture, "Unable to load victory texture");
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::LoadEasterEggSounds()
 {
-	m_secretBGM = g_engine->m_audio->CreateOrGetSound("Data/Audio/Music/Portals.wav", TWO_DIMENSIONAL);
+	m_secretBGM = g_engine->m_audio->CreateOrGetSound("Data/Audio/Gold/Portals.wav", TWO_DIMENSIONAL);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -142,7 +153,6 @@ void Game::ShutdownGame()
 	DeleteMap();
 }
 
-
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::InitializeRun()
 {
@@ -163,12 +173,14 @@ void Game::ImportDataFromXML()
 	TileDefinition::InitializeTileDefinitions("Data/Definitions/GoldTileDefinitions.xml");
 
 	ActorDefinition::InitializeDefinitions("Data/Definitions/ProjectileActorDefinitions.xml");
-	WeaponDefinition::InitializeDefinitions("Data/Definitions/WeaponDefinitions.xml");
 	
 	// ActorDefinition::InitializeDefinitions("Data/Definitions/ActorDefinitions.xml");
 	ActorDefinition::InitializeDefinitions("Data/Definitions/GoldActorDefinitions.xml");
 
+	// WeaponDefinition::InitializeDefinitions("Data/Definitions/WeaponDefinitions.xml");
+	WeaponDefinition::InitializeDefinitions("Data/Definitions/GoldWeaponDefinitions.xml");
 	WeaponDefinition::ResolveReferences();
+
 	MapDefinition::InitializeMapDefinitions("Data/Definitions/MapDefinitions.xml");
 
 	//MapDefinition* mapDefinition = MapDefinition::GetByName("TestMap");
@@ -665,7 +677,6 @@ AABB2 Game::FlipUForSkybox(AABB2 const& uvs) const
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-//--------------------------------------------------------------------------------------------------------------------------------------------------
 AABB2 Game::FlipVForSkybox(AABB2 const& uvs) const
 {
 	return AABB2(Vec2(uvs.m_mins.x, uvs.m_maxs.y), Vec2(uvs.m_maxs.x, uvs.m_mins.y));
@@ -891,7 +902,7 @@ bool Game::Command_ToggleSoundFXVolume(EventArgs& args)
 	return true;
 }
 
-//-----------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------------------------------
 bool Game::Command_KillPlayers(EventArgs& args)
 {
 	UNUSED(args);
@@ -937,6 +948,43 @@ bool Game::Command_KillDemons(EventArgs& args)
 	
 	g_game->OnEventKillDemons();
 	return true;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+bool Game::Command_SetFOV(EventArgs& args)
+{
+	float const EPSILON = 0.00001f;
+	if (!args.HasKey("fov"))
+	{
+		g_engine->m_console->AddLine("Incorrect usage: setfov fov=<value>", DevConsole::COLOR_ERROR);
+		return true;
+	}
+
+	if (!g_game)
+	{
+		g_engine->m_console->AddLine("Game does not exist", DevConsole::COLOR_ERROR);
+		return true;
+	}
+
+	float fov = GetClamped(args.GetValue("fov", g_game->GetPlayerFOV()), 30.f, 110.f);
+	if (fov + 1.f <= EPSILON)
+	{
+		g_engine->m_console->AddLine("Player one does not exist", DevConsole::COLOR_ERROR);
+		return true;
+	}
+
+	g_game->OnEventSetFOV(fov);
+	g_engine->m_console->AddLine(Stringf("Player FOV set to %.1f", fov), DevConsole::COLOR_INFO_MAJOR);
+
+	return true;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+float Game::GetPlayerFOV() const
+{
+	Player const* player = m_players[0];
+	if (!player)		return -1.f;
+	return player->GetCamera().GetPerspectiveFOV();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1219,6 +1267,18 @@ void Game::OnEventKillDemons()
 
 		actor->SetActorDeathStates();
 	}
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::OnEventSetFOV(float fov)
+{
+	if (m_players.empty() || m_players[0] == nullptr)
+	{
+		return;
+	}
+
+	m_players[0]->SetFOV(fov);
+	m_players[0]->UpdateCamera();
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1807,7 +1867,7 @@ void Game::RenderAttractMode() const
 
 	std::vector<Vertex> textVerts;
 	Vec2 textPosition = Vec2(screenSizeX * 0.17f, screenSizeY * 0.35f);
-	AddVertsForTextTriangles2D(textVerts, "Doomenstein Gold attraction screen", textPosition, 50.f, Rgba8::YELLOW);
+	AddVertsForTextTriangles2D(textVerts, "Doomenstein Gold Attraction Screen", textPosition, 50.f, Rgba8::YELLOW);
 	g_engine->m_renderer->BindTexture(nullptr);
 	g_engine->m_renderer->DrawVertexArray((int)textVerts.size(), textVerts.data());
 
@@ -1832,7 +1892,6 @@ void Game::RenderAttractMode() const
 	m_bitmapFont->AddVertsForTextInBox2D(creditsVerts, firstLine + secondLine, creditsBox, cellHeight, Rgba8::WHITE, 1.f, Vec2(0.f, 0.f));
 	g_engine->m_renderer->SetBindings(&m_bitmapFont->GetTexture(), nullptr);
 	g_engine->m_renderer->DrawVertexArray((int)creditsVerts.size(), creditsVerts.data());
-
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1912,7 +1971,17 @@ void Game::CreateDeathMessagesForPlayerDeath()
 	m_deathMessages.push_back("Your timing is not on point bozo, play Geometry Dash instead!");
 	m_deathMessages.push_back("Did your memory get leaked?");
 	m_deathMessages.push_back("At least this ain't Vault Hunters 3");
-	m_deathMessages.push_back("Don't blame it on CommonUI now..");
+	m_deathMessages.push_back("Don't blame your death on CommonUI now..");
+	m_deathMessages.push_back("That's a feature, not a bug");
+	m_deathMessages.push_back("Movement too hard? Play ArachNOT before playing this!");
+	m_deathMessages.push_back("Connor does not approve...");
+	m_deathMessages.push_back("This ain't RNG unlike Slay the Spire 2");
+	m_deathMessages.push_back("Starship Diamond when???");
+	m_deathMessages.push_back("Where did your vape pen go??");
+	m_deathMessages.push_back("Stop opening the kimono");
+	m_deathMessages.push_back("You're fired!!");
+	m_deathMessages.push_back("Mmmmm.... not great....");
+	m_deathMessages.push_back("I sentence you to CK");
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2009,9 +2078,15 @@ void Game::RenderRedDamageTint(Player const* player) const
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::RenderLeaderboardMenu() const
 {
-	std::vector<Vertex> verts;
-
 	AABB2 screenBox = AABB2(Vec2::ZERO, m_screenCamera->GetOrthoTopRight());
+
+	std::vector<Vertex> backgroundVerts;
+	AddVertsForAABB2D(backgroundVerts, screenBox, Rgba8::WHITE);
+	g_engine->m_renderer->SetBindings(m_victoryTexture, nullptr);
+	g_engine->m_renderer->DrawVertexArray((int)backgroundVerts.size(), backgroundVerts.data());
+	g_engine->m_renderer->SetBindings(nullptr, nullptr);
+
+	std::vector<Vertex> verts;
 	float screenSizeX = m_screenCamera->GetOrthoTopRight().x;
 	float screenSizeY = m_screenCamera->GetOrthoTopRight().y;
 	AABB2 titleBox(Vec2(0.f, screenSizeY - 120.f), Vec2(screenSizeX, screenSizeY - 40.f));
@@ -2074,7 +2149,9 @@ void Game::RenderGameObjectiveUI(Player const* player) const
 	std::string currentObjective = "Objective: Kill All Demons within the area\n";
 	std::string remainingDemonsText = Stringf("Number of Demons Left: %i", numDemons);
 
-	AABB2 screenBox = AABB2(Vec2::ZERO, m_screenCamera->GetOrthoTopRight());
+	Camera const& screenCamera = player->GetScreenCamera();
+	AABB2 screenBox(screenCamera.GetOrthoBottomLeft(), screenCamera.GetOrthoTopRight());
+
 	float screenSizeX = m_screenCamera->GetOrthoTopRight().x;
 	float screenSizeY = m_screenCamera->GetOrthoTopRight().y;
 	AABB2 const objectiveBox = AABB2(Vec2(screenSizeX * 0.35f, screenSizeY * 0.85f), Vec2(screenSizeX * 0.65f, screenSizeY));

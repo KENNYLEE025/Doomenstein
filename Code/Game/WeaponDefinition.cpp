@@ -8,9 +8,10 @@
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Math/FloatRange.hpp"
 
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 std::vector<WeaponDefinition*> WeaponDefinition::s_definitions;
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 WeaponDefinition::WeaponDefinition(XmlElement const& element)
 {
 	m_weaponName = ParseXmlAttribute(element, "name", "");
@@ -22,7 +23,7 @@ WeaponDefinition::WeaponDefinition(XmlElement const& element)
 	ParseSounds(element);
 }
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void WeaponDefinition::ParseRayGun(XmlElement const& element)
 {
 	m_rayCount = ParseXmlAttribute(element, "rayCount", 0);
@@ -45,7 +46,7 @@ void WeaponDefinition::ParseRayGun(XmlElement const& element)
 	m_rayImpulse = ParseXmlAttribute(element, "rayImpulse", 0.f);
 }
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void WeaponDefinition::ParseProjectile(XmlElement const& element)
 {
 	m_projectileCount = ParseXmlAttribute(element, "projectileCount", 0);
@@ -55,7 +56,7 @@ void WeaponDefinition::ParseProjectile(XmlElement const& element)
 	m_projectileActor = nullptr;
 }
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void WeaponDefinition::ParseMelee(XmlElement const& element)
 {
 	m_meleeCount = ParseXmlAttribute(element, "meleeCount", 0);
@@ -79,7 +80,7 @@ void WeaponDefinition::ParseMelee(XmlElement const& element)
 	m_meleeImpulse = ParseXmlAttribute(element, "meleeImpulse", 0.f);
 }
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void WeaponDefinition::ParseSounds(XmlElement const& element)
 {
 	XmlElement const* soundsElement = element.FirstChildElement("Sounds");
@@ -103,7 +104,7 @@ void WeaponDefinition::ParseSounds(XmlElement const& element)
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void WeaponDefinition::ParseHUD(XmlElement const& element)
 {
 	XmlElement const* hudElement = element.FirstChildElement("HUD");
@@ -190,7 +191,7 @@ void WeaponDefinition::ParseHUD(XmlElement const& element)
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void WeaponDefinition::InitializeDefinitions(char const* xmlFilePath)
 {
 	XmlDocument doc;
@@ -208,7 +209,7 @@ void WeaponDefinition::InitializeDefinitions(char const* xmlFilePath)
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const WeaponDefinition* WeaponDefinition::GetByName(const std::string& name)
 {
 	for (int index = 0; index < static_cast<int>(s_definitions.size()); index++)
@@ -221,7 +222,7 @@ const WeaponDefinition* WeaponDefinition::GetByName(const std::string& name)
 	return nullptr;
 }
 
-//--------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void WeaponDefinition::ResolveReferences()
 {
 	for (WeaponDefinition * definition : s_definitions)

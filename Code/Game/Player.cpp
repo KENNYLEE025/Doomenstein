@@ -185,6 +185,12 @@ void Player::SwitchPlayerMode()
 }
 
 //-------------------------------------------------------------------------
+void Player::ClearFOVOverride()
+{
+	m_canOverrideFOV = false;
+}
+
+//-------------------------------------------------------------------------
 void Player::UpdateCamera()
 {
 	IntVec2 clientSide = g_engine->m_window->GetClientDimensions();
@@ -192,10 +198,13 @@ void Player::UpdateCamera()
 	float viewportHeight = (m_viewport.m_maxs.y - m_viewport.m_mins.y) * (float)clientSide.y;
 	float viewportAspect = viewportWidth / viewportHeight;
 
+	float fovDegrees = m_fovDegrees;
+	float zNear = 0.1f;
+	float zFar = 100.f;
 
 	if (m_playerMode == PLAYER_MODE_CAMERA)
 	{
-		m_camera.SetPerspectiveView(viewportAspect, 60.f, 0.1f, 100.f);
+		m_camera.SetPerspectiveView(viewportAspect, m_fovDegrees, zNear, zFar);
 		m_camera.SetPositionAndOrientation(m_cameraPosition, m_cameraOrientation);
 		return;
 	}
@@ -203,16 +212,22 @@ void Player::UpdateCamera()
 	Actor* actor = GetActor();
 	if (actor == nullptr || actor->m_actorDefinition == nullptr)
 	{
-		float fov = 60.f;
-		float zNear = 0.1f;
-		float zFar = 100.f;
-		m_camera.SetPerspectiveView(viewportAspect, fov, zNear, zFar);
+		m_camera.SetPerspectiveView(viewportAspect, fovDegrees, zNear, zFar);
 		m_camera.SetPositionAndOrientation(m_cameraPosition, m_cameraOrientation);
 		return;
 	}
 
 	float eyeHeight = actor->m_actorDefinition->m_eyeHeight;
-	float fovDegrees = actor->m_actorDefinition->m_cameraFOVDegrees;
+
+	if (m_canOverrideFOV)
+	{
+		fovDegrees = m_fovDegrees;
+	}
+	else
+	{
+		fovDegrees = actor->m_actorDefinition->m_cameraFOVDegrees;
+		m_fovDegrees = fovDegrees;
+	}
 
 	Vec3 actorPosition = actor->GetPosition();
 	EulerAngles actorOrientation = actor->GetOrientation();
@@ -221,12 +236,12 @@ void Player::UpdateCamera()
 	if (!actor->m_isAlive)
 	{
 		float deathDropDuration = 1.f;
-		float t = GetClamped(actor->m_corpseTimer / deathDropDuration, 0.f, 1.f);
+		float parametricTime = GetClamped(actor->m_corpseTimer / deathDropDuration, 0.f, 1.f);
 
 		float startZ = actorPosition.z + eyeHeight;
 		float endZ = actorPosition.z;
 
-		cameraZ = Interpolate(startZ, endZ, t);
+		cameraZ = Interpolate(startZ, endZ, parametricTime);
 	}
 
 	Vec3 cameraPosition(actorPosition.x, actorPosition.y, cameraZ);
@@ -298,11 +313,24 @@ PlayerMode Player::GetPlayerMode() const
 }
 
 //-------------------------------------------------------------------------
+float Player::GetFOV() const
+{
+	return m_fovDegrees;
+}
+
+//-------------------------------------------------------------------------
 void Player::SetViewport(AABB2 const& viewport)
 {
 	m_viewport = viewport;
 	m_camera.SetViewport(viewport);
 	m_screenCamera.SetViewport(viewport);
+}
+
+//-------------------------------------------------------------------------
+void Player::SetFOV(float fovDegrees)
+{
+	m_fovDegrees = GetClamped(fovDegrees, 30.f, 110.f);
+	m_canOverrideFOV = true;
 }
 
 //-------------------------------------------------------------------------
