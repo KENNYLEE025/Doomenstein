@@ -44,6 +44,7 @@
     <Sounds>
       <Sound sound="Hurt" name="Data/Audio/Gold/PlayerHurt.mp3"/>
       <Sound sound="Death" name="Data/Audio/Gold/PlayerDeath.mp3"/>
+	  <Sound sound="Jump" name="Data/Audio/Gold/PlayerJump.mp3"/>
     </Sounds>
     <Inventory>
       <Weapon name="Pistol" />
