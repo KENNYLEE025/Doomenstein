@@ -25,4 +25,4 @@ OTHER NOTABLE CHANGES
 * Added easter egg gamecode (hint: it may be an instrumental that I have sampled)
 
 NOTE
-* Treat this program like a single player
+* Treat this program like a single player game. Multiplayer is not supported at this time

@@ -7,6 +7,7 @@
 #include "Engine/Math/RaycastUtils.hpp"
 #include "Engine/Renderer/DebugRenderer.hpp"
 #include "Game/ActorDefinition.hpp"
+#include "Game/App.hpp"
 #include "Game/Player.hpp"
 
 #include <vector>
@@ -770,7 +771,7 @@ Actor* Map::SpawnPlayer(Player& player)
 
 	GUARANTEE_OR_DIE(!spawnpoints.empty(), "No spawnpoints found in the map");
 
-	int spawnIndex = GetClamped(player.m_playerIndex, 0, (int)spawnpoints.size() - 1);
+	int spawnIndex = g_rng->RollRandomIntInRange(0, (int)spawnpoints.size() - 1);
 	SpawnInfo playerSpawn = *spawnpoints[spawnIndex];
 
 	playerSpawn.m_actorName = "Marine";
