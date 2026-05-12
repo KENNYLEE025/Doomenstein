@@ -1029,6 +1029,14 @@ void Actor::Jump()
 	m_velocity.z = 8.4f; // roughly 0.42 blocks/tick * 20 ticks/sec
 	m_isOnGround = false;
 	m_jumpCooldownSeconds = JUMP_COOLDOWN_SECONDS;
+
+	SoundID hurtSound = m_actorDefinition->GetSoundByName("Jump");
+	if (hurtSound != MISSING_SOUND_ID)
+	{
+		float balance = 1.f;
+		float randomPitch = g_rng->RollRandomFloatInRange(0.8f, 1.2f);
+		g_engine->m_audio->StartSoundAt(hurtSound, m_position, false, m_soundFXVolume, balance, randomPitch);
+	}
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

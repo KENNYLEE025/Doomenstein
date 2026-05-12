@@ -15,9 +15,21 @@ Tile::~Tile()
 //-------------------------------------------------------------------------
 bool Tile::IsSolid() const
 {
+	if (m_columnHeight > 0)
+	{
+		return true;
+	}
+
 	if (m_tileDefinition)
 	{
 		return m_tileDefinition->m_isSolid;
 	}
+
 	return false;
+}
+
+bool Tile::HasBlockAtHeight(int z) const
+{
+	if (z < 0)	return false;
+	return z < m_columnHeight;
 }

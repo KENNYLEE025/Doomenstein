@@ -13,6 +13,15 @@ constexpr float		SCREEN_SIZE_Y = 800.f;
 constexpr float		WORLD_CENTER_X = WORLD_SIZE_X / 2.f;
 constexpr float		WORLD_CENTER_Y = WORLD_SIZE_Y / 2.f;
 
+
+//-------------------------------------------------------------------------------------------
+// Terrain Generation Z-Height
+constexpr int		MAX_HEIGHT_LIMIT = 10;
+
+//-------------------------------------------------------------------------------------------
+// Easter Egg Codes
+constexpr unsigned int UNLOCK_MUSIC_GAMECODE = 702;
+
 //-------------------------------------------------------------------------------------------
 // Debug Draw Functions
 void				DebugDrawRing(Vec2 const& center, float radius, float thickness, Rgba8 const& color);

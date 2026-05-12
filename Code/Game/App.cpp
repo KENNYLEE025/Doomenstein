@@ -72,12 +72,15 @@ void App::AddTextToDevConsole()
 
 	EventArgs args;
 	g_engine->m_console->AddLine("Type help for a list of commands", headerColor);
-	g_engine->m_console->AddLine("gamecode code=<value> - It's just there but who knows what you can do with it", commandLineColor);
-	g_engine->m_console->AddLine("togglemusicvolume value=<value> - Adjust music volume (Zero to One)", commandLineColor);
-	g_engine->m_console->AddLine("togglesfxvolume value=<value> - Adjust sound effect volume from actors and weapons (Zero to One)", commandLineColor);
-	g_engine->m_console->AddLine("killplayers - Kills all players if in the game", commandLineColor);
-	g_engine->m_console->AddLine("killdemons - Kills all demons if in the game", commandLineColor);
+	g_engine->m_console->AddLine("gamecommands                    - Show controls and commands for this game", commandLineColor);
+	g_engine->m_console->AddLine("gamecode code=<value>           - It's just there but who knows what you can do with it", commandLineColor);
+	g_engine->m_console->AddLine("togglemusicvolume value=<value> - Adjust music volume [0,1]", commandLineColor);
+	g_engine->m_console->AddLine("togglesfxvolume value=<value>   - Adjust sound effect volume from actors and weapons [0,1]", commandLineColor);
+	g_engine->m_console->AddLine("setfov fov=<value>              - Sets the FOV for Player (Only works for Player 1", commandLineColor);
+	g_engine->m_console->AddLine("killplayers                     - Kills all players if in the game", commandLineColor);
+	g_engine->m_console->AddLine("killdemons                      - Kills all demons if in the game", commandLineColor);
 }
+
 
 //-------------------------------------------------------------------------
 bool App::OnEventQuit(EventArgs& args)

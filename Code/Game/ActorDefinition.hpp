@@ -48,11 +48,11 @@ struct ActorAnimationDirection
 struct ActorAnimationGroup
 {
 	// Animation Group
-	ActorState m_actorState = ActorState::IDLE;
-	bool m_canScaleBySpeed = false;
-	float m_secondsPerFrame = 1.f;
-	SpriteAnimPlaybackType m_playbackType = SpriteAnimPlaybackType::ONCE;
-	std::vector<ActorAnimationDirection> m_directions;
+	ActorState								m_actorState				= ActorState::IDLE;
+	bool									m_canScaleBySpeed			= false;
+	float									m_secondsPerFrame			= 1.f;
+	SpriteAnimPlaybackType					m_playbackType				= SpriteAnimPlaybackType::ONCE;
+	std::vector<ActorAnimationDirection>	m_directions;
 };
 
 // ------------------------------------------------------------------------------------------------------------------------------
@@ -146,18 +146,18 @@ public:
 
 	// ---------------------------------------------------------------------------------------------------------------------------------------
 	// Visuals
-	Vec2 m_actorSize = Vec2(1.f, 1.f);
-	Vec2 m_actorPivot = Vec2(0.5f, 0.5f);
-	BillboardType m_billboardType = BillboardType::NONE;
-	bool m_canRenderLit = false;
-	bool m_canRenderRounded = false;
-	Shader* m_actorShader = nullptr;
-	SpriteSheet* m_actorSpriteSheet = nullptr;
-	IntVec2 m_cellCount = IntVec2(1, 1);
+	Vec2										m_actorSize			= Vec2(1.f, 1.f);
+	Vec2										m_actorPivot		= Vec2(0.5f, 0.5f);
+	BillboardType								m_billboardType		= BillboardType::NONE;
+	bool										m_canRenderLit		= false;
+	bool										m_canRenderRounded	= false;
+	Shader*										m_actorShader		= nullptr;
+	SpriteSheet*								m_actorSpriteSheet	= nullptr;
+	IntVec2										m_cellCount			= IntVec2(1, 1);
 
-	std::vector<ActorAnimationGroup> m_animationGroups;
-	std::vector<ActorSoundDefinition> m_sounds;
+	std::vector<ActorAnimationGroup>			m_animationGroups;
+	std::vector<ActorSoundDefinition>			m_sounds;
 
 public:
-	static std::vector<ActorDefinition*> s_definitions;
+	static std::vector<ActorDefinition*>		s_definitions;
 };

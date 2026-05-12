@@ -3,6 +3,9 @@
 #include "Game/ActorHandle.hpp"
 #include "Game/Controller.hpp"
 
+#include "Engine/Math/Vec3.hpp"
+
+//-------------------------------------------------------------------------
 class Actor;
 
 class AI : public Controller
@@ -16,6 +19,9 @@ public:
 
 public:
 	ActorHandle m_targetActorHandle = ActorHandle::INVALID;				// Handle for our current target actor, if any.
+
+private:
+	bool		ShouldJumpOverStep(Actor* self, Vec3 const& moveDirection) const;
 
 private:
 	float m_movementCooldownTimer = 0.f;

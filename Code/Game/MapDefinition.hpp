@@ -28,6 +28,9 @@ public:
 	IntVec2			GetSpriteSheetCellCount() const;
 	Texture*		GetSpriteSheetTexture() const;
 	
+	bool			HasHeightImage() const;
+	Image const&	GetHeightImage() const;
+
 	std::vector<SpawnInfo> const& GetSpawnInfos() const;
 
 public:
@@ -41,6 +44,9 @@ protected:
 	Texture* m_spriteSheetTexture	= nullptr;
 	IntVec2 m_spriteSheetCellCount;
 	std::vector<SpawnInfo> m_spawnInfos;
+
+	Image m_heightImage;
+	bool m_hasHeightImage = false;
 
 protected:
 	static std::vector<MapDefinition*> s_definitions;

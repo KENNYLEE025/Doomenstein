@@ -20,6 +20,9 @@
     <Filter Include="Gameplay\MapsAndTiles">
       <UniqueIdentifier>{bfb37cb0-2754-4793-a77d-086bf9121a00}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Gameplay\Controllers">
+      <UniqueIdentifier>{9f81abe8-c399-4262-a9be-92f731698b9f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Main_Windows.cpp">
@@ -33,9 +36,6 @@
     </ClCompile>
     <ClCompile Include="GameCommon.cpp">
       <Filter>Gameplay\GameConfig</Filter>
-    </ClCompile>
-    <ClCompile Include="Player.cpp">
-      <Filter>Gameplay\GameEntities</Filter>
     </ClCompile>
     <ClCompile Include="Map.cpp">
       <Filter>Gameplay\MapsAndTiles</Filter>
@@ -59,19 +59,22 @@
       <Filter>Gameplay\GameEntities</Filter>
     </ClCompile>
     <ClCompile Include="Controller.cpp">
-      <Filter>Gameplay\GameHandler</Filter>
+      <Filter>Gameplay\Controllers</Filter>
     </ClCompile>
     <ClCompile Include="AI.cpp">
-      <Filter>Gameplay\GameHandler</Filter>
+      <Filter>Gameplay\Controllers</Filter>
     </ClCompile>
-    <ClCompile Include="SpawnInfo.cpp">
-      <Filter>Gameplay\GameHandler</Filter>
-    </ClCompile>
-    <ClCompile Include="WeaponDefinition.cpp">
-      <Filter>Gameplay\GameHandler</Filter>
+    <ClCompile Include="Player.cpp">
+      <Filter>Gameplay\Controllers</Filter>
     </ClCompile>
     <ClCompile Include="Weapon.cpp">
-      <Filter>Gameplay\GameHandler</Filter>
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClCompile>
+    <ClCompile Include="WeaponDefinition.cpp">
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClCompile>
+    <ClCompile Include="SpawnInfo.cpp">
+      <Filter>Gameplay\GameEntities</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -86,9 +89,6 @@
     </ClInclude>
     <ClInclude Include="GameCommon.hpp">
       <Filter>Gameplay\GameConfig</Filter>
-    </ClInclude>
-    <ClInclude Include="Player.hpp">
-      <Filter>Gameplay\GameEntities</Filter>
     </ClInclude>
     <ClInclude Include="Map.hpp">
       <Filter>Gameplay\MapsAndTiles</Filter>
@@ -112,24 +112,27 @@
       <Filter>Gameplay\GameEntities</Filter>
     </ClInclude>
     <ClInclude Include="Controller.hpp">
-      <Filter>Gameplay\GameHandler</Filter>
+      <Filter>Gameplay\Controllers</Filter>
     </ClInclude>
     <ClInclude Include="AI.hpp">
-      <Filter>Gameplay\GameHandler</Filter>
+      <Filter>Gameplay\Controllers</Filter>
     </ClInclude>
-    <ClInclude Include="SpawnInfo.hpp">
-      <Filter>Gameplay\GameHandler</Filter>
+    <ClInclude Include="Player.hpp">
+      <Filter>Gameplay\Controllers</Filter>
     </ClInclude>
     <ClInclude Include="WeaponDefinition.hpp">
-      <Filter>Gameplay\GameHandler</Filter>
+      <Filter>Gameplay\GameEntities</Filter>
     </ClInclude>
     <ClInclude Include="Weapon.hpp">
-      <Filter>Gameplay\GameHandler</Filter>
+      <Filter>Gameplay\GameEntities</Filter>
+    </ClInclude>
+    <ClInclude Include="SpawnInfo.hpp">
+      <Filter>Gameplay\GameEntities</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\readme.md">
-      <Filter>Gameplay\GameEntities</Filter>
+      <Filter>Gameplay\GameHandler</Filter>
     </None>
   </ItemGroup>
 </Project>

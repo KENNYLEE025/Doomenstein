@@ -12,8 +12,12 @@ public:
 	~Tile();
 
 	bool IsSolid() const;
+	bool HasBlockAtHeight(int z) const;
 
 public:
 	IntVec2				m_tileCoords;
 	TileDefinition*		m_tileDefinition = nullptr;
+
+	int		m_columnHeight = 0;	// Walkable floor, 
+	bool	m_hasCeiling = true;
 };

@@ -166,6 +166,7 @@ public:
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Objective Functions
 	void					CompleteGameObjective();
+	void					AppendScoreToFile(TopScoreEntry const& score);
 	void					SaveCurrentScoreToFile();
 	void					LoadTopScoresFromFile();
 	void					SortTopScores();
@@ -178,17 +179,26 @@ public:
 	GameStates				GetGameState() const;
 	void					GenerateRandomDeathMessage();
 
+	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+	// Debug Player Functions
+	float					GetPlayerFOV() const;
+
+	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+	// Leaderboard Functions
+	Rgba8					GetLeaderboardRowColor(int scoreIndex) const;
+	bool					DoScoresMatch(TopScoreEntry const& scoreA, TopScoreEntry const& scoreB) const;
+	void					CacheCurrentRunLeaderboardIndex();
+
 public:
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Command Functions - DevConsole
+	static bool				Command_GameCommands(EventArgs& args);
 	static bool				Command_GameCode(EventArgs& args);
 	static bool				Command_ToggleMusicVolume(EventArgs& args);
 	static bool				Command_ToggleSoundFXVolume(EventArgs& args);
 	static bool				Command_KillPlayers(EventArgs& args);
 	static bool				Command_KillDemons(EventArgs& args);
 	static bool				Command_SetFOV(EventArgs& args);
-
-	float					GetPlayerFOV() const;
 	
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Skybox Static Functions
@@ -199,69 +209,68 @@ public:
 	static bool				CompareTopScores(TopScoreEntry const& a, TopScoreEntry const& b);
 
 public:
-	Game*					m_game								= nullptr;
-	GameStates				m_gameState							= ATTRACT;
+	Game*							m_game								= nullptr;
+	GameStates						m_gameState							= ATTRACT;
 	
-	Camera*					m_playerViewCamera					= nullptr;
-	Camera*					m_screenCamera						= nullptr;
+	Camera*							m_playerViewCamera					= nullptr;
+	Camera*							m_screenCamera						= nullptr;
 
 	// Game clock and time variables
-	bool					m_tempPauseInput					= false;
-	Clock					m_gameClock;
-	float					m_gameTimer							= 0.f;
+	bool							m_tempPauseInput					= false;
+	Clock							m_gameClock;
+	float							m_gameTimer = 0.f;
 
 	// Map and Player main variables
-	Map*					m_currentMap						= nullptr;
-	std::vector<Player*>	m_players;
-	Actor*					m_projectileActor					= nullptr;
+	Map*							m_currentMap						= nullptr;
+	std::vector<Player*>			m_players;
+	Actor*							m_projectileActor					= nullptr;
 
 	// Audio variables
-	SoundPlaybackID			m_musicPlayer						= MISSING_SOUND_ID;
+	SoundPlaybackID					m_musicPlayer						= MISSING_SOUND_ID;
+	SoundID							m_ingameBGM							= MISSING_SOUND_ID;
+	SoundID							m_lobbyBGM							= MISSING_SOUND_ID;
+	SoundID							m_secretBGM							= MISSING_SOUND_ID;
+	SoundID							m_buttonClickSFX					= MISSING_SOUND_ID;
+	float							m_ingameBGMVolume					= 0.f;
+	float							m_windowAspect						= 2.f;
+	bool							m_ignoreLobbyStartInputThisFrame	= false;
+	bool							m_isSFXVolumeModified = false;
+	bool							m_isBGMVolumeModified = false;
+	float							m_adjustedSFXVolume = 1.0f;
+	float							m_adjustedBGMVolume = 1.0f;
 
-	SoundID					m_ingameBGM							= MISSING_SOUND_ID;
-	SoundID					m_lobbyBGM							= MISSING_SOUND_ID;
-	SoundID					m_secretBGM							= MISSING_SOUND_ID;
-	SoundID					m_buttonClickSFX					= MISSING_SOUND_ID;
+	// Texture variables
+	Texture*						m_skyboxTexture						= nullptr;
+	Texture*						m_menuTexture						= nullptr;
+	Texture*						m_victoryTexture					= nullptr;
 
-	float					m_ingameBGMVolume					= 0.f;
-	float					m_windowAspect						= 2.f;
-	bool					m_ignoreLobbyStartInputThisFrame	= false;
+	// Death messages variables
+	std::vector<std::string>		m_deathMessages;
+	std::string						m_randomDeathMessage;
 
-	Texture*				m_skyboxTexture						= nullptr;
-	Texture*				m_menuTexture						= nullptr;
-	Texture*				m_victoryTexture					= nullptr;
+	// Objective variables
+	int								m_numDemons							= 0;
+	bool							m_objectiveComplete					= false;
+	bool							m_scoreSavedThisRun					= false;
+	float							m_objectiveCompleteTimer			= 0.f;
+	float							m_objectiveDelayBeforeLeaderboard	= 3.f;
+	float							m_objectiveStartTimeSeconds			= 0.f;
+	float							m_finalObjectiveTimeSeconds			= 0.f;
 
-	bool					m_isSFXVolumeModified				= false;
-	bool					m_isBGMVolumeModified				= false;
-	float					m_adjustedSFXVolume					= 1.0f;
-	float					m_adjustedBGMVolume					= 1.0f;
-
-	std::vector<std::string> m_deathMessages;
-	std::string				m_randomDeathMessage;
-
-	bool					m_objectiveComplete					= false;
-	bool					m_scoreSavedThisRun					= false;
-	float					m_objectiveCompleteTimer			= 0.f;
-	float					m_objectiveDelayBeforeLeaderboard	= 3.f;
-	float					m_objectiveStartTimeSeconds			= 0.f;
-	float					m_finalObjectiveTimeSeconds			= 0.f;
-
-	int						m_numDemons							= 0;
-
-	std::vector<TopScoreEntry> m_topScores;
+	// Score variables
+	std::vector<TopScoreEntry>		m_topScores;
+	TopScoreEntry					m_latestRunScoreEntry;
+	bool							m_hasLatestRunScoreEntry			= false;
+	int								m_latestRunLeaderboardIndex			= -1;
 
 public:
-	mutable Player const*	m_renderingPlayer					= nullptr;
+	mutable Player const*			m_renderingPlayer							= nullptr;
 
 protected:
+	std::vector<Vertex>				m_gridVerts;
+	BitmapFont*						m_bitmapFont						= nullptr;
 
-	std::vector<Vertex>		m_gridVerts;
-	BitmapFont*				m_bitmapFont						= nullptr;
-
-	LightConstantsObject	m_lightConstantObject;
-
-private:
-	float					m_colorTimer						= 0.f;
+	LightConstantsObject			m_lightConstantObject;
 };
 
 

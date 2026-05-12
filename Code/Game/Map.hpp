@@ -55,68 +55,90 @@ public:
 	~Map();
 
 	// --------------------------------------------------------------------------------------------------------------
-	// Map Creation Functions
-	void CreateTiles();
-	void CreateEachTile(Image const& mapImage, int x, int y);
-	void CreateGeometry();
-	void AddGeometryForWall(const AABB3& bounds, const AABB2& UVs);
-	void AddGeometryForFloor(const AABB3& bounds, const AABB2& UVs);
-	void AddGeometryForCeiling(const AABB3& bounds, const AABB2& UVs);
+	// Map Creation Geometry Functions
+	void			CreateTiles();
+	void			CreateEachTile(Image const& mapImage, int x, int y);
+	void			CreateGeometry();
+	void			CreateGeometry_Legacy();
+	void			AddNorthWall(AABB3 const& bounds, AABB2 const& UVs);
+	void			AddSouthWall(AABB3 const& bounds, AABB2 const& UVs);
+	void			AddEastWall(AABB3 const& bounds, AABB2 const& UVs);
+	void			AddWestWall(AABB3 const& bounds, AABB2 const& UVs);
+	void			CreateGeometry_HeightMap();
+	void			AddGeometryForWalkableFloor(int x, int y, TileDefinition* tileDef);
+	void			AddGeometryForBlockColumn(int x, int y, int columnHeight, TileDefinition* tileDef);
+	void			AddVisibleFacesForBlock(int x, int y, int z, AABB3 const& bounds, AABB2 const& wallUVs, AABB2 const& topUVs);
+	void			AddGeometryForWall(const AABB3& bounds, const AABB2& UVs);
+	void			AddGeometryForFloor(const AABB3& bounds, const AABB2& UVs);
+	void			AddGeometryForCeiling(const AABB3& bounds, const AABB2& UVs);
+	void			AddGeometryForTopFace(const AABB3& bounds, const AABB2& UVs);
+	void			AddGeometryForBottomFace(AABB3 const& bounds, AABB2 const& UVs);
+
+	// --------------------------------------------------------------------------------------------------------------
+	// Height Map Creation Functions
+	Rgba8			GetHeightColorFromHeightMap(int x, int y) const;
+	int				ConvertHeightTexelToColumnHeight(Rgba8 const& color) const;
+	int				GetColumnHeightAtTile(int x, int y) const;
+	float			GetWalkableFloorHeightAtPosition(Vec3 const& position) const;
 	
 	// --------------------------------------------------------------------------------------------------------------
 	// Tile Helper Functions
-	IntVec2		GetTileCoordsFromIndex(int index) const;
-	int			GetIndexFromTileCoords(IntVec2 tileCoords) const;
-	Tile const* GetTile(int x, int y) const;
-	AABB3		GetTileBounds(int x, int y) const;
-	bool		IsSolidTile(int x, int y) const;
+	IntVec2			GetTileCoordsFromIndex(int index) const;
+	int				GetIndexFromTileCoords(IntVec2 tileCoords) const;
+	bool			IsBlockSolid(int x, int y, int z) const;
+	Tile const*		GetTile(int x, int y) const;
+	AABB3			GetTileBounds(int x, int y) const;
+	float			GetWallTopHeightForTile(int x, int y) const;
+	float			GetFloorHeightForTile(int x, int y) const;
+	bool			IsSolidTile(int x, int y) const;
 
 	// --------------------------------------------------------------------------------------------------------------
-	// Actors Creation Funcitons
-	void CreateActors();	// Legacy
-	Actor* SpawnActor(const SpawnInfo& spawnInfo);				// Spawn a specified actor according to the provided spawn info. Should find or add a slot in our actor list, increment our next uid, generate a handle, and construct and return the actor.
-	Actor* SpawnPlayer(Player& player);			// Spawn a marine actor at a random spawn point and possess it with the player.
-	Actor* GetActorByHandle(const ActorHandle handle) const;	// Dereference an actor handle and return an actor pointer. Get the index from the actor handle. If that slot in our list of actors is null, return null. If that slot in our list of actors contains an actor, check if that actor’s handle matches the input actor handle. If they do not match, return null. Otherwise, return the actor pointer at that index.
+	// Actors Creation Functions
+	void			CreateActors();	// Legacy
+	Actor*			SpawnActor(const SpawnInfo& spawnInfo);				// Spawn a specified actor according to the provided spawn info. Should find or add a slot in our actor list, increment our next uid, generate a handle, and construct and return the actor.
+	Actor*			SpawnPlayer(Player& player);			// Spawn a marine actor at a random spawn point and possess it with the player.
+	Actor*			GetActorByHandle(const ActorHandle handle) const;	// Dereference an actor handle and return an actor pointer. Get the index from the actor handle. If that slot in our list of actors is null, return null. If that slot in our list of actors contains an actor, check if that actor’s handle matches the input actor handle. If they do not match, return null. Otherwise, return the actor pointer at that index.
 
 	// --------------------------------------------------------------------------------------------------------------
-	// Actors Deletion Funcitons
-	void DeleteDestroyedActors();								// Delete any actors marked as destroyed.
+	// Actors Deletion Functions
+	void			DeleteDestroyedActors();								// Delete any actors marked as destroyed.
 	
 	// --------------------------------------------------------------------------------------------------------------
-	// Actors Helper Funcitons
-	Actor* GetClosestVisibleEnemy(Actor const& requestingActor) const;						// Search the actor list to find actors meeting the provided criteria.
-	void DebugPossessNext();		//TODO: Verify				// Have the player controller possess the next actor in the list that can be possessed.
+	// Actors Helper Functions
+	Actor*			GetClosestVisibleEnemy(Actor const& requestingActor) const;						// Search the actor list to find actors meeting the provided criteria.
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Buffer Creation Functions
-	void CreateBuffers();
+	void			CreateBuffers();
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Bounds Check and Tiles Functions
-	bool IsPositionInBounds(const Vec3& position) const;
-	bool AreCoordsInBounds(int x, int y) const;
+	bool			IsPositionInBounds(const Vec3& position) const;
+	bool			AreCoordsInBounds(int x, int y) const;
 
 	// --------------------------------------------------------------------------------------------------------------
 	// General Updates
-	void Update(float deltaSeconds);
+	void			Update(float deltaSeconds);
+	void			RespawnPlayerIfDead();
 	
 	// --------------------------------------------------------------------------------------------------------------
 	// Collision Updates
-	void CollideActors();
-	void CollideActors(Actor* actorA, Actor* actorB);
-	void CollideActorsWithMap();
-	void CollideActorsWithMap(Actor* actor);
-	void CollideZCylinderWithFloorAndCeiling(Vec3& position, float cylinderHeight) const;
-	void CollideActorWithFloorAndCeiling(Actor* actor) const;
+	void			CollideActors();
+	void			CollideActors(Actor* actorA, Actor* actorB);
+	void			CollideActorsWithMap();
+	void			CollideActorsWithMap(Actor* actor);
+	void			CollideActorWithFloorAndCeiling(Actor* actor) const;
+	float			GetFloorHeightForActor(Actor const& actor) const;
+	float			GetCeilingHeightForActor(Actor const& actor) const;
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Render Functions
-	void Render() const;
-	void RenderPlayerUI() const;
+	void			Render() const;
+	void			RenderPlayerUI() const;
 
 	// --------------------------------------------------------------------------------------------------------------
 	// Raycast Functions
-	RaycastResult3D RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actorToIgnore) const;
+	RaycastResult3D	RaycastVsActors(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actorToIgnore) const;
 	RaycastResult3D RaycastVsSingleActor(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Actor const* actor, Actor const* actorToIgnore = nullptr) const;
 	RaycastResult3D RaycastVsActorCaps(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength, Vec2 const& actorCenterXY, float actorRadius, float actorMinZ, float actorMaxZ) const;
 	RaycastResult3D RaycastVsWorldGrid(Vec3 const& rayStart, Vec3 const& rayForwardNormal, float rayLength) const;
@@ -158,8 +180,5 @@ private:
 	unsigned int FindAvailableActorSlot() const;
 	void	AddQuadToBuffers(Vec3 const& p0, Vec3 const& p1, Vec3 const& p2, Vec3 const& p3, AABB2 const& UVs);
 
-	void AddNorthWall(AABB3 const& bounds, AABB2 const& UVs);
-	void AddSouthWall(AABB3 const& bounds, AABB2 const& UVs);
-	void AddEastWall(AABB3 const& bounds, AABB2 const& UVs);
-	void AddWestWall(AABB3 const& bounds, AABB2 const& UVs);
+
 };

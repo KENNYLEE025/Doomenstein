@@ -12,8 +12,11 @@ MapDefinition::MapDefinition(XmlElement const& element)
 {
 	m_name = ParseXmlAttribute(element, "name", m_name);
 	std::string imagePath = ParseXmlAttribute(element, "image", "");
+	std::string heightImagePath = ParseXmlAttribute(element, "heightImage", "");
 	std::string shaderPath = ParseXmlAttribute(element, "shader", "");
 	std::string spriteSheetPath  = ParseXmlAttribute(element, "spriteSheetTexture", "");
+
+
 	m_spriteSheetCellCount = ParseXmlAttribute(element, "spriteSheetCellCount", IntVec2::ZERO);
 
 	GUARANTEE_OR_DIE(!imagePath.empty(), ("MapDefinition [" + m_name + "] missing image path").c_str());	
@@ -22,6 +25,32 @@ MapDefinition::MapDefinition(XmlElement const& element)
 	GUARANTEE_OR_DIE(m_spriteSheetCellCount.x > 0 && m_spriteSheetCellCount.y > 0, "Invalid spriteSheetCellCount");
 	
 	m_image = Image(imagePath.c_str());
+	IntVec2 imageDimensions = m_image.GetDimensions();
+	GUARANTEE_OR_DIE(imageDimensions.x > 0 && imageDimensions.y > 0, Stringf("Failed to load map image [%s]", imagePath.c_str()));
+
+	if (!heightImagePath.empty())
+	{
+		m_heightImage = Image(heightImagePath.c_str());
+		m_hasHeightImage = true;
+
+		IntVec2 heightImageDimensions = m_heightImage.GetDimensions();
+
+		GUARANTEE_OR_DIE(
+			heightImageDimensions.x > 0 && heightImageDimensions.y > 0,
+			Stringf("Failed to load map height image [%s]", heightImagePath.c_str())
+		);
+
+		if (heightImageDimensions != imageDimensions)
+		{
+			ERROR_AND_DIE(Stringf(
+				"Map height image dimensions and original image dimensions are different\n"
+				"Height Dimensions: (%i x %i), Image Dimensions: (%i x %i)",
+				heightImageDimensions.x, heightImageDimensions.y, imageDimensions.x, imageDimensions.y
+			));
+		}
+	}
+
+
 	std::string shaderSource;
 	std::string shaderPathExtension = shaderPath + ".hlsl";
 
@@ -57,6 +86,18 @@ IntVec2 MapDefinition::GetSpriteSheetCellCount() const
 Texture* MapDefinition::GetSpriteSheetTexture() const
 {
 	return m_spriteSheetTexture;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool MapDefinition::HasHeightImage() const
+{
+	return m_hasHeightImage;
+}
+
+//-----------------------------------------------------------------------------------------------
+Image const& MapDefinition::GetHeightImage() const
+{
+	return m_heightImage;
 }
 
 //-----------------------------------------------------------------------------------------------

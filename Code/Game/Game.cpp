@@ -82,6 +82,7 @@ void Game::CreateMap()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::SubscribeGameFunctions()
 {
+	g_engine->m_events->SubscribeEventCallbackFunction("gamecommands", Game::Command_GameCommands);
 	g_engine->m_events->SubscribeEventCallbackFunction("gamecode", Game::Command_GameCode);
 	g_engine->m_events->SubscribeEventCallbackFunction("togglemusicvolume", Game::Command_ToggleMusicVolume);
 	g_engine->m_events->SubscribeEventCallbackFunction("togglesfxvolume", Game::Command_ToggleSoundFXVolume);
@@ -161,6 +162,9 @@ void Game::InitializeRun()
 	m_objectiveCompleteTimer = 0.f;
 	m_finalObjectiveTimeSeconds = 0.f;
 	m_objectiveStartTimeSeconds = (float)m_gameClock.GetTotalSeconds();
+
+	m_hasLatestRunScoreEntry = false;
+	m_latestRunLeaderboardIndex = -1;
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -723,6 +727,7 @@ void Game::CompleteGameObjective()
 		SaveCurrentScoreToFile();
 		LoadTopScoresFromFile();
 		SortTopScores();
+		CacheCurrentRunLeaderboardIndex();
 		m_scoreSavedThisRun = true;
 	}
 
@@ -730,25 +735,32 @@ void Game::CompleteGameObjective()
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
-void Game::SaveCurrentScoreToFile()
+void Game::AppendScoreToFile(TopScoreEntry const& score)
 {
-	TopScoreEntry newScore;
-	newScore.m_timeSeconds = m_finalObjectiveTimeSeconds;
-	newScore.m_kills = GetTotalPlayerKills();
-	newScore.m_deaths = GetTotalPlayerDeaths();
+	const char* filePath = "Data/topscores.txt";
+	std::ofstream file(filePath, std::ios::app);
 
-	std::ofstream file("Data/topscores.txt", std::ios::app);
 	if (!file.is_open())
 	{
 		return;
 	}
 
-	file << newScore.m_timeSeconds << " "
-		<< newScore.m_kills << " "
-		<< newScore.m_deaths << "\n";
+	file << score.m_timeSeconds << " " << score.m_kills << " " << score.m_deaths << "\n";
+}
 
-	file.close();
-	file.close();
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::SaveCurrentScoreToFile()
+{
+	TopScoreEntry newScore;
+	newScore.m_timeSeconds		= m_finalObjectiveTimeSeconds;
+	newScore.m_kills			= GetTotalPlayerKills();
+	newScore.m_deaths			= GetTotalPlayerDeaths();
+	
+	m_latestRunScoreEntry = newScore;
+	m_hasLatestRunScoreEntry = true;
+	m_latestRunLeaderboardIndex = -1;
+
+	AppendScoreToFile(newScore);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -836,6 +848,16 @@ int Game::GetTotalPlayerDeaths() const
 	}
 
 	return totalDeaths;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+bool Game::Command_GameCommands(EventArgs& args)
+{
+	UNUSED(args);
+	if (!g_app)	return true;
+
+	g_app->AddTextToDevConsole();
+	return true;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -985,6 +1007,61 @@ float Game::GetPlayerFOV() const
 	Player const* player = m_players[0];
 	if (!player)		return -1.f;
 	return player->GetCamera().GetPerspectiveFOV();
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+Rgba8 Game::GetLeaderboardRowColor(int scoreIndex) const
+{
+	if (scoreIndex != m_latestRunLeaderboardIndex)
+	{
+		return Rgba8::WHITE;
+	}
+
+	float time = (float)m_gameClock.GetTotalSeconds();
+
+	// 0 to 1 pulse
+	float pulse = 0.5f + 0.5f * SinDegrees(time * 240.f);
+
+	Rgba8 white = Rgba8::WHITE;
+	Rgba8 gold = Rgba8(255, 190, 40, 255);
+
+	unsigned char r = (unsigned char)Interpolate((float)white.r, (float)gold.r, pulse);
+	unsigned char g = (unsigned char)Interpolate((float)white.g, (float)gold.g, pulse);
+	unsigned char b = (unsigned char)Interpolate((float)white.b, (float)gold.b, pulse);
+
+	return Rgba8(r, g, b, 255);
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+bool Game::DoScoresMatch(TopScoreEntry const& scoreA, TopScoreEntry const& scoreB) const
+{
+	bool sameKills	= (scoreA.m_kills == scoreB.m_kills);
+	bool sameDeaths = (scoreA.m_deaths == scoreB.m_deaths);
+	bool sameTime	= abs(scoreA.m_timeSeconds - scoreB.m_timeSeconds) < 0.01f;
+
+	return sameKills && sameDeaths && sameTime;
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::CacheCurrentRunLeaderboardIndex()
+{
+	m_latestRunLeaderboardIndex = -1;
+
+	if (!m_hasLatestRunScoreEntry)
+	{
+		return;
+	}
+
+	int maxRowsToCheck = GetClamped((int)m_topScores.size(), 0, 10);
+
+	for (int scoreIndex = 0; scoreIndex < maxRowsToCheck; scoreIndex++)
+	{
+		if (DoScoresMatch(m_topScores[scoreIndex], m_latestRunScoreEntry))
+		{
+			m_latestRunLeaderboardIndex = scoreIndex;
+			return;
+		}
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2122,8 +2199,44 @@ void Game::RenderLeaderboardMenu() const
 		float rowBottom = rowTop - rowHeight;
 
 		AABB2 rowBox(Vec2(120.f, rowBottom), Vec2(screenSizeX - 120.f, rowTop));
+		
+		Rgba8 rowColor = GetLeaderboardRowColor(scoreIndex);
+		m_bitmapFont->AddVertsForTextInBox2D(verts, rowText, rowBox, resultsFontSize, rowColor, cellAspectScale, bottomCenter);
+	}
 
-		m_bitmapFont->AddVertsForTextInBox2D(verts, rowText, rowBox, resultsFontSize, Rgba8::WHITE, cellAspectScale, bottomCenter);
+	if (m_hasLatestRunScoreEntry)
+	{
+		int minutes = (int)(m_latestRunScoreEntry.m_timeSeconds / 60.f);
+		float seconds = m_latestRunScoreEntry.m_timeSeconds - ((float)minutes * 60.f);
+
+		bool hasPlayerScoredTopTen = (m_latestRunLeaderboardIndex >= 0 && m_latestRunLeaderboardIndex < 10);
+
+		Rgba8 personalScoreColor = Rgba8::WHITE;
+		if (hasPlayerScoredTopTen)
+		{
+			float time = (float)m_gameClock.GetTotalSeconds();
+			float pulse = 0.5f + 0.5f * SinDegrees(time * 240.f);
+
+			Rgba8 white = Rgba8::WHITE;
+			Rgba8 gold = Rgba8(255, 190, 40, 255);
+
+			personalScoreColor.r = (unsigned char)Interpolate((float)white.r, (float)gold.r, pulse);
+			personalScoreColor.g = (unsigned char)Interpolate((float)white.g, (float)gold.g, pulse);
+			personalScoreColor.b = (unsigned char)Interpolate((float)white.b, (float)gold.b, pulse);
+			personalScoreColor.a = 255;
+		}
+
+		float panelLeft = screenSizeX * 0.62f;
+		float panelRight = screenSizeX - 120.f;
+
+		AABB2 personalTitleBox(Vec2(panelLeft, screenSizeY - 330.f), Vec2(panelRight, screenSizeY - 230.f));
+		AABB2 personalStatsBox(Vec2(panelLeft, screenSizeY - 430.f), Vec2(panelRight, screenSizeY - 330.f));
+
+		std::string titleText = hasPlayerScoredTopTen ? "NEW TOP 10 SCORE!" : "YOUR SCORE";
+		std::string statsText = Stringf("TIME:   %02i:%05.2f\n" "KILLS:  %i\n""DEATHS: %i", minutes, seconds, m_latestRunScoreEntry.m_kills, m_latestRunScoreEntry.m_deaths);
+
+		m_bitmapFont->AddVertsForTextInBox2D(verts, titleText, personalTitleBox, 52.f, personalScoreColor, cellAspectScale);
+		m_bitmapFont->AddVertsForTextInBox2D(verts, statsText, personalStatsBox, 30.f, Rgba8::WHITE, cellAspectScale);
 	}
 
 	AABB2 instructionBox(Vec2(0.f, 40.f), Vec2(screenSizeX, 100.f));
