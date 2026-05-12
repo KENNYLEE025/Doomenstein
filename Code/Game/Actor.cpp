@@ -813,27 +813,6 @@ AABB2 Actor::GetSpriteUVsForCurrentAnimation() const
 
 	static int frameCounter = 0;
 	frameCounter++;
-	if (m_actorDefinition->m_name != "Marine" && m_actorDefinition->m_name != "PlasmaProjectile" && m_handle.GetIndex() == 4 && frameCounter % 10 == 0)
-		DebuggerPrintf(
-			"[ANIM] name=%s uid=%u index=%u pos=(%.2f, %.2f, %.2f) "
-			"alive=%d state=%d desired=%d start=%d end=%d frame=%d sprite=%d "
-			"localView=(%.2f, %.2f) dot=%.2f\n",
-			m_actorDefinition->m_name.c_str(),
-			m_handle.GetUID(),
-			m_handle.GetIndex(),
-			m_position.x, m_position.y, m_position.z,
-			m_isAlive ? 1 : 0,
-			(int)m_currentState,
-			(int)desiredState,
-			startFrame,
-			endFrame,
-			frameIndex,
-			spriteIndex,
-			localViewDirection.x,
-			localViewDirection.y,
-			bestDotProduct
-		);
-
 	return m_actorDefinition->m_actorSpriteSheet->GetUVsForSprite(spriteIndex);
 }
 
