@@ -60,11 +60,11 @@ public:
 	void			CreateEachTile(Image const& mapImage, int x, int y);
 	void			CreateGeometry();
 	void			CreateGeometry_Legacy();
+	void			CreateGeometry_HeightMap();
 	void			AddNorthWall(AABB3 const& bounds, AABB2 const& UVs);
 	void			AddSouthWall(AABB3 const& bounds, AABB2 const& UVs);
 	void			AddEastWall(AABB3 const& bounds, AABB2 const& UVs);
 	void			AddWestWall(AABB3 const& bounds, AABB2 const& UVs);
-	void			CreateGeometry_HeightMap();
 	void			AddGeometryForWalkableFloor(int x, int y, TileDefinition* tileDef);
 	void			AddGeometryForBlockColumn(int x, int y, int columnHeight, TileDefinition* tileDef);
 	void			AddVisibleFacesForBlock(int x, int y, int z, AABB3 const& bounds, AABB2 const& wallUVs, AABB2 const& topUVs);
@@ -96,7 +96,7 @@ public:
 	// Actors Creation Functions
 	void			CreateActors();	// Legacy
 	Actor*			SpawnActor(const SpawnInfo& spawnInfo);				// Spawn a specified actor according to the provided spawn info. Should find or add a slot in our actor list, increment our next uid, generate a handle, and construct and return the actor.
-	Actor*			SpawnPlayer(Player& player);			// Spawn a marine actor at a random spawn point and possess it with the player.
+	Actor*			SpawnPlayer(Player& player);						// Spawn a marine actor at a random spawn point and possess it with the player.
 	Actor*			GetActorByHandle(const ActorHandle handle) const;	// Dereference an actor handle and return an actor pointer. Get the index from the actor handle. If that slot in our list of actors is null, return null. If that slot in our list of actors contains an actor, check if that actor’s handle matches the input actor handle. If they do not match, return null. Otherwise, return the actor pointer at that index.
 
 	// --------------------------------------------------------------------------------------------------------------
