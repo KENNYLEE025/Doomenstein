@@ -23,6 +23,9 @@
     <Filter Include="Gameplay\Controllers">
       <UniqueIdentifier>{9f81abe8-c399-4262-a9be-92f731698b9f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Gameplay\Readme">
+      <UniqueIdentifier>{5328b2b2-44e0-46d2-b7a8-3580b0a91354}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Main_Windows.cpp">
@@ -132,7 +135,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\readme.md">
-      <Filter>Gameplay\GameHandler</Filter>
+      <Filter>Gameplay\Readme</Filter>
     </None>
   </ItemGroup>
 </Project>

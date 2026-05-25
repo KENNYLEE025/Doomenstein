@@ -28,6 +28,7 @@ bool Tile::IsSolid() const
 	return false;
 }
 
+//-------------------------------------------------------------------------
 bool Tile::HasBlockAtHeight(int z) const
 {
 	if (z < 0)	return false;
