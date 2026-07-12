@@ -323,6 +323,13 @@ void Game::Update()
 {
 	float deltaSeconds = (float)m_gameClock.GetDeltaSeconds();
 
+	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F2))
+	{
+		m_isCursorVisible = !m_isCursorVisible;
+	}
+
+	Update_CursorState();
+
 	GameStates gamestateBeforeInput = m_gameState;
 	UpdateGameStateFromKeyboard();
 	if (m_gameState != gamestateBeforeInput)
@@ -349,6 +356,34 @@ void Game::Update()
 	}
 
 	Update_DevConsole();
+}
+
+//--------------------------------------------------------------------------------------------------------------------------------------------------
+void Game::Update_CursorState()
+{
+	if (g_engine->IsDevConsoleTakingInput())
+	{
+		g_engine->m_input->SetCursorMode(CursorMode::POINTER);
+		g_engine->m_input->Cursor_ForceCursorVisible(true);
+		return;
+	}
+
+	if (m_isCursorVisible)
+	{
+		g_engine->m_input->SetCursorMode(CursorMode::POINTER);
+		g_engine->m_input->Cursor_ForceCursorVisible(true);
+		return;
+	}
+
+	if (m_gameState == ATTRACT)
+	{
+		g_engine->m_input->SetCursorMode(CursorMode::POINTER);
+		g_engine->m_input->Cursor_ForceCursorVisible(true);
+		return;
+	}
+
+	g_engine->m_input->SetCursorMode(CursorMode::FPS);
+	g_engine->m_input->Cursor_ForceCursorVisible(false);
 }
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1783,8 +1818,12 @@ void Game::RenderGameState() const
 		g_engine->m_renderer->SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
 
 		RenderSkybox(player);
+		
+		LightConstants lightObject;
+		lightObject.SunColor = Vec4(0.2f, 0.2f, 0.2f, 0.2f);
+		lightObject.SunNormal = Vec3(1.f, 1.f, 1.f);
 
-		g_engine->m_renderer->SetLightConstants(m_lightConstantObject.m_sunDirection, m_lightConstantObject.m_sunIntensity, m_lightConstantObject.m_ambientIntensity);
+		g_engine->m_renderer->SetLightConstants(lightObject);
 		g_engine->m_renderer->BindConstantBuffer(1, g_engine->m_renderer->m_lightCBO);
 
 		if (m_currentMap)

@@ -93,6 +93,7 @@ public:
 	//----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	// Update Functions
 	void					Update();
+	void					Update_CursorState();
 	void					Update_DevConsole();
 	void					Update_AttractState(float deltaSeconds);
 	void					Update_LobbyState(float deltaSeconds);
@@ -262,6 +263,9 @@ public:
 	TopScoreEntry					m_latestRunScoreEntry;
 	bool							m_hasLatestRunScoreEntry			= false;
 	int								m_latestRunLeaderboardIndex			= -1;
+
+	bool							m_isCursorVisible = false;
+
 
 public:
 	mutable Player const*			m_renderingPlayer							= nullptr;

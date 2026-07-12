@@ -337,6 +337,7 @@ SpriteAnimPlaybackType ActorDefinition::GetPlaybackTypeFromString(std::string pl
 	return SpriteAnimPlaybackType::ONCE;
 }
 
+//------------------------------------------------------------------------------------------------------------------------------
 SoundID ActorDefinition::GetSoundByName(std::string const& name) const
 {
 	for (ActorSoundDefinition const& sound : m_sounds)
