@@ -323,7 +323,7 @@ void Game::Update()
 {
 	float deltaSeconds = (float)m_gameClock.GetDeltaSeconds();
 
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F2))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F2))
 	{
 		m_isCursorVisible = !m_isCursorVisible;
 	}
@@ -415,8 +415,8 @@ void Game::Update_LobbyState([[maybe_unused]] float deltaSeconds)
 		return;
 	}
 
-	bool keyboardStart = g_engine->m_input->wasKeyJustPressed(' ');
-	bool keyboardBack = g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC);
+	bool keyboardStart = g_engine->m_input->WasKeyJustPressed(' ');
+	bool keyboardBack = g_engine->m_input->WasKeyJustPressed(KEYCODE_ESC);
 
 	XBoxController const& controller = g_engine->m_input->GetController(0);
 	bool controllerStart = controller.WasButtonJustPressed(XBOX_BUTTON_START);
@@ -625,7 +625,7 @@ void Game::Update_LeaderboardState(float deltaSeconds)
 
 	XBoxController const& controller = g_engine->m_input->GetController(0);
 
-	bool keyboardBack = g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC);
+	bool keyboardBack = g_engine->m_input->WasKeyJustPressed(KEYCODE_ESC);
 	bool controllerBack = controller.WasButtonJustPressed(XBOX_BUTTON_BACK);
 
 	if (keyboardBack || controllerBack)
@@ -642,52 +642,52 @@ void Game::Update_LeaderboardState(float deltaSeconds)
 void Game::Update_DebugWorld([[maybe_unused]] float deltaSeconds)
 {
 	float debugDuration = 2.f;
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F2))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F2))
 	{
 		// Decrease the sun direction x-component by 1 and show a debug message with the current value.
 		m_lightConstantObject.m_sunDirection.x -= 1.f;
 		DebugAddMessage(Stringf("Sun Direction X: %.2f", m_lightConstantObject.m_sunDirection.x), debugDuration, Rgba8::WHITE, Rgba8::WHITE);
 	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F3))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F3))
 	{
 		// Increase the sun direction x-component by 1 and show a debug message with the current value.
 		m_lightConstantObject.m_sunDirection.x += 1.f;
 		DebugAddMessage(Stringf("Sun Direction X: %.2f", m_lightConstantObject.m_sunDirection.x), debugDuration, Rgba8::WHITE, Rgba8::WHITE);
 	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F4))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F4))
 	{
 		// Decrease the sun direction y-component by 1 and show a debug message with the current value.
 		m_lightConstantObject.m_sunDirection.y -= 1.f;
 		DebugAddMessage(Stringf("Sun Direction Y: %.2f", m_lightConstantObject.m_sunDirection.y), debugDuration, Rgba8::WHITE, Rgba8::WHITE);
 	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F5))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F5))
 	{
 		// Increase the sun direction y-component by 1 and show a debug message with the current value.
 		m_lightConstantObject.m_sunDirection.y += 1.f;
 		DebugAddMessage(Stringf("Sun Direction Y: %.2f", m_lightConstantObject.m_sunDirection.y), debugDuration, Rgba8::WHITE, Rgba8::WHITE);
 	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F6))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F6))
 	{
 		// Decrease the sun intensity by 0.05 and show a debug message with the current value.
 		m_lightConstantObject.m_sunIntensity -= 0.05f;
 		m_lightConstantObject.m_sunIntensity = GetClampedZeroToOne(m_lightConstantObject.m_sunIntensity);
 		DebugAddMessage(Stringf("Sun Intensity: %.2f", m_lightConstantObject.m_sunIntensity), debugDuration, Rgba8::WHITE, Rgba8::WHITE);
 	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F7))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F7))
 	{
 		// Increase the sun intensity by 0.05 and show a debug message with the current value.
 		m_lightConstantObject.m_sunIntensity += 0.05f;
 		m_lightConstantObject.m_sunIntensity = GetClampedZeroToOne(m_lightConstantObject.m_sunIntensity);
 		DebugAddMessage(Stringf("Sun Intensity: %.2f", m_lightConstantObject.m_sunIntensity), debugDuration, Rgba8::WHITE, Rgba8::WHITE);
 	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F8))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F8))
 	{
 		// Decrease the ambient intensity by 0.05 and show a debug message with the current value.
 		m_lightConstantObject.m_ambientIntensity -= 0.05f;
 		m_lightConstantObject.m_ambientIntensity = GetClampedZeroToOne(m_lightConstantObject.m_ambientIntensity);
 		DebugAddMessage(Stringf("Ambient Intensity: %.2f", m_lightConstantObject.m_ambientIntensity), debugDuration, Rgba8::WHITE, Rgba8::WHITE);
 	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F9))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F9))
 	{
 		// Increase the ambient intensity by 0.05 and show a debug message with the current value.
 		m_lightConstantObject.m_ambientIntensity += 0.05f;
@@ -1236,7 +1236,7 @@ void Game::UpdateGameStateFromKeyboard()
 void Game::OnEventQuitViaInput()
 {
 	XBoxController controller = g_engine->m_input->GetController(0);
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC) || controller.WasButtonJustPressed(XBOX_BUTTON_BACK))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_ESC) || controller.WasButtonJustPressed(XBOX_BUTTON_BACK))
 	{
 		FireEvent("quit");
 	}
@@ -1246,7 +1246,7 @@ void Game::OnEventQuitViaInput()
 void Game::OnPlayerJoinViaInput()
 {
 	XBoxController controller = g_engine->m_input->GetController(0);
-	if (g_engine->m_input->wasKeyJustPressed(' '))
+	if (g_engine->m_input->WasKeyJustPressed(' '))
 	{
 		g_engine->m_input->HandleKeyReleased(' ');
 		g_engine->m_audio->StartSound(m_buttonClickSFX);
@@ -1270,7 +1270,7 @@ void Game::OnPlayerJoinViaInput()
 void Game::OnEventExitToMenuViaInput()
 {
 	XBoxController controller = g_engine->m_input->GetController(0);
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC) || controller.WasButtonJustPressed(XBOX_BUTTON_BACK))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_ESC) || controller.WasButtonJustPressed(XBOX_BUTTON_BACK))
 	{
 		g_engine->m_input->HandleKeyReleased(KEYCODE_ESC);
 		controller.HandleButtonPressed(XBOX_BUTTON_BACK);
@@ -1434,7 +1434,7 @@ void Game::UpdateNewPlayerOnJoin()
 {
 	// Input detection check
 	XBoxController controller = g_engine->m_input->GetController(0);
-	bool keyboardPressedStart = g_engine->m_input->wasKeyJustPressed(' ');
+	bool keyboardPressedStart = g_engine->m_input->WasKeyJustPressed(' ');
 	bool controllerPressedStart = controller.WasButtonJustPressed(XBOX_BUTTON_START);
 
 	if (keyboardPressedStart)
@@ -1484,7 +1484,7 @@ void Game::UpdateNewPlayerOnJoin()
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 void Game::UpdatePlayerOnLeave()
 {
-	bool keyboardPressedBack = g_engine->m_input->wasKeyJustPressed(KEYCODE_ESC);
+	bool keyboardPressedBack = g_engine->m_input->WasKeyJustPressed(KEYCODE_ESC);
 	bool controllerPressedBack = g_engine->m_input->GetController(0).WasButtonJustPressed(XBOX_BUTTON_BACK);
 
 	if (keyboardPressedBack)

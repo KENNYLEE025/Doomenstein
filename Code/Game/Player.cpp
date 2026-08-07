@@ -121,11 +121,11 @@ void Player::UpdateInput(float deltaSeconds)
 //-------------------------------------------------------------------------
 void Player::UpdateActorInput_Debug()
 {
-	if (g_engine->m_input->wasKeyJustPressed('N'))
+	if (g_engine->m_input->WasKeyJustPressed('N'))
 	{
 		DebugPossessNextActor();
 	}
-	if (g_engine->m_input->wasKeyJustPressed('F'))
+	if (g_engine->m_input->WasKeyJustPressed('F'))
 	{
 		SwitchPlayerMode();
 	}
@@ -341,7 +341,7 @@ void Player::UpdateDebugRaycasts()
 		return;
 	}
 	
-	if (m_playerMode == PLAYER_MODE_CAMERA && g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
+	if (m_playerMode == PLAYER_MODE_CAMERA && g_engine->m_input->WasKeyJustPressed(KEYCODE_LEFT_MOUSE_BUTTON))
 	{
 		Vec3 rayStart = m_cameraPosition;
 		Vec3 rayForward = GetCameraForward();
@@ -351,7 +351,7 @@ void Player::UpdateDebugRaycasts()
 		m_map->DebugRenderRaycastResult(rayStart, rayForward, rayLength, result);
 	}
 
-	if (m_playerMode == PLAYER_MODE_CAMERA && g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHT_MOUSE_BUTTON))
+	if (m_playerMode == PLAYER_MODE_CAMERA && g_engine->m_input->WasKeyJustPressed(KEYCODE_RIGHT_MOUSE_BUTTON))
 	{
 		Vec3 rayStart = m_cameraPosition;
 		Vec3 rayForward = GetCameraForward();
@@ -368,14 +368,14 @@ void Player::UpdateCameraInput(float deltaSeconds)
 	XBoxController const& controller = g_engine->m_input->GetController(0);
 
 	// Reset camera transform
-	if (g_engine->m_input->wasKeyJustPressed('H') || controller.GetButton(XBOX_BUTTON_START).m_isPressed)
+	if (g_engine->m_input->WasKeyJustPressed('H') || controller.GetButton(XBOX_BUTTON_START).m_isPressed)
 	{
 		m_cameraPosition = Vec3(2.5f, 8.5f, 0.5f);
 		m_cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
 	}
 
 	// Speed boost
-	bool isSpeedFactorActivated = g_engine->m_input->isKeyDown(KEYCODE_LSHIFT) || controller.GetButton(XBOX_BUTTON_A).m_isPressed;
+	bool isSpeedFactorActivated = g_engine->m_input->IsKeyDown(KEYCODE_LSHIFT) || controller.GetButton(XBOX_BUTTON_A).m_isPressed;
 	float currentSpeedFactor = MOVE_SPEED;
 	if (isSpeedFactorActivated)
 	{
@@ -394,8 +394,8 @@ void Player::UpdateCameraInput(float deltaSeconds)
 
 	// Roll
 	float rollInput = 0.f;
-	if (g_engine->m_input->isKeyDown('Q')) rollInput -= 1.f;
-	if (g_engine->m_input->isKeyDown('E')) rollInput += 1.f;
+	if (g_engine->m_input->IsKeyDown('Q')) rollInput -= 1.f;
+	if (g_engine->m_input->IsKeyDown('E')) rollInput += 1.f;
 	rollInput -= controller.GetLeftTrigger();
 	rollInput += controller.GetRightTrigger();
 
@@ -406,18 +406,18 @@ void Player::UpdateCameraInput(float deltaSeconds)
 	float moveForward = 0.f;
 	float moveRight = 0.f;
 
-	if (g_engine->m_input->isKeyDown('W')) moveForward += 1.f;
-	if (g_engine->m_input->isKeyDown('S')) moveForward -= 1.f;
-	if (g_engine->m_input->isKeyDown('D')) moveRight += 1.f;
-	if (g_engine->m_input->isKeyDown('A')) moveRight -= 1.f;
+	if (g_engine->m_input->IsKeyDown('W')) moveForward += 1.f;
+	if (g_engine->m_input->IsKeyDown('S')) moveForward -= 1.f;
+	if (g_engine->m_input->IsKeyDown('D')) moveRight += 1.f;
+	if (g_engine->m_input->IsKeyDown('A')) moveRight -= 1.f;
 
 	Vec2 leftStick = controller.GetLeftJoystick().GetPosition();
 	moveRight += leftStick.x;
 	moveForward += leftStick.y;
 
 	float moveUpWorld = 0.f;
-	if (g_engine->m_input->isKeyDown('Z')) moveUpWorld += 1.f;
-	if (g_engine->m_input->isKeyDown('C')) moveUpWorld -= 1.f;
+	if (g_engine->m_input->IsKeyDown('Z')) moveUpWorld += 1.f;
+	if (g_engine->m_input->IsKeyDown('C')) moveUpWorld -= 1.f;
 	moveUpWorld -= controller.GetButton(XBOX_BUTTON_LB).m_isPressed ? 1.f : 0.f;
 	moveUpWorld += controller.GetButton(XBOX_BUTTON_RB).m_isPressed ? 1.f : 0.f;
 
@@ -445,14 +445,14 @@ void Player::UpdateCameraInput(float deltaSeconds)
 void Player::UpdateCameraInput_Keyboard(float deltaSeconds)
 {
 	// Reset position
-	if (g_engine->m_input->wasKeyJustPressed('H'))
+	if (g_engine->m_input->WasKeyJustPressed('H'))
 	{
 		m_cameraPosition = Vec3(2.5f, 8.5f, 0.5f);
 		m_cameraOrientation = EulerAngles(0.f, 0.f, 0.f);
 	}
 
 	// Speed factor
-	bool isSpeedFactorActivated = g_engine->m_input->isKeyDown(KEYCODE_LSHIFT);
+	bool isSpeedFactorActivated = g_engine->m_input->IsKeyDown(KEYCODE_LSHIFT);
 	float currentSpeedFactor = MOVE_SPEED;
 	if (isSpeedFactorActivated)
 	{
@@ -465,8 +465,8 @@ void Player::UpdateCameraInput_Keyboard(float deltaSeconds)
 	m_cameraOrientation.m_pitchDegrees += mouseDelta.y * MOUSE_DEGREES_PER_DELTA;
 	
 	float rollInput = 0.f;
-	if (g_engine->m_input->isKeyDown('Q')) rollInput -= 1.f;
-	if (g_engine->m_input->isKeyDown('E')) rollInput += 1.f;
+	if (g_engine->m_input->IsKeyDown('Q')) rollInput -= 1.f;
+	if (g_engine->m_input->IsKeyDown('E')) rollInput += 1.f;
 	m_cameraOrientation.m_rollDegrees += rollInput * ROLL_DEGREES_PER_SECOND * deltaSeconds;
 	m_cameraOrientation.m_rollDegrees = GetClamped(m_cameraOrientation.m_rollDegrees, MIN_ROLL, MAX_ROLL);
 
@@ -474,15 +474,15 @@ void Player::UpdateCameraInput_Keyboard(float deltaSeconds)
 	float moveForward = 0.f;
 	float moveRight = 0.f;
 
-	if (g_engine->m_input->isKeyDown('W')) moveForward += 1.f;
-	if (g_engine->m_input->isKeyDown('S')) moveForward -= 1.f;
-	if (g_engine->m_input->isKeyDown('D')) moveRight += 1.f;
-	if (g_engine->m_input->isKeyDown('A')) moveRight -= 1.f;
+	if (g_engine->m_input->IsKeyDown('W')) moveForward += 1.f;
+	if (g_engine->m_input->IsKeyDown('S')) moveForward -= 1.f;
+	if (g_engine->m_input->IsKeyDown('D')) moveRight += 1.f;
+	if (g_engine->m_input->IsKeyDown('A')) moveRight -= 1.f;
 
 	// Movement Z
 	float moveUpWorld = 0.f;
-	if (g_engine->m_input->isKeyDown('Z')) moveUpWorld += 1.f;
-	if (g_engine->m_input->isKeyDown('C')) moveUpWorld -= 1.f;
+	if (g_engine->m_input->IsKeyDown('Z')) moveUpWorld += 1.f;
+	if (g_engine->m_input->IsKeyDown('C')) moveUpWorld -= 1.f;
 
 	Mat44 orientation = m_cameraOrientation.GetAsMatrix_IFwd_JLeft_KUp();
 	Vec3 forward = orientation.GetIBasis3D();
@@ -610,13 +610,13 @@ void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 	float moveForward = 0.f;
 	float moveRight = 0.f;
 
-	if (g_engine->m_input->isKeyDown('W')) moveForward += 1.f;
-	if (g_engine->m_input->isKeyDown('S')) moveForward -= 1.f;
-	if (g_engine->m_input->isKeyDown('D')) moveRight += 1.f;
-	if (g_engine->m_input->isKeyDown('A')) moveRight -= 1.f;
+	if (g_engine->m_input->IsKeyDown('W')) moveForward += 1.f;
+	if (g_engine->m_input->IsKeyDown('S')) moveForward -= 1.f;
+	if (g_engine->m_input->IsKeyDown('D')) moveRight += 1.f;
+	if (g_engine->m_input->IsKeyDown('A')) moveRight -= 1.f;
 
 	// Sprint uses runSpeed, otherwise walkSpeed.
-	bool isSprinting = g_engine->m_input->isKeyDown(KEYCODE_LSHIFT);
+	bool isSprinting = g_engine->m_input->IsKeyDown(KEYCODE_LSHIFT);
 	float moveSpeed = isSprinting ? actor->m_actorDefinition->m_runSpeed : actor->m_actorDefinition->m_walkSpeed;
 
 	// XY movement (ignore z)
@@ -636,12 +636,12 @@ void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 		actor->MoveInDirection(moveDirection, moveSpeed);
 	}
 
-	if (g_engine->m_input->isKeyDown(KEYCODE_SPACE))
+	if (g_engine->m_input->IsKeyDown(KEYCODE_SPACE))
 	{
 		actor->RequestJump();
 	}
 
-	if (g_engine->m_input->isKeyDown(KEYCODE_LEFT_MOUSE_BUTTON))
+	if (g_engine->m_input->IsKeyDown(KEYCODE_LEFT_MOUSE_BUTTON))
 	{
 		actor->Attack(deltaSeconds);
 	}
@@ -652,22 +652,22 @@ void Player::UpdateActorInput_Keyboard(Actor* actor, float deltaSeconds)
 //-------------------------------------------------------------------------
 void Player::UpdateWeaponSwitching_Keyboard(Actor* actor)
 {
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_LEFTARROW))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_LEFTARROW))
 	{
 		actor->EquipPreviousWeapon();
 	}
 
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_RIGHTARROW))
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_RIGHTARROW))
 	{
 		actor->EquipNextWeapon();
 	}
 
-	if (g_engine->m_input->wasKeyJustPressed('1'))
+	if (g_engine->m_input->WasKeyJustPressed('1'))
 	{
 		actor->EquipWeapon(0);
 	}
 
-	if (g_engine->m_input->wasKeyJustPressed('2'))
+	if (g_engine->m_input->WasKeyJustPressed('2'))
 	{
 		actor->EquipWeapon(1);
 	}

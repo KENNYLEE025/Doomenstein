@@ -142,7 +142,7 @@ void App::Render() const
 //-------------------------------------------------------------------------
 void App::UpdateInputFromKeyboard()
 {
-	if (g_engine->m_input->isKeyDown('T'))
+	if (g_engine->m_input->IsKeyDown('T'))
 	{
 		m_game->m_gameClock.SetTimeScale(0.1);
 	}
@@ -151,7 +151,7 @@ void App::UpdateInputFromKeyboard()
 		m_game->m_gameClock.SetTimeScale(1.0);
 	}
 
-	if (g_engine->m_input->wasKeyJustPressed('P'))
+	if (g_engine->m_input->WasKeyJustPressed('P'))
 	{
 		m_game->m_gameClock.TogglePause();
 		if (m_game->m_gameClock.GetIsPaused() == false)
@@ -164,12 +164,12 @@ void App::UpdateInputFromKeyboard()
 		}
 
 	}
-	if (g_engine->m_input->wasKeyJustPressed('O'))
+	if (g_engine->m_input->WasKeyJustPressed('O'))
 	{
 		m_game->m_gameClock.SingleStepFrame();
 		
 	}
-	if (g_engine->m_input->wasKeyJustPressed(KEYCODE_F12))			
+	if (g_engine->m_input->WasKeyJustPressed(KEYCODE_F12))			
 	{
 		delete m_game;
 		m_game = nullptr;

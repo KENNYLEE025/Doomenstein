@@ -15,6 +15,11 @@ public:
 
 	void ImportTileDefinitionFromXML(XmlElement const& element);
 	
+	// Helper functions
+	std::string GetBlockByName(std::string name) const;
+	int			GetBlockByID(int blockID)	const;
+
+
 public:
 	static void InitializeTileDefinitions(char const* xmlFilePath);
 
